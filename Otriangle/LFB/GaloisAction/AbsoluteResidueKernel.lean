@@ -77,6 +77,9 @@ private lemma toGal_range_eq_maximalIdeal_inertia
   rw [AddSubgroup.inertia_map_subtype,
     algClosure_decompositionSubgroup_eq_top, inf_top_eq]
 
+-- The heartbeat limit is raised because elaboration of the residue-layer data against
+-- mathlib v4.32.0 exceeds the default `whnf` budget.
+set_option maxHeartbeats 1000000 in
 /-- Every element of the landed P-adic inertia image maps to the identity under the absolute
 residue Galois map. -/
 theorem absoluteResidueGalHom_eq_one_of_mem_toGal_range
@@ -190,6 +193,9 @@ theorem toGal_range_le_absoluteResidueGalHom_ker
   rw [MonoidHom.mem_ker]
   exact absoluteResidueGalHom_eq_one_of_mem_toGal_range p σ hσ
 
+-- The heartbeat limit is raised because elaboration of the residue-layer data against
+-- mathlib v4.32.0 exceeds the default `whnf` budget.
+set_option maxHeartbeats 1000000 in
 /-- Triviality under the absolute residue map forces trivial action on every residue class of the
 algebraic-closure valuation ring. -/
 theorem residue_action_trivial_of_absoluteResidueGalHom_eq_one

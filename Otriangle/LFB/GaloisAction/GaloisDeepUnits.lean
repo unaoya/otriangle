@@ -285,9 +285,7 @@ noncomputable def tate_zero_units_iso_normQuotient :
               (fieldNormUnits (k := k) (L := L)).range.toAddSubgroup.toIntSubmodule) ≃+
               Additive (kˣ ⧸ (fieldNormUnits (k := k) (L := L)).range) from
             AddEquiv.refl _))
-  simpa [S, P, fieldNormUnits] using qAdd.toIntLinearEquiv
-      (modM := Submodule.Quotient.module P)
-      (modM₂ := AddCommGroup.toIntModule _)
+  exact qAdd.toIntLinearEquiv
 
 /-- Every degree-zero Tate class represented by an invariant Galois unit is sent to the
 class of the corresponding base-field unit in norm-quotient coordinates. -/

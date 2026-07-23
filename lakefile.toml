@@ -25,7 +25,7 @@ rev = "v4.32.0"
 
 [[lean_lib]]
 name = "Otriangle"
-globs = ["Otriangle", "Otriangle.Basic", "Otriangle.Comparator.Defs", "Otriangle.LCFT", "Otriangle.MonoAnabelian.+", "Otriangle.OTriangle", "Otriangle.OTriangle.Core"]
+globs = ["Otriangle", "Otriangle.Basic", "Otriangle.Comparator.Defs", "Otriangle.LCFT", "Otriangle.LCFTImpl.+", "Otriangle.MonoAnabelian.+", "Otriangle.OTriangle", "Otriangle.OTriangle.Core"]
 
 # The comparator challenge and its solution.  Kept out of `defaultTargets` because
 # `Otriangle.Comparator.Challenge` is `sorry` by construction.  The definitions they share live in
@@ -39,3 +39,10 @@ globs = ["Otriangle.Comparator.Challenge", "Otriangle.Comparator.Solution"]
 name = "OtriangleBlueprint"
 roots = ["Otriangle.Blueprint"]
 globs = ["Otriangle.Blueprint", "Otriangle.Chapters.+"]
+
+# Vendored import closure of the LocalFieldBasics local class field theory implementation
+# (arxiv_formalization; see scripts/vendor_lfb.sh and Otriangle/LFB/VENDORED_REV).
+[[lean_lib]]
+name = "OtriangleLFB"
+roots = []
+globs = ["Otriangle.LFB.+"]

@@ -42,6 +42,9 @@ structure ResidueGalConeData (k : Type)
     ((finGaloisGroupFunctor 𝓀[k] (AlgebraicClosure 𝓀[k])).map
       (homOfLE h).op) (hom M σ) = hom E σ
 
+-- The heartbeat limit is raised because elaboration of the layer data against mathlib v4.32.0
+-- exceeds the default `whnf` budget.
+set_option maxHeartbeats 1000000 in
 /-- Every finite Galois residue layer has the same automorphism group as an unramified local layer
 of the same degree.
 

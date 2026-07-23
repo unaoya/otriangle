@@ -196,6 +196,9 @@ variable {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
   [IsNonarchimedeanLocalField k]
   [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
+-- The instance-search limit is raised because synthesizing finiteness of the finitely
+-- supported functions on a chosen basis exceeds the default budget on mathlib v4.32.0.
+set_option synthInstance.maxHeartbeats 400000 in
 /-- Internal packaging of a specified-reduction root lift into a finite Galois residue layer. -/
 private theorem residueFiniteLayerRootOfUnity
     [Algebra 𝓀[k]

@@ -55,6 +55,9 @@ private theorem absoluteResidueFiniteCoordinate_frobenius
   rw [hres, finiteResidueGalZMod_frobenius]
   rfl
 
+-- The instance-search limit is raised because synthesizing the `DivisionMonoid` structure on
+-- the profinite limit of Galois groups exceeds the default budget on mathlib v4.32.0.
+set_option synthInstance.maxHeartbeats 400000 in
 /-- The Frobenius projection of the local Artin image of `x` is arithmetic Frobenius raised to
 the base-field order of `x`. -/
 theorem localArtinMap_frobProj_eq
