@@ -18,7 +18,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The finite structure on a subgroup inherited from the finite ambient group. -/
 noncomputable local instance specifiedAwSubgroupFintype
@@ -26,7 +28,7 @@ noncomputable local instance specifiedAwSubgroupFintype
 
 /-- Admissibility is preserved by subtraction for the specified representative construction. -/
 private theorem specifiedAw_admissible_sub
-    (A : Rep ℤ G) (N : Subgroup G)
+    (A : Rep R G) (N : Subgroup G)
     (c d : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c)
     (hd : IsAkizukiWittAdmissible A N d) :
@@ -49,7 +51,7 @@ private theorem specifiedAw_admissible_sub
 
 /-- The raw construction preserves subtraction for the specified representative construction. -/
 private theorem specifiedAw_awRaw_sub
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c d : groupCohomology.cocycles₂ A) (g : G) (q : G ⧸ N) :
     awRaw A N (c - d) g q = awRaw A N c g q - awRaw A N d g q := by
   induction q using QuotientGroup.induction_on with
@@ -72,7 +74,7 @@ private theorem specifiedAw_awRaw_sub
 /-- A specified normalized quotient cocycle in the image of the class-level map has an exact
 normalized admissible upper representative. -/
 theorem specifiedAw₂Representative_exists
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (u : groupCohomology.H2 A)
     (d : groupCohomology.cocycles₂ (A.quotientToInvariants N))
     (hdOne : d (1, 1) = 0)

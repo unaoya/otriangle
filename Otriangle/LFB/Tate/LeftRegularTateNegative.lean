@@ -31,7 +31,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {R G : Type} [CommRing R] [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 section DegreeMinusOne
 

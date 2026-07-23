@@ -27,7 +27,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {R G : Type} [CommRing R] [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 variable (A : Rep R G) (H : Subgroup G) [Fintype (G ⧸ H)] [Fintype H]
 
 /-- 剰余類逆代表と部分群の積分解 `(q, h) ↦ h * q.out⁻¹`。 -/
@@ -182,7 +184,7 @@ def tateHm1Res :
     (tateHm1Iso (Rep.res H.subtype A)).inv
 
 /-- 補助: `tateHm1Iso.hom ∘ tateHm1π = mkQ`（商座標の同定）。 -/
-lemma tateHm1Iso_hom_π {K : Type} [Group K] [Fintype K] (M : Rep R K)
+lemma tateHm1Iso_hom_π {K : Type u} [Group K] [Fintype K] (M : Rep R K)
     (x : LinearMap.ker (ModuleCat.Hom.hom (shortComplexHm1 M).g)) :
     (tateHm1Iso M).hom (tateHm1π M x) =
       Submodule.Quotient.mk

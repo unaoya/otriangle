@@ -191,25 +191,10 @@ private theorem akizukiWitt_doubleSum
             (fun x : G => c (x, g)) (fun p => by
               rw [Subgroup.IsComplement.equiv_symm_apply])
 
-end GenericCoefficients
-
-section IntegralNakayama
-
-/-!
-The Nakayama-sum comparison below stays over `ℤ` at `Type 0`: it is stated against
-`nakayamaCocycleSum` from `Otriangle.LFB.Tate.Nakayama`, whose interface is still fixed at
-integral coefficients.  It reuses the (now universe-polymorphic) declarations above at
-`R := ℤ`, `u := 0`.
--/
-
-variable {G : Type} [Group G] [Fintype G]
-
-attribute [local instance] awSubgroupFintype awQuotientFintype
-
 /-- For a strict Akizuki--Witt pair, the upper Nakayama sum minus the quotient Nakayama sum is the
 norm of the invariant-valued kernel sum. -/
 theorem nakayamaCocycleSum_sub_aw₂_eq_norm
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (cG : groupCohomology.cocycles₂ A)
     (cQ : groupCohomology.cocycles₂ (A.quotientToInvariants N))
     (hAW : IsAkizukiWitt₂Pair A N cG cQ) (g : G) :
@@ -221,7 +206,7 @@ theorem nakayamaCocycleSum_sub_aw₂_eq_norm
       sG - nakayamaCocycleSum (A.quotientToInvariants N) cQ
         (QuotientGroup.mk' N g) := by
   classical
-  letI : Module ℤ A := A.hV2
+  letI : Module R A := A.hV2
   let T : N.LeftTransversal := default
   let z : A.quotientToInvariants N :=
     akizukiWittKernelSumInvariant A N cG cQ hAW g
@@ -273,6 +258,6 @@ theorem nakayamaCocycleSum_sub_aw₂_eq_norm
   rw [hdouble]
   abel
 
-end IntegralNakayama
+end GenericCoefficients
 
 end LocalFieldBasics

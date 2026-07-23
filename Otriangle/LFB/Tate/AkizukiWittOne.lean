@@ -22,7 +22,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The noncomputable finite structure on a subgroup of the finite ambient group. -/
 noncomputable local instance awOneSubgroupFintype
@@ -41,7 +43,7 @@ noncomputable local instance awOneQuotientDecidableEq
 
 /-- **(Taïbi, Definition 3.1.4, additive form)** The representative-independent degree-one
 Akizuki--Witt sum. -/
-noncomputable def awOneRaw (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+noncomputable def awOneRaw (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A) (q : G ⧸ N) : A :=
   Quotient.liftOn' q
     (fun h => ∑ n : N, (β ((n : G) * h) - β (n : G)))
@@ -67,13 +69,13 @@ noncomputable def awOneRaw (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 /-- **(Taïbi, Definition 3.1.4, additive form)** Evaluation of the degree-one raw sum on a
 quotient representative. -/
 @[simp]
-theorem awOneRaw_mk (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem awOneRaw_mk (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A) (h : G) :
     awOneRaw A N β (QuotientGroup.mk' N h) =
       ∑ n : N, (β ((n : G) * h) - β (n : G)) := rfl
 
 /-- The degree-one raw sum is normalized at the identity quotient element. -/
-private theorem awOneRaw_one (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+private theorem awOneRaw_one (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A) : awOneRaw A N β 1 = 0 := by
   change awOneRaw A N β (QuotientGroup.mk' N 1) = 0
   rw [awOneRaw_mk]
@@ -82,7 +84,7 @@ private theorem awOneRaw_one (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 /-- On the subgroup, the upper coboundary raw sum is the invariance defect of the degree-one raw
 sum. -/
 private theorem awRaw_coboundary_subgroup
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A) (m : N) (q : G ⧸ N) :
     awRaw A N
         (⟨groupCohomology.d₁₂ A β,
@@ -128,7 +130,7 @@ private theorem awRaw_coboundary_subgroup
 
 /-- Admissibility of the upper coboundary makes every degree-one raw value invariant. -/
 private theorem awOneRaw_mem_invariants
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A)
     (hβ : IsAkizukiWittAdmissible A N
       (⟨groupCohomology.d₁₂ A β,
@@ -147,7 +149,7 @@ private theorem awOneRaw_mem_invariants
 
 /-- **(Taïbi, Definition 3.1.4, additive form)** The invariant-valued degree-one
 Akizuki--Witt cochain of an admissible upper coboundary. -/
-noncomputable def aw₁ (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+noncomputable def aw₁ (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A)
     (hβ : IsAkizukiWittAdmissible A N
       (⟨groupCohomology.d₁₂ A β,
@@ -159,7 +161,7 @@ noncomputable def aw₁ (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 /-- **(Taïbi, Definition 3.1.4, additive form)** Evaluation of the invariant-valued degree-one
 cochain on a quotient representative. -/
 @[simp]
-theorem aw₁_mk (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem aw₁_mk (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A)
     (hβ : IsAkizukiWittAdmissible A N
       (⟨groupCohomology.d₁₂ A β,
@@ -172,7 +174,7 @@ theorem aw₁_mk (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 /-- **(Taïbi, Proposition 3.1.5, additive form)** The raw Akizuki--Witt sum of an upper
 coboundary is the quotient coboundary of the degree-one Akizuki--Witt cochain. -/
 theorem awRaw_d₁₂_eq_d₁₂_aw₁
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A)
     (hβ : IsAkizukiWittAdmissible A N
       (⟨groupCohomology.d₁₂ A β,
@@ -257,7 +259,7 @@ theorem awRaw_d₁₂_eq_d₁₂_aw₁
 /-- **(Taïbi, Proposition 3.1.5, additive form)** The upper coboundary and quotient coboundary
 form a strict Akizuki--Witt pair. -/
 theorem isAkizukiWitt₂Pair_d₁₂_aw₁
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A)
     (hβ : IsAkizukiWittAdmissible A N
       (⟨groupCohomology.d₁₂ A β,
@@ -300,7 +302,7 @@ private noncomputable def awOneRepresentative (N : Subgroup G) [N.Normal]
   if _h : q = 1 then 1 else Classical.choose (QuotientGroup.mk'_surjective N q)
 
 /-- The normalized representative maps to the quotient element it represents. -/
-private theorem awOneRepresentative_mk {H : Type} [Group H]
+private theorem awOneRepresentative_mk {H : Type u} [Group H]
     (N : Subgroup H) [N.Normal] (q : H ⧸ N) :
     QuotientGroup.mk' N (awOneRepresentative N q) = q := by
   classical
@@ -311,13 +313,13 @@ private theorem awOneRepresentative_mk {H : Type} [Group H]
 
 /-- The chosen representative of the identity quotient element is the identity. -/
 @[simp]
-private theorem awOneRepresentative_one {H : Type} [Group H]
+private theorem awOneRepresentative_one {H : Type u} [Group H]
     (N : Subgroup H) [N.Normal] :
     awOneRepresentative N 1 = 1 := by
   simp [awOneRepresentative]
 
 /-- A cochain supported on the normalized quotient representatives. -/
-private noncomputable def awOneLift (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+private noncomputable def awOneLift (A : Rep R G) (N : Subgroup G) [N.Normal]
     (b : G ⧸ N → A) (g : G) : A :=
   if g = awOneRepresentative N (QuotientGroup.mk' N g)
     then b (QuotientGroup.mk' N g)
@@ -326,7 +328,7 @@ private noncomputable def awOneLift (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 /-- The representative-supported lift vanishes on the normal subgroup when the quotient cochain
 is normalized. -/
 private theorem awOneLift_subgroup
-    {H : Type} [Group H] (A : Rep ℤ H) (N : Subgroup H) [N.Normal]
+    {H : Type u} [Group H] (A : Rep R H) (N : Subgroup H) [N.Normal]
     (b : H ⧸ N → A) (hb : b 1 = 0) (m : N) :
     awOneLift A N b (m : H) = 0 := by
   classical
@@ -341,7 +343,7 @@ private theorem awOneLift_subgroup
 /-- On a translated chosen representative, the lift is nonzero exactly at the identity subgroup
 element. -/
 private theorem awOneLift_mul_representative
-    {H : Type} [Group H] (A : Rep ℤ H) (N : Subgroup H) [N.Normal]
+    {H : Type u} [Group H] (A : Rep R H) (N : Subgroup H) [N.Normal]
     (b : H ⧸ N → A) (n : N) (q : H ⧸ N) :
     awOneLift A N b ((n : H) * awOneRepresentative N q) =
       if n = 1 then b q else 0 := by
@@ -367,7 +369,7 @@ private theorem awOneLift_mul_representative
 
 /-- The representative-supported lift has prescribed degree-one Akizuki--Witt raw sum. -/
 private theorem awOneRaw_awOneLift
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (b : G ⧸ N → A) (hb : b 1 = 0) :
     awOneRaw A N (awOneLift A N b) = b := by
   funext q
@@ -380,7 +382,7 @@ private theorem awOneRaw_awOneLift
 /-- **(Taïbi, Lemma 3.1.6, additive form)** Every normalized quotient one-cochain is the
 degree-one Akizuki--Witt raw sum of a normalized upper one-cochain. -/
 theorem awOneRaw_normalized_surjective
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (b : G ⧸ N → A) (hb : b 1 = 0) :
     ∃ β : G → A, β 1 = 0 ∧ awOneRaw A N β = b := by
   refine ⟨awOneLift A N b, ?_, awOneRaw_awOneLift A N b hb⟩
@@ -390,7 +392,7 @@ theorem awOneRaw_normalized_surjective
 one-cochain is the degree-one Akizuki--Witt cochain of a normalized upper cochain with admissible
 coboundary. -/
 theorem aw₁_surjective_normalized
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (b : G ⧸ N → A.quotientToInvariants N) (hb : b 1 = 0) :
     ∃ (β : G → A)
       (hβ : IsAkizukiWittAdmissible A N

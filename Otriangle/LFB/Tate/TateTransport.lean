@@ -24,33 +24,35 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- Change the canonical integral module structure on the coefficient equivalence to the module
 structures stored in the two representations. -/
-private noncomputable def tateTransportRepLinearEquiv {G' : Type} [Group G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eM : A.V ≃ₗ[ℤ] B.V) :
-    @LinearEquiv ℤ ℤ _ _ (RingHom.id ℤ) (RingHom.id ℤ) _ _
+private noncomputable def tateTransportRepLinearEquiv {G' : Type u} [Group G']
+    (A : Rep R G) (B : Rep R G') (eM : A.V ≃ₗ[R] B.V) :
+    @LinearEquiv R R _ _ (RingHom.id R) (RingHom.id R) _ _
       A.V B.V A.hV1.toAddCommMonoid B.hV1.toAddCommMonoid A.hV2 B.hV2 :=
-  @AddEquiv.toIntLinearEquiv A.V B.V A.hV1 B.hV1 A.hV2 B.hV2 eM.toAddEquiv
+  eM
 
 /-- Transport degree-zero inhomogeneous cochains by precomposition with the group equivalence and
 application of the coefficient equivalence. -/
-private noncomputable def tateTransportCochainsLinearEquiv {G' : Type} [Group G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G') (eM : A.V ≃ₗ[ℤ] B.V) :
-    @LinearEquiv ℤ ℤ _ _ (RingHom.id ℤ) (RingHom.id ℤ) _ _
+private noncomputable def tateTransportCochainsLinearEquiv {G' : Type u} [Group G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G') (eM : A.V ≃ₗ[R] B.V) :
+    @LinearEquiv R R _ _ (RingHom.id R) (RingHom.id R) _ _
       (G → A.V) (G' → B.V)
       (@Pi.addCommGroup G (fun _ => A.V) (fun _ => A.hV1)).toAddCommMonoid
       (@Pi.addCommGroup G' (fun _ => B.V) (fun _ => B.hV1)).toAddCommMonoid
-      (@Pi.Function.module G ℤ A.V _ A.hV1.toAddCommMonoid A.hV2)
-      (@Pi.Function.module G' ℤ B.V _ B.hV1.toAddCommMonoid B.hV2) := by
+      (@Pi.Function.module G R A.V _ A.hV1.toAddCommMonoid A.hV2)
+      (@Pi.Function.module G' R B.V _ B.hV1.toAddCommMonoid B.hV2) := by
   let eM' := tateTransportRepLinearEquiv A B eM
-  let f := @LinearMap.mk ℤ ℤ _ _ (RingHom.id ℤ)
+  let f := @LinearMap.mk R R _ _ (RingHom.id R)
     (G → A.V) (G' → B.V)
     (@Pi.addCommGroup G (fun _ => A.V) (fun _ => A.hV1)).toAddCommMonoid
     (@Pi.addCommGroup G' (fun _ => B.V) (fun _ => B.hV1)).toAddCommMonoid
-    (@Pi.Function.module G ℤ A.V _ A.hV1.toAddCommMonoid A.hV2)
-    (@Pi.Function.module G' ℤ B.V _ B.hV1.toAddCommMonoid B.hV2)
+    (@Pi.Function.module G R A.V _ A.hV1.toAddCommMonoid A.hV2)
+    (@Pi.Function.module G' R B.V _ B.hV1.toAddCommMonoid B.hV2)
     { toFun := fun h g' => eM.toEquiv (h (eG.symm g'))
       map_add' := by
         intro h k
@@ -60,12 +62,12 @@ private noncomputable def tateTransportCochainsLinearEquiv {G' : Type} [Group G'
       intro r h
       funext x
       exact eM'.map_smul r _)
-  exact @LinearEquiv.mk ℤ ℤ _ _ (RingHom.id ℤ) (RingHom.id ℤ) _ _
+  exact @LinearEquiv.mk R R _ _ (RingHom.id R) (RingHom.id R) _ _
     (G → A.V) (G' → B.V)
     (@Pi.addCommGroup G (fun _ => A.V) (fun _ => A.hV1)).toAddCommMonoid
     (@Pi.addCommGroup G' (fun _ => B.V) (fun _ => B.hV1)).toAddCommMonoid
-    (@Pi.Function.module G ℤ A.V _ A.hV1.toAddCommMonoid A.hV2)
-    (@Pi.Function.module G' ℤ B.V _ B.hV1.toAddCommMonoid B.hV2)
+    (@Pi.Function.module G R A.V _ A.hV1.toAddCommMonoid A.hV2)
+    (@Pi.Function.module G' R B.V _ B.hV1.toAddCommMonoid B.hV2)
     f (fun h g => eM.symm.toEquiv (h (eG g)))
     (by intro h; funext g; dsimp [f]; simp)
     (by intro h; funext g; dsimp [f]; simp)
@@ -73,9 +75,9 @@ private noncomputable def tateTransportCochainsLinearEquiv {G' : Type} [Group G'
 /-- Transport the explicit degree-zero norm--difference short complex through compatible group
 and coefficient equivalences. -/
 private noncomputable def tateH0ShortComplexIsoOfMulEquiv
-    {G' : Type} [Group G'] [Fintype G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G')
-    (eM : A.V ≃ₗ[ℤ] B.V)
+    {G' : Type u} [Group G'] [Fintype G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G')
+    (eM : A.V ≃ₗ[R] B.V)
     (he : ∀ g x, eM (A.ρ g x) = B.ρ (eG g) (eM x)) :
     shortComplexH0 A ≅ shortComplexH0 B := by
   let eM' := tateTransportRepLinearEquiv A B eM
@@ -112,9 +114,9 @@ private noncomputable def tateH0ShortComplexIsoOfMulEquiv
 
 /-- Transport Tate cohomology in degree zero through the explicit norm--difference short
 complex. -/
-private noncomputable def tateH0IsoOfMulEquiv {G' : Type} [Group G'] [Fintype G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G')
-    (eM : A.V ≃ₗ[ℤ] B.V)
+private noncomputable def tateH0IsoOfMulEquiv {G' : Type u} [Group G'] [Fintype G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G')
+    (eM : A.V ≃ₗ[R] B.V)
     (he : ∀ g x, eM (A.ρ g x) = B.ρ (eG g) (eM x)) :
     tateCohomology A 0 ≅ tateCohomology B 0 :=
   tateH0IsoHomology A ≪≫
@@ -123,13 +125,13 @@ private noncomputable def tateH0IsoOfMulEquiv {G' : Type} [Group G'] [Fintype G'
 
 /-- Transport Tate cohomology in degree minus one through the explicit augmentation--norm short
 complex. -/
-private noncomputable def tateHm1IsoOfMulEquiv {G' : Type} [Group G'] [Fintype G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G')
-    (eM : A.V ≃ₗ[ℤ] B.V)
+private noncomputable def tateHm1IsoOfMulEquiv {G' : Type u} [Group G'] [Fintype G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G')
+    (eM : A.V ≃ₗ[R] B.V)
     (he : ∀ g x, eM (A.ρ g x) = B.ρ (eG g) (eM x)) :
     tateCohomology A (-1) ≅ tateCohomology B (-1) := by
-  letI : Module ℤ A.V := A.hV2
-  letI : Module ℤ B.V := B.hV2
+  letI : Module R A.V := A.hV2
+  letI : Module R B.V := B.hV2
   let eM' := tateTransportRepLinearEquiv A B eM
   let eCarrier : (shortComplexHm1 A).X₂ ≅ (shortComplexHm1 B).X₂ :=
     eM'.toModuleIso
@@ -166,14 +168,14 @@ private noncomputable def tateHm1IsoOfMulEquiv {G' : Type} [Group G'] [Fintype G
 
 /-- A multiplicative equivalence of finite groups and an intertwining linear equivalence of
 coefficients induce an isomorphism on Tate cohomology in every integral degree. -/
-noncomputable def tateIsoOfMulEquiv {G' : Type} [Group G'] [Fintype G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G')
-    (eM : A.V ≃ₗ[ℤ] B.V)
+noncomputable def tateIsoOfMulEquiv {G' : Type u} [Group G'] [Fintype G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G')
+    (eM : A.V ≃ₗ[R] B.V)
     (he : ∀ g x, eM (A.ρ g x) = B.ρ (eG g) (eM x)) (n : ℤ) :
     tateCohomology A n ≅ tateCohomology B n := by
-  let eM' : @LinearEquiv ℤ ℤ _ _ (RingHom.id ℤ) (RingHom.id ℤ) _ _
+  let eM' : @LinearEquiv R R _ _ (RingHom.id R) (RingHom.id R) _ _
       A.V B.V A.hV1.toAddCommMonoid B.hV1.toAddCommMonoid A.hV2 B.hV2 :=
-    @AddEquiv.toIntLinearEquiv A.V B.V A.hV1 B.hV1 A.hV2 B.hV2 eM.toAddEquiv
+    tateTransportRepLinearEquiv A B eM
   cases n with
   | ofNat n =>
       cases n with
@@ -206,9 +208,9 @@ represented by `x` to the class represented by the coefficientwise image `y`.
 Proved by combining `tateH0IsoHomology`, naturality of the homology projection
 `ShortComplex.homologyπ_naturality`, and the carrier identification `hxy`. -/
 theorem tateIsoOfMulEquiv_zero_tateH0π
-    {G' : Type} [Group G'] [Fintype G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G')
-    (eM : A.V ≃ₗ[ℤ] B.V)
+    {G' : Type u} [Group G'] [Fintype G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G')
+    (eM : A.V ≃ₗ[R] B.V)
     (he : ∀ g x, eM (A.ρ g x) = B.ρ (eG g) (eM x))
     (x : (shortComplexH0 A).moduleCatLeftHomologyData.K)
     (y : (shortComplexH0 B).moduleCatLeftHomologyData.K)
@@ -257,10 +259,10 @@ theorem tateIsoOfMulEquiv_zero_tateH0π
 
 /-- Restriction along the inclusion of the top subgroup preserves Tate cohomology. -/
 noncomputable def tateIsoResTop [Fintype (⊤ : Subgroup G)]
-    (A : Rep ℤ G) (n : ℤ) :
+    (A : Rep R G) (n : ℤ) :
     tateCohomology (Rep.res (⊤ : Subgroup G).subtype A) n ≅
       tateCohomology A n :=
   tateIsoOfMulEquiv (Rep.res (⊤ : Subgroup G).subtype A) A
-    Subgroup.topEquiv (LinearEquiv.refl ℤ A.V) (by intro g x; rfl) n
+    Subgroup.topEquiv (LinearEquiv.refl R A.V) (by intro g x; rfl) n
 
 end LocalFieldBasics

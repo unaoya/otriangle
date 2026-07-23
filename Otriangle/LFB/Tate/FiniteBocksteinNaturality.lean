@@ -5,6 +5,9 @@ import Otriangle.LFB.Tate.FiniteBockstein
 
 This file proves that the integral finite Bockstein commutes with pullback along a group
 homomorphism and with the standard coefficient scaling from `ZMod n` to `ZMod (n * d)`.
+
+This file stays over `ℤ` at `Type 0`: its content is genuinely arithmetic (`ℤ` and `ZMod n`
+coefficients), and `Rep ℤ G` forces `G : Type 0`.
 -/
 
 open CategoryTheory CategoryTheory.Limits Rep

@@ -29,7 +29,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable (R G : Type) [CommRing R] [Group G]
+universe u
+
+variable (R G : Type u) [CommRing R] [Group G]
 
 /-- 増大写像 `ε : R[G] → R`（係数和）。 -/
 def augmentationLinearMap : MonoidAlgebra R G →ₗ[R] R :=

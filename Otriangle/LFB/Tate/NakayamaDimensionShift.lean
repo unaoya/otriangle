@@ -5,6 +5,10 @@ import Otriangle.LFB.Tate.NakayamaGenerator
 
 This file proves that the explicit cocycle formula for the Nakayama map agrees with the
 two-step connecting morphism through the augmentation and class-module short exact sequences.
+
+This file stays over `ℤ` at `Type 0`: it is stated against `nakayamaMap`,
+`nakayamaDimensionShift` and the class-module machinery, whose interfaces are fixed at integral
+coefficients.
 -/
 
 open CategoryTheory groupCohomology groupHomology Rep Limits

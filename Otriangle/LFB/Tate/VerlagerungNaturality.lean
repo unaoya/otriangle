@@ -8,6 +8,10 @@ This file packages the generator-level Verlagerung computation as a morphism on 
 cohomology.  The endpoint is defined entirely in the standard abelianization coordinates, and
 the main comparison removes the raw-cycle side conditions from
 `tateHm1Res_delta_transfer`.
+
+This file stays over `ℤ` at `Type 0`: every statement concerns the trivial *integral*
+representation on `ULift ℤ` and `tateMinusTwoTrivialIsoAbelianization`, which are fixed at
+integral coefficients.
 -/
 
 open CategoryTheory groupHomology Rep

@@ -6,6 +6,9 @@ import Otriangle.LFB.Tate.Nakayama
 This module shows that the explicit Nakayama map may be evaluated using any degree-two cocycle
 representing its Tate cohomology class, rather than only the representative chosen in its
 definition.
+
+This file stays over `ℤ` at `Type 0`: it is stated against `nakayamaMap` and
+`tateMinusTwoTrivialIsoAbelianization`, whose interfaces are fixed at integral coefficients.
 -/
 
 open CategoryTheory Rep

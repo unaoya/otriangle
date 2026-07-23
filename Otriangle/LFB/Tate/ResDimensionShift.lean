@@ -35,7 +35,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {R G : Type} [CommRing R] [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 variable (H : Subgroup G) [Fintype (G ⧸ H)] [Fintype H]
 
 /-- 右剰余類 `H·q.out⁻¹` ごとの係数和。 -/
@@ -116,7 +118,7 @@ theorem resLeftRegularOrbitSum_eq_zero_of_norm
       (MonoidAlgebra.single r (1 : R)) = _
     rw [Representation.ofMulAction_single, smul_eq_mul]
   -- 係数汎関数 at q₀.out⁻¹ を当てる
-  have hpt : ∀ {ι : Type} (t : Finset ι) (f : ι → MonoidAlgebra R G) (a : G),
+  have hpt : ∀ {ι : Type u} (t : Finset ι) (f : ι → MonoidAlgebra R G) (a : G),
       (∑ i ∈ t, f i).coeff a = ∑ i ∈ t, (f i).coeff a := by
     intro ι t f a
     rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]

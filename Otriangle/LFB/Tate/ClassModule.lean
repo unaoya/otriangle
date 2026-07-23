@@ -157,7 +157,7 @@ private theorem isTateAcyclic_of_mulEquiv
     exact he h x
   exact (hB H' n).of_iso
     (tateIsoOfMulEquiv (Rep.res H.subtype A) (Rep.res H'.subtype B)
-      eH eM heH n)
+      eH eM.toAddEquiv.toIntLinearEquiv heH n)
 
 /-- Restricting through a subgroup and then through one of its subgroups agrees, up to transport
 along the canonical subgroup-map equivalence, with one ambient restriction. -/
@@ -170,7 +170,7 @@ private noncomputable def tateIsoResSubgroupMap
   tateIsoOfMulEquiv (Rep.res K.subtype (Rep.res H.subtype M))
     (Rep.res (K.map H.subtype).subtype M)
     (Subgroup.equivMapOfInjective K H.subtype H.subtype_injective)
-    (LinearEquiv.refl ℤ M.V) (by intro k x; rfl) n
+    ((AddEquiv.refl M.V).toIntLinearEquiv) (by intro k x; rfl) n
 
 /-- In a short exact sequence of representations, every element of the middle term killed by the
 right map has a preimage under the left map. The coefficient ring is kept general to avoid the
@@ -1985,7 +1985,7 @@ theorem isTateAcyclic_of_H1_H2_of_solvable [IsSolvable G]
               IsTateAcyclic (Rep.res K.subtype (Rep.res H.subtype M)) :=
             isTateAcyclic_of_mulEquiv
               (Rep.res K.subtype (Rep.res H.subtype M))
-              (Rep.res KH.subtype M) eK (LinearEquiv.refl ℤ M.V)
+              (Rep.res KH.subtype M) eK ((AddEquiv.refl M.V).toIntLinearEquiv)
               (by intro k x; rfl) hKHacyclic
           have hQ1 : IsZero (tateCohomology
               ((Rep.res H.subtype M).quotientToInvariants K) 1) :=

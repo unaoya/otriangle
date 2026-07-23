@@ -14,7 +14,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The noncomputable finite structure on a subgroup of the finite ambient group. -/
 noncomputable local instance awCardinalitySubgroupFintype
@@ -24,7 +26,7 @@ noncomputable local instance awCardinalitySubgroupFintype
 /-- The subgroup-cardinality multiple of an upper cocycle minus its inflated Akizuki--Witt
 descent is the coboundary of the right kernel sum. -/
 private theorem awCardinalityRaw
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c) (g h : G) :
     (Fintype.card N : ℤ) • c (g, h) -
@@ -94,10 +96,10 @@ attribute [-instance] AddCommGroup.toIntModule
 /-- Inflation of the Akizuki--Witt descent of an admissible cocycle class is the
 normal-subgroup-cardinality multiple of the original class. -/
 theorem inf_aw₂_H2π_eq_natCard_smul
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c) :
-    (groupCohomology.infNatTrans ℤ N 2).app A
+    (groupCohomology.infNatTrans R N 2).app A
         (groupCohomology.H2π
           (A.quotientToInvariants N) (aw₂ A N c hc)) =
       (Nat.card N : ℤ) • groupCohomology.H2π A c := by
@@ -150,17 +152,17 @@ theorem inf_aw₂_H2π_eq_natCard_smul
 /-- Inflation after the class-level Akizuki--Witt map is multiplication by the cardinality of the
 normal subgroup. -/
 theorem inf_awClass_eq_natCard_smul
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (u : groupCohomology.H2 A) :
-    (groupCohomology.infNatTrans ℤ N 2).app A (awClass A N u) =
+    (groupCohomology.infNatTrans R N 2).app A (awClass A N u) =
       (Nat.card N : ℤ) • u := by
   obtain ⟨c, hcu, _, hc⟩ :=
     normalizedAdmissibleH2Representative_exists A N u
   calc
-    (groupCohomology.infNatTrans ℤ N 2).app A (awClass A N u) =
-        (groupCohomology.infNatTrans ℤ N 2).app A
+    (groupCohomology.infNatTrans R N 2).app A (awClass A N u) =
+        (groupCohomology.infNatTrans R N 2).app A
           (awClass A N (groupCohomology.H2π A c)) := by rw [hcu]
-    _ = (groupCohomology.infNatTrans ℤ N 2).app A
+    _ = (groupCohomology.infNatTrans R N 2).app A
           (groupCohomology.H2π
             (A.quotientToInvariants N) (aw₂ A N c hc)) := by
       rw [awClass_H2π A N c hc]

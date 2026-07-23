@@ -10,6 +10,9 @@ map is injective and preserves the additive order of every class.
 
 The construction is independent of local-field input.  Its main consumer is the explicit
 Frobenius-normalized unramified fundamental class.
+
+This file stays over `ℤ` at `Type 0`: its content is genuinely arithmetic (`ℤ` and `ZMod n`
+coefficients), and `Rep ℤ G` forces `G : Type 0`.
 -/
 
 open CategoryTheory CategoryTheory.Limits Rep

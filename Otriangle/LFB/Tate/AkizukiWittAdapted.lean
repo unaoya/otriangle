@@ -20,7 +20,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The noncomputable finite structure on a subgroup of the finite ambient group. -/
 noncomputable local instance awAdaptedSubgroupFintype
@@ -33,7 +35,7 @@ noncomputable local instance awAdaptedQuotientDecidableEq
 /-- The raw Akizuki--Witt sum of a coboundary is the mixed coboundary of the raw degree-one
 Akizuki--Witt sum, without an admissibility hypothesis. -/
 theorem awRaw_d₁₂_eq_awOneRaw_mixed
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (β : G → A) (g : G) (q : G ⧸ N) :
     awRaw A N
         (⟨groupCohomology.d₁₂ A β,
@@ -117,7 +119,7 @@ private noncomputable def awAdmissibleRepresentative
   if _h : q = 1 then 1 else Classical.choose (QuotientGroup.mk'_surjective N q)
 
 /-- The normalized representative maps to the quotient element it represents. -/
-private theorem awAdmissibleRepresentative_mk {H : Type} [Group H]
+private theorem awAdmissibleRepresentative_mk {H : Type u} [Group H]
     (N : Subgroup H) [N.Normal] (q : H ⧸ N) :
     QuotientGroup.mk' N (awAdmissibleRepresentative N q) = q := by
   classical
@@ -128,14 +130,14 @@ private theorem awAdmissibleRepresentative_mk {H : Type} [Group H]
 
 /-- The chosen representative of the identity quotient element is the identity. -/
 @[simp]
-private theorem awAdmissibleRepresentative_one {H : Type} [Group H]
+private theorem awAdmissibleRepresentative_one {H : Type u} [Group H]
     (N : Subgroup H) [N.Normal] :
     awAdmissibleRepresentative N 1 = 1 := by
   simp [awAdmissibleRepresentative]
 
 /-- On a subgroup element, the raw sum is the kernel sum minus its translate. -/
 private theorem awRaw_subgroup_kernel_formula
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (m : N) (h : G) :
     awRaw A N c (m : G) (QuotientGroup.mk' N h) =
       akizukiWittKernelSum A N c h -
@@ -167,7 +169,7 @@ private theorem awRaw_subgroup_kernel_formula
 /-- **(Taïbi, Lemma 3.1.1, additive form)** Every ordinary degree-two cohomology class has a
 representative normalized at the identity pair and admissible for Akizuki--Witt descent. -/
 theorem normalizedAdmissibleH2Representative_exists
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (u : groupCohomology.H2 A) :
     ∃ c : groupCohomology.cocycles₂ A,
       groupCohomology.H2π A c = u ∧ c (1, 1) = 0 ∧

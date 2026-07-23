@@ -7,6 +7,10 @@ This file identifies the inverse image of an abelianization generator under
 `tateMinusTwoTrivialIsoAbelianization` with its raw degree `-2` Tate cycle.
 The raw coefficient is `+ ULift.up 1`; the private coefficient change used by
 `nakayamaDimensionShift` subsequently sends it to `-1`.
+
+This file stays over `ℤ` at `Type 0`: every statement concerns the trivial *integral*
+representation and `tateMinusTwoTrivialIsoAbelianization`, which are fixed at integral
+coefficients.
 -/
 
 open CategoryTheory groupCohomology groupHomology Rep Limits

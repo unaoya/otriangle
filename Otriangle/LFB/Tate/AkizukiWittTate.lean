@@ -19,7 +19,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The finite structure on the quotient inherited from the finite ambient group. -/
 noncomputable local instance awTateQuotientFintype
@@ -28,7 +30,7 @@ noncomputable local instance awTateQuotientFintype
 
 /-- The class-level Akizuki--Witt map transported to Tate degree two. -/
 noncomputable def awTateClass
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal] :
+    (A : Rep R G) (N : Subgroup G) [N.Normal] :
     tateCohomology A 2 →
       tateCohomology (A.quotientToInvariants N) 2 :=
   fun u =>
@@ -45,7 +47,7 @@ noncomputable def awTateClass
 /-- Tate inflation after the Tate Akizuki--Witt map is scalar multiplication by the cardinality of
 the normal subgroup. -/
 theorem tateInfH2_awTateClass_eq_natCard_smul
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (u : tateCohomology A 2) :
     tateInfH2 A N (awTateClass A N u) =
       (Nat.card N : ℤ) • u := by
@@ -59,13 +61,13 @@ theorem tateInfH2_awTateClass_eq_natCard_smul
       eqToIso (by rfl)
   change
     eA.inv
-        ((groupCohomology.infNatTrans ℤ N 2).app A
+        ((groupCohomology.infNatTrans R N 2).app A
           (eQ.hom (eQ.inv (awClass A N (eA.hom u))))) =
       (Nat.card N : ℤ) • u
   rw [eQ.inv_hom_id_apply]
   let v : groupCohomology.H2 A := eA.hom u
   have hawNat :
-      (groupCohomology.infNatTrans ℤ N 2).app A (awClass A N v) =
+      (groupCohomology.infNatTrans R N 2).app A (awClass A N v) =
         Nat.card N • v := by
     simpa only [natCast_zsmul] using
       (inf_awClass_eq_natCard_smul A N v)

@@ -52,7 +52,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {R G : Type} [CommRing R] [Group G] [Fintype G]
+universe u
+
+section GenericCoefficients
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 variable (H : Subgroup G) [Fintype (G ⧸ H)] [Fintype H]
 
 variable (R) in
@@ -183,7 +187,7 @@ theorem tateHm1ResAux_augmentationCycle_sub_mem (g : G) :
     Representation.Coinvariants.sub_mem_ker _ _
 
 /-- coinvariants 関係式はノルムで消える（汎用）。 -/
-lemma norm_eq_zero_of_mem_coinvariantsKer {K : Type} [Group K] [Fintype K]
+lemma norm_eq_zero_of_mem_coinvariantsKer {K : Type u} [Group K] [Fintype K]
     (A : Rep R K) {x : A}
     (hx : x ∈ Representation.Coinvariants.ker A.ρ) :
     Representation.norm A.ρ x = 0 := by
@@ -283,7 +287,7 @@ lemma outTransversal_repr (q : G ⧸ H) :
 
 omit [Fintype G] [Fintype ↥H] in
 /-- **transfer 突合せ**: 群論的 transfer は `tateHm1ResFactor` の逆元の積。 -/
-theorem transfer_eq_prod_tateHm1ResFactor_inv {A : Type} [CommGroup A]
+theorem transfer_eq_prod_tateHm1ResFactor_inv {A : Type u} [CommGroup A]
     [H.FiniteIndex] (ϕ : ↥H →* A) (g : G) :
     MonoidHom.transfer ϕ g = ∏ q : G ⧸ H, ϕ ((tateHm1ResFactor H g q)⁻¹) := by
   classical
@@ -306,6 +310,21 @@ theorem transfer_eq_prod_tateHm1ResFactor_inv {A : Type} [CommGroup A]
   group
 
 end TransferComparison
+
+end GenericCoefficients
+
+section IntegralDelta
+
+/-!
+The declarations below stay over `ℤ` at `Type 0`: they evaluate the connecting morphisms on
+explicit chains of the trivial *integral* representation and transport them through the `ULift`
+bridge into the abelianization coordinates of `tateMinusTwoTrivialIsoAbelianization`, whose
+interface is fixed at integral coefficients.  They reuse the universe-polymorphic declarations
+above at `R := ℤ`, `u := 0`.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
+variable (H : Subgroup G) [Fintype (G ⧸ H)] [Fintype H]
 
 section DeltaEvaluation
 
@@ -951,5 +970,7 @@ theorem tateHm1Res_delta_transfer [H.FiniteIndex] (g : G)
 end ULiftBridge
 
 end DeltaEvaluation
+
+end IntegralDelta
 
 end LocalFieldBasics

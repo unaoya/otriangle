@@ -16,6 +16,10 @@ two corresponds to restriction in degree zero.
 ## Main results
 
 * `LocalFieldBasics.nakayamaMap_transfer_restriction`: transfer naturality of the Nakayama map.
+
+This file stays over `ℤ` at `Type 0`: it is stated against `nakayamaDimensionShift`, the
+class-module short exact sequences and the `ULift ℤ` abelianization coordinates, whose
+interfaces are fixed at integral coefficients.
 -/
 
 open CategoryTheory groupCohomology groupHomology Rep Limits

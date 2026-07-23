@@ -54,10 +54,15 @@ theorem addOrderOf_eq_of_map_eq_map_of_injective
   exact Nat.le_antisymm hupper
     (Nat.le_of_dvd (addOrderOf_pos a) hlower_dvd)
 
+universe u
+
+section GenericCoefficients
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
+
 /-- Degree-two Tate cohomology restricted to the trivial subgroup is zero. -/
 theorem tateH2_bot_eq_zero
-    {G : Type} [Group G] [Fintype G]
-    (A : Rep ℤ G)
+    (A : Rep R G)
     (x : ↑(tateCohomology (Rep.res (⊥ : Subgroup G).subtype A) 2)) : x = 0 := by
   let B := Rep.res (⊥ : Subgroup G).subtype A
   let e := (TateCohomology.isoGroupCohomology 2).app B
@@ -80,8 +85,7 @@ theorem tateH2_bot_eq_zero
 
 /-- The cardinality of a finite group annihilates every degree-two Tate cohomology class. -/
 theorem tateH2_card_smul_eq_zero
-    {G : Type} [Group G] [Fintype G]
-    (A : Rep ℤ G) (x : ↑(tateCohomology A 2)) : Fintype.card G • x = 0 := by
+    (A : Rep R G) (x : ↑(tateCohomology A 2)) : Fintype.card G • x = 0 := by
   have hcomp := congrArg (fun f => f.hom x)
     (tate_res_comp_coresH2_eq_index A (⊥ : Subgroup G))
   change (tateCoresH2 A (⊥ : Subgroup G)).hom
@@ -107,6 +111,16 @@ theorem addOrderOf_eq_of_map_eq_map_of_injective_of_nsmul_eq_zero
     exact hmap
   have hupper : addOrderOf a ∣ n := addOrderOf_dvd_of_nsmul_eq_zero hzero
   exact Nat.dvd_antisymm hupper hlower
+
+end GenericCoefficients
+
+section IntegralRestrictedOrder
+
+/-!
+The theorems below stay over `ℤ` at `Type 0`: they are stated against `tateRes2` from
+`Otriangle.LFB.Tate.ClassModule`, whose interface is still fixed at integral coefficients.
+They reuse the universe-polymorphic lemmas above at `R := ℤ`, `u := 0`.
+-/
 
 variable {G : Type} [Group G] [Fintype G]
 
@@ -168,5 +182,7 @@ theorem restrictionOrder_of_order_eq_card
     ∀ (H : Subgroup G) [Fintype H],
       addOrderOf (tateRes2 A H u) = Fintype.card H := by
   exact tateRestrictionOrder_of_order_eq_card A u hord
+
+end IntegralRestrictedOrder
 
 end LocalFieldBasics

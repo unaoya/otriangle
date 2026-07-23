@@ -8,6 +8,10 @@ the categorical kernel used by the class-module construction.  The comparison is
 the universal property of the two kernels, extends to an isomorphism of augmentation short
 complexes, and is compatible with the degree-minus-two connecting morphisms before and after
 restriction to a subgroup.
+
+This file stays over `ℤ` at `Type 0`: it compares against the class-module constructions
+(`groupRingAugmentationIdeal`, `augmentationHm1Generator`), whose interfaces are fixed at
+integral coefficients.
 -/
 
 open CategoryTheory CategoryTheory.Limits Rep

@@ -21,7 +21,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The noncomputable finite structure on a subgroup of the finite ambient group. -/
 noncomputable local instance awClassSubgroupFintype
@@ -29,7 +31,7 @@ noncomputable local instance awClassSubgroupFintype
 
 /-- Admissibility is preserved by subtraction of cocycles. -/
 private theorem isAkizukiWittAdmissible_sub
-    (A : Rep ℤ G) (N : Subgroup G)
+    (A : Rep R G) (N : Subgroup G)
     (c d : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c)
     (hd : IsAkizukiWittAdmissible A N d) :
@@ -52,7 +54,7 @@ private theorem isAkizukiWittAdmissible_sub
 
 /-- The raw Akizuki--Witt construction preserves subtraction of upper cocycles. -/
 private theorem awRaw_sub
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c d : groupCohomology.cocycles₂ A) (g : G) (q : G ⧸ N) :
     awRaw A N (c - d) g q = awRaw A N c g q - awRaw A N d g q := by
   induction q using QuotientGroup.induction_on with
@@ -74,7 +76,7 @@ private theorem awRaw_sub
 
 /-- Admissible cohomologous upper cocycles have cohomologous Akizuki--Witt descents. -/
 theorem aw₂_H2π_eq_of_H2π_eq
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c d : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c)
     (hd : IsAkizukiWittAdmissible A N d)
@@ -123,7 +125,7 @@ theorem aw₂_H2π_eq_of_H2π_eq
 
 /-- The class-level Akizuki--Witt map obtained from a chosen normalized admissible representative. -/
 noncomputable def awClass
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal] :
+    (A : Rep R G) (N : Subgroup G) [N.Normal] :
     groupCohomology.H2 A → groupCohomology.H2 (A.quotientToInvariants N) :=
   fun u =>
     let c := Classical.choose (normalizedAdmissibleH2Representative_exists A N u)
@@ -135,7 +137,7 @@ noncomputable def awClass
 /-- The class-level Akizuki--Witt map evaluates on every admissible representative by descending
 that representative. -/
 theorem awClass_H2π
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c) :
     awClass A N (groupCohomology.H2π A c) =
@@ -152,7 +154,7 @@ theorem awClass_H2π
 
 /-- The zero cocycle is Akizuki--Witt admissible. -/
 private theorem isAkizukiWittAdmissible_zero
-    (A : Rep ℤ G) (N : Subgroup G) :
+    (A : Rep R G) (N : Subgroup G) :
     IsAkizukiWittAdmissible A N (0 : groupCohomology.cocycles₂ A) := by
   intro g m
   change A.ρ (m : G) (∑ _n : N, (0 : A)) = ∑ _n : N, (0 : A)
@@ -160,7 +162,7 @@ private theorem isAkizukiWittAdmissible_zero
 
 /-- Admissibility is preserved by addition of cocycles. -/
 private theorem isAkizukiWittAdmissible_add
-    (A : Rep ℤ G) (N : Subgroup G)
+    (A : Rep R G) (N : Subgroup G)
     (c d : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c)
     (hd : IsAkizukiWittAdmissible A N d) :
@@ -183,7 +185,7 @@ private theorem isAkizukiWittAdmissible_add
 
 /-- Akizuki--Witt descent sends the zero cocycle to the zero quotient cocycle. -/
 private theorem aw₂_zero
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (hzero : IsAkizukiWittAdmissible A N
       (0 : groupCohomology.cocycles₂ A)) :
     aw₂ A N (0 : groupCohomology.cocycles₂ A) hzero = 0 := by
@@ -201,7 +203,7 @@ private theorem aw₂_zero
 
 /-- Akizuki--Witt descent preserves pointwise addition of admissible cocycles. -/
 private theorem aw₂_add
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c d : groupCohomology.cocycles₂ A)
     (hc : IsAkizukiWittAdmissible A N c)
     (hd : IsAkizukiWittAdmissible A N d)
@@ -231,7 +233,7 @@ private theorem aw₂_add
         _ = _ := Finset.sum_add_distrib
 
 /-- The class-level Akizuki--Witt map sends zero to zero. -/
-theorem awClass_zero (A : Rep ℤ G) (N : Subgroup G) [N.Normal] :
+theorem awClass_zero (A : Rep R G) (N : Subgroup G) [N.Normal] :
     awClass A N 0 = 0 := by
   let hzero : IsAkizukiWittAdmissible A N
       (0 : groupCohomology.cocycles₂ A) :=
@@ -241,7 +243,7 @@ theorem awClass_zero (A : Rep ℤ G) (N : Subgroup G) [N.Normal] :
   simpa using h
 
 /-- The class-level Akizuki--Witt map preserves addition. -/
-theorem awClass_add (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem awClass_add (A : Rep R G) (N : Subgroup G) [N.Normal]
     (u v : groupCohomology.H2 A) :
     awClass A N (u + v) = awClass A N u + awClass A N v := by
   obtain ⟨c, hcu, _, hc⟩ := normalizedAdmissibleH2Representative_exists A N u
@@ -268,7 +270,7 @@ theorem awClass_add (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- The additive-homomorphism form of the class-level Akizuki--Witt map. -/
 noncomputable def awClassHom
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal] :
+    (A : Rep R G) (N : Subgroup G) [N.Normal] :
     groupCohomology.H2 A →+ groupCohomology.H2 (A.quotientToInvariants N) where
   toFun := awClass A N
   map_zero' := awClass_zero A N

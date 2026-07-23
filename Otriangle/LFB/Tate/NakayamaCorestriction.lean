@@ -23,7 +23,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- 剰余類代表と部分群の積分解 `(G ⧸ H) × H ≃ G`（代表 = `Quotient.out`）。 -/
 noncomputable def quotientProdSubgroupEquiv (H : Subgroup G) :
@@ -55,7 +57,7 @@ noncomputable def quotientProdSubgroupEquiv (H : Subgroup G) :
 部分群 `H` に制限した cocycle の Nakayama 和に剰余類代表の相対ノルムを施すと、
 全体群の Nakayama 和に一致する。射影公式 `cor(x ⌣ res c) = cor(x) ⌣ c` の
 明示 cochain 版であり、剰余への商や norm 補正なしに `A` の要素として成立する。 -/
-theorem nakayamaCocycleSum_corestriction (A : Rep ℤ G) (H : Subgroup G)
+theorem nakayamaCocycleSum_corestriction (A : Rep R G) (H : Subgroup G)
     [Fintype H] [Fintype (G ⧸ H)] (c : groupCohomology.cocycles₂ A) (h₀ : H) :
     (∑ q : G ⧸ H, A.ρ q.out
         (nakayamaCocycleSum (Rep.res H.subtype A)

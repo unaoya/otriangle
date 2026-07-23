@@ -23,7 +23,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {R G : Type} [CommRing R] [Group G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G]
 variable (A : Rep R G) (H : Subgroup G) [Fintype (G ⧸ H)]
 
 /-- The transversal restriction sum commutes with a morphism of representations. -/
@@ -71,7 +73,7 @@ def tateH0Res :
     (tateH0Iso (Rep.res H.subtype A)).inv
 
 /-- The degree-zero Tate isomorphism sends a coordinate class to its native quotient class. -/
-private lemma tateH0Iso_hom_π {K : Type} [Group K] [Fintype K] (M : Rep R K)
+private lemma tateH0Iso_hom_π {K : Type u} [Group K] [Fintype K] (M : Rep R K)
     (x : LinearMap.ker (ModuleCat.Hom.hom (shortComplexH0 M).g)) :
     (tateH0Iso M).hom (tateH0π M x) =
       Submodule.Quotient.mk

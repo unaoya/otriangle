@@ -6,6 +6,10 @@ import Otriangle.LFB.Tate.Nakayama
 This module provides the degree-minus-two endpoint needed by finite-layer Artin naturality.  A
 homomorphism of finite groups acts through the standard abelianization coordinates on Tate
 cohomology with trivial integral coefficients.
+
+This file stays over `ℤ` at `Type 0`: it is stated against the trivial *integral*
+representation and `tateMinusTwoTrivialIsoAbelianization`, which are fixed at integral
+coefficients.
 -/
 
 open CategoryTheory Rep

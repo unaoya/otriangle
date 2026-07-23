@@ -32,6 +32,16 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
+section IntegralMinusTwo
+
+/-!
+The degree `-2` comparison stays over `ℤ` at `Type 0`: it identifies Tate cohomology of the
+trivial *integral* representation with the abelianization, which is genuinely a `ℤ`-coefficient
+statement.
+-/
+
 variable {G : Type} [Group G] [Fintype G]
 
 /-- The low-degree comparison `Ĥ⁻²(G, ℤ) ≃+ Additive (Gᵃᵇ)`.
@@ -49,13 +59,19 @@ noncomputable def tateMinusTwoTrivialIsoAbelianization :
     (groupHomology.H1AddEquivOfIsTrivial (Rep.trivial ℤ G ℤ)) |>.trans
     (TensorProduct.rid ℤ (Additive (Abelianization G))).toAddEquiv
 
+end IntegralMinusTwo
+
 /-! ## Explicit Nakayama cocycle calculations -/
+
+section GenericCoefficients
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The corrected Nakayama cocycle sum `S_c(g) = ∑ h, c(h, g)`.
 
 The argument order agrees with `groupCohomology.mem_cocycles₂_iff`; the reversed order does not
 in general define an invariant element. -/
-noncomputable def nakayamaCocycleSum (A : Rep ℤ G)
+noncomputable def nakayamaCocycleSum (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (g : G) : A :=
   ∑ h : G, c (h, g)
 
@@ -63,7 +79,7 @@ noncomputable def nakayamaCocycleSum (A : Rep ℤ G)
 
 This follows by summing the two-cocycle identity and reindexing the three resulting sums by left
 and right multiplication. -/
-theorem nakayamaCocycleSum_mem_invariants (A : Rep ℤ G)
+theorem nakayamaCocycleSum_mem_invariants (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (g : G) :
     ∀ x : G, A.ρ x (nakayamaCocycleSum A c g) = nakayamaCocycleSum A c g := by
   intro x
@@ -88,7 +104,7 @@ theorem nakayamaCocycleSum_mem_invariants (A : Rep ℤ G)
     _ = ∑ h : G, c (h, g) := by abel
 
 /-- The value `S_c(1)` of the Nakayama cocycle sum lies in the range of the norm map. -/
-theorem nakayamaCocycleSum_one_mem_normRange (A : Rep ℤ G)
+theorem nakayamaCocycleSum_one_mem_normRange (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) :
     ∃ a : A, (Rep.norm A).hom a = nakayamaCocycleSum A c 1 := by
   refine ⟨c (1, 1), ?_⟩
@@ -100,7 +116,7 @@ theorem nakayamaCocycleSum_one_mem_normRange (A : Rep ℤ G)
 
 /-- The additive defect
 `S_c(g₁g₂) - S_c(g₁) - S_c(g₂)` is the norm of `-c(g₁,g₂)`. -/
-theorem nakayamaCocycleSum_mul_sub_mem_normRange (A : Rep ℤ G)
+theorem nakayamaCocycleSum_mul_sub_mem_normRange (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (g₁ g₂ : G) :
     ∃ a : A, (Rep.norm A).hom a =
       nakayamaCocycleSum A c (g₁ * g₂) - nakayamaCocycleSum A c g₁ -
@@ -139,11 +155,11 @@ theorem nakayamaCocycleSum_mul_sub_mem_normRange (A : Rep ℤ G)
 /-- The generator-level Nakayama map sends `g` to the Tate class of
 `S_c(g) = ∑ h, c(h, g)`.  The cocycle sum is invariant, and its unit and multiplicative defects
 are norms, so this is an additive homomorphism from `Additive G` to `Ĥ⁰(G, A)`. -/
-noncomputable def nakayamaCocycleGeneratorHom (A : Rep ℤ G)
+noncomputable def nakayamaCocycleGeneratorHom (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) :
     Additive G →+ ↥(tateCohomology A 0) := by
-  letI : Module ℤ A := A.hV2
-  letI : Module ℤ (G → A) :=
+  letI : Module R A := A.hV2
+  letI : Module R (G → A) :=
     (Rep.TateLowDegree.shortComplexH0 A).X₃.isModule
   let x (g : G) :
       LinearMap.ker (ModuleCat.Hom.hom (Rep.TateLowDegree.shortComplexH0 A).g) :=
@@ -180,7 +196,7 @@ noncomputable def nakayamaCocycleGeneratorHom (A : Rep ℤ G)
 /-- Nakayama's explicit cocycle map factors the generator-level homomorphism through `Gᵃᵇ`.
 The factorization uses the universal property of the abelianization, since `Ĥ⁰(G, A)` is an
 additive commutative group. -/
-noncomputable def nakayamaCocycleMap (A : Rep ℤ G) :
+noncomputable def nakayamaCocycleMap (A : Rep R G) :
     groupCohomology.cocycles₂ A →
       Additive (Abelianization G) →+ ↥(tateCohomology A 0) :=
   fun c =>
@@ -188,7 +204,7 @@ noncomputable def nakayamaCocycleMap (A : Rep ℤ G) :
       (nakayamaCocycleGeneratorHom A c).toMultiplicative).toAdditive
 
 /-- Summing the two-coboundary `d₁₂ f` in its first argument gives the norm of `f(g)`. -/
-theorem nakayamaCoboundarySum_eq_norm (A : Rep ℤ G) (f : G → A) (g : G) :
+theorem nakayamaCoboundarySum_eq_norm (A : Rep R G) (f : G → A) (g : G) :
     (∑ h : G, (groupCohomology.d₁₂ A).hom f (h, g)) =
       (Rep.norm A).hom (f g) := by
   rw [Rep.norm_apply]
@@ -208,15 +224,15 @@ theorem nakayamaCoboundarySum_eq_norm (A : Rep ℤ G) (f : G → A) (g : G) :
 
 If `c - d` is the coboundary `d₁₂ f`, summing in the first variable gives the norm of `f(g)`;
 the difference therefore vanishes after projection to `Ĥ⁰(G, A)`. -/
-theorem nakayamaCocycleMap_coboundary (A : Rep ℤ G)
+theorem nakayamaCocycleMap_coboundary (A : Rep R G)
     (c d : groupCohomology.cocycles₂ A)
     (h : groupCohomology.H2π A c = groupCohomology.H2π A d) :
     nakayamaCocycleMap A c = nakayamaCocycleMap A d := by
   rcases (groupCohomology.H2π_eq_iff c d).1 h with ⟨f, hf⟩
   have hgen : nakayamaCocycleGeneratorHom A c =
       nakayamaCocycleGeneratorHom A d := by
-    letI : Module ℤ A := A.hV2
-    letI : Module ℤ (G → A) :=
+    letI : Module R A := A.hV2
+    letI : Module R (G → A) :=
       (Rep.TateLowDegree.shortComplexH0 A).X₃.isModule
     let x (e : groupCohomology.cocycles₂ A) (g : G) :
         LinearMap.ker (ModuleCat.Hom.hom (Rep.TateLowDegree.shortComplexH0 A).g) :=
@@ -241,6 +257,19 @@ theorem nakayamaCocycleMap_coboundary (A : Rep ℤ G)
         intro a _
         exact congrFun hf (a, g)
   simp only [nakayamaCocycleMap, hgen]
+
+end GenericCoefficients
+
+section IntegralNakayamaMap
+
+/-!
+The declarations below stay over `ℤ` at `Type 0`: they combine the generic cocycle calculations
+(reused at `R := ℤ`, `u := 0`) with `tateMinusTwoTrivialIsoAbelianization` and with the
+class-module machinery of `Otriangle.LFB.Tate.ClassModule`, whose interface is still fixed at
+integral coefficients.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
 
 /-- The explicit Nakayama morphism associated to a degree-two Tate class.
 
@@ -434,5 +463,7 @@ theorem nakayamaDimensionShift_bijective_of_restrictionOrder_of_card_le
   nakayamaDimensionShift_bijective_of_classModuleAcyclic A u
     (classModule_isTateAcyclic_of_solvable_of_restrictionOrder_of_card_le
       A u h1 hfinite hcard hord)
+
+end IntegralNakayamaMap
 
 end LocalFieldBasics

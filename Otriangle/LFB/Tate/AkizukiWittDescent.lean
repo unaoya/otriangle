@@ -13,14 +13,16 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The noncomputable finite structure on a subgroup of the finite ambient group. -/
 noncomputable local instance awDescentSubgroupFintype (N : Subgroup G) : Fintype N :=
   Fintype.ofFinite N
 
 /-- The representative-independent raw modified Akizuki--Witt sum. -/
-noncomputable def awRaw (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+noncomputable def awRaw (A : Rep R G) (N : Subgroup G) [N.Normal]
     (α : G × G → A) (g : G) (q : G ⧸ N) : A :=
   Quotient.liftOn' q
     (fun h => ∑ n : N, (α (g, (n : G) * h) - α (g, (n : G))))
@@ -45,13 +47,13 @@ noncomputable def awRaw (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- Evaluation of the raw sum on a quotient representative. -/
 @[simp]
-theorem awRaw_mk (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem awRaw_mk (A : Rep R G) (N : Subgroup G) [N.Normal]
     (α : G × G → A) (g h : G) :
     awRaw A N α g (QuotientGroup.mk' N h) =
       ∑ n : N, (α (g, (n : G) * h) - α (g, (n : G))) := rfl
 
 /-- The raw modified Akizuki--Witt sum of a two-cocycle satisfies the mixed cocycle identity. -/
-theorem awRaw_mixed_cocycle (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem awRaw_mixed_cocycle (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (g h : G) (q : G ⧸ N) :
     awRaw A N c (g * h) q + awRaw A N c g (QuotientGroup.mk' N h) =
       A.ρ g (awRaw A N c h q) +
@@ -143,7 +145,7 @@ theorem awRaw_mixed_cocycle (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- The admissibility condition for the modified Akizuki--Witt construction: every kernel sum is
 fixed by the normal subgroup. -/
-def IsAkizukiWittAdmissible (A : Rep ℤ G) (N : Subgroup G)
+def IsAkizukiWittAdmissible (A : Rep R G) (N : Subgroup G)
     (c : groupCohomology.cocycles₂ A) : Prop :=
   ∀ g : G, ∀ m : N,
     A.ρ (m : G) (akizukiWittKernelSum A N c g) =
@@ -151,7 +153,7 @@ def IsAkizukiWittAdmissible (A : Rep ℤ G) (N : Subgroup G)
 
 /-- On a subgroup element, the raw sum is the defect of invariance of the kernel sum. -/
 private theorem awRaw_subgroup_eq_kernelSum_sub_action
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (m : N) (h : G) :
     awRaw A N c (m : G) (QuotientGroup.mk' N h) =
       akizukiWittKernelSum A N c h -
@@ -183,7 +185,7 @@ private theorem awRaw_subgroup_eq_kernelSum_sub_action
 /-- Admissibility is equivalent to the raw mixed cocycle vanishing when its first argument lies
 in the normal subgroup. -/
 theorem isAkizukiWittAdmissible_iff_awRaw_subgroup
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) :
     IsAkizukiWittAdmissible A N c ↔
       ∀ m : N, ∀ q : G ⧸ N, awRaw A N c (m : G) q = 0 := by
@@ -201,7 +203,7 @@ theorem isAkizukiWittAdmissible_iff_awRaw_subgroup
     exact (sub_eq_zero.mp hzero).symm
 
 /-- The raw sum vanishes at the identity quotient element. -/
-private theorem awRaw_one (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+private theorem awRaw_one (A : Rep R G) (N : Subgroup G) [N.Normal]
     (α : G × G → A) (g : G) : awRaw A N α g 1 = 0 := by
   change awRaw A N α g (QuotientGroup.mk' N 1) = 0
   rw [awRaw_mk]
@@ -209,7 +211,7 @@ private theorem awRaw_one (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- An admissible raw cocycle is constant under right multiplication of its first argument by the
 normal subgroup. -/
-private theorem awRaw_mul_subgroup (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+private theorem awRaw_mul_subgroup (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c)
     (g : G) (m : N) (q : G ⧸ N) :
     awRaw A N c (g * (m : G)) q = awRaw A N c g q := by
@@ -221,7 +223,7 @@ private theorem awRaw_mul_subgroup (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
   simpa using h
 
 /-- Every value of an admissible raw cocycle is fixed by the normal subgroup. -/
-private theorem awRaw_mem_invariants (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+private theorem awRaw_mem_invariants (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c)
     (g : G) (q : G ⧸ N) :
     ∀ m : N, A.ρ (m : G) (awRaw A N c g q) = awRaw A N c g q := by
@@ -242,7 +244,7 @@ private theorem awRaw_mem_invariants (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- The invariant-valued raw cocycle descended in its first variable. -/
 private noncomputable def awDescended
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c)
     (q r : G ⧸ N) : A.quotientToInvariants N :=
   Quotient.liftOn' q
@@ -262,14 +264,14 @@ private noncomputable def awDescended
 /-- Evaluation of the descended raw cocycle on a quotient representative. -/
 @[simp]
 private theorem awDescended_mk
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c)
     (g : G) (q : G ⧸ N) :
     awDescended A N c hc (QuotientGroup.mk' N g) q =
       ⟨awRaw A N c g q, awRaw_mem_invariants A N c hc g q⟩ := rfl
 
 /-- The modified Akizuki--Witt quotient two-cocycle attached to an admissible upper cocycle. -/
-noncomputable def aw₂ (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+noncomputable def aw₂ (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c) :
     groupCohomology.cocycles₂ (A.quotientToInvariants N) := by
   let f : (G ⧸ N) × (G ⧸ N) → A.quotientToInvariants N :=
@@ -293,7 +295,7 @@ noncomputable def aw₂ (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- Evaluation of the descended Akizuki--Witt cocycle on quotient representatives. -/
 @[simp]
-theorem aw₂_mk (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem aw₂_mk (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c)
     (g h : G) :
     ((aw₂ A N c hc) (QuotientGroup.mk' N g, QuotientGroup.mk' N h)).1 =
@@ -302,7 +304,7 @@ theorem aw₂_mk (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 /-- The quotient cocycle constructed from an admissible upper cocycle forms a strict
 Akizuki--Witt pair with it. -/
 theorem isAkizukiWitt₂Pair_aw₂
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (c : groupCohomology.cocycles₂ A) (hc : IsAkizukiWittAdmissible A N c) :
     IsAkizukiWitt₂Pair A N c (aw₂ A N c hc) where
   normalized_quotient := by
