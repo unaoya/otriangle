@@ -14,14 +14,16 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Every ordinary degree-two group-cohomology class has a cocycle representative normalized at
 the identity pair. -/
 theorem normalizedH2Representative_exists
-    {G : Type} [Group G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] (A : Rep R G)
     (u : groupCohomology.H2 A) :
     ∃ c : groupCohomology.cocycles₂ A,
       groupCohomology.H2π A c = u ∧ c (1, 1) = 0 := by
-  letI : Module ℤ A := A.hV2
+  letI : Module R A := A.hV2
   have hsurj : Function.Surjective (groupCohomology.H2π A) :=
     (ModuleCat.epi_iff_surjective (groupCohomology.H2π A)).mp (by infer_instance)
   obtain ⟨c, rfl⟩ := hsurj u

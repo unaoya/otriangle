@@ -16,7 +16,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [Fintype G]
+universe u
+
+section GenericCoefficients
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The noncomputable finite structure on a subgroup of the finite ambient group. -/
 noncomputable local instance awSubgroupFintype (N : Subgroup G) : Fintype N :=
@@ -27,7 +31,7 @@ noncomputable local instance awQuotientFintype (N : Subgroup G) : Fintype (G ⧸
   N.fintypeQuotientOfFiniteIndex
 
 /-- The kernel sum `T_c(g) = ∑ n : N, c(n, g)` in the modified Akizuki--Witt formula. -/
-noncomputable def akizukiWittKernelSum (A : Rep ℤ G) (N : Subgroup G)
+noncomputable def akizukiWittKernelSum (A : Rep R G) (N : Subgroup G)
     (c : groupCohomology.cocycles₂ A) (g : G) : A :=
   ∑ n : N, c ((n : G), g)
 
@@ -35,7 +39,7 @@ noncomputable def akizukiWittKernelSum (A : Rep ℤ G) (N : Subgroup G)
 
 This relation is deliberately strict and representative-level.  In particular, it makes no claim
 that every upper cocycle admits such a quotient cocycle. -/
-structure IsAkizukiWitt₂Pair (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+structure IsAkizukiWitt₂Pair (A : Rep R G) (N : Subgroup G) [N.Normal]
     (cG : groupCohomology.cocycles₂ A)
     (cQ : groupCohomology.cocycles₂ (A.quotientToInvariants N)) : Prop where
   normalized_quotient : cQ (1, 1) = 0
@@ -45,14 +49,14 @@ structure IsAkizukiWitt₂Pair (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
 
 /-- The kernel sum of a strict Akizuki--Witt pair is fixed by the normal subgroup. -/
 private theorem akizukiWittKernelSum_fixed
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (cG : groupCohomology.cocycles₂ A)
     (cQ : groupCohomology.cocycles₂ (A.quotientToInvariants N))
     (hAW : IsAkizukiWitt₂Pair A N cG cQ) (g : G) :
     ∀ m : N,
       A.ρ (m : G) (akizukiWittKernelSum A N cG g) =
         akizukiWittKernelSum A N cG g := by
-  letI : Module ℤ A := A.hV2
+  letI : Module R A := A.hV2
   intro m
   have hm : QuotientGroup.mk' N (m : G) = 1 :=
     (QuotientGroup.eq_one_iff (m : G)).2 m.2
@@ -112,12 +116,12 @@ private theorem akizukiWittKernelSum_fixed
 
 /-- The kernel sum bundled in the quotient representation on subgroup invariants. -/
 noncomputable def akizukiWittKernelSumInvariant
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (cG : groupCohomology.cocycles₂ A)
     (cQ : groupCohomology.cocycles₂ (A.quotientToInvariants N))
     (hAW : IsAkizukiWitt₂Pair A N cG cQ) (g : G) :
     A.quotientToInvariants N := by
-  letI : Module ℤ A := A.hV2
+  letI : Module R A := A.hV2
   refine ⟨akizukiWittKernelSum A N cG g, ?_⟩
   change ∀ m : N, _
   exact akizukiWittKernelSum_fixed A N cG cQ hAW g
@@ -125,7 +129,7 @@ noncomputable def akizukiWittKernelSumInvariant
 /-- Summing the modified Akizuki--Witt formula over quotient representatives separates the upper
 Nakayama sum from the quotient norm of the kernel sum. -/
 private theorem akizukiWitt_doubleSum
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (A : Rep R G) (N : Subgroup G) [N.Normal]
     (T : N.LeftTransversal) (c : groupCohomology.cocycles₂ A) (g : G) :
     (∑ q : G ⧸ N, ∑ n : N,
         (c (transferRepresentative N T q, (n : G) * g) -
@@ -134,7 +138,7 @@ private theorem akizukiWitt_doubleSum
         ∑ q : G ⧸ N,
           A.ρ (transferRepresentative N T q)
             (akizukiWittKernelSum A N c g) := by
-  letI : Module ℤ A := A.hV2
+  letI : Module R A := A.hV2
   have hc (q : G ⧸ N) (n : N) :=
     (groupCohomology.mem_cocycles₂_iff (⇑c)).1 c.2
       (transferRepresentative N T q) (n : G) g
@@ -186,6 +190,21 @@ private theorem akizukiWitt_doubleSum
             (fun p : T.1 × N => c ((p.1 : G) * (p.2 : G), g))
             (fun x : G => c (x, g)) (fun p => by
               rw [Subgroup.IsComplement.equiv_symm_apply])
+
+end GenericCoefficients
+
+section IntegralNakayama
+
+/-!
+The Nakayama-sum comparison below stays over `ℤ` at `Type 0`: it is stated against
+`nakayamaCocycleSum` from `Otriangle.LFB.Tate.Nakayama`, whose interface is still fixed at
+integral coefficients.  It reuses the (now universe-polymorphic) declarations above at
+`R := ℤ`, `u := 0`.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
+
+attribute [local instance] awSubgroupFintype awQuotientFintype
 
 /-- For a strict Akizuki--Witt pair, the upper Nakayama sum minus the quotient Nakayama sum is the
 norm of the invariant-valued kernel sum. -/
@@ -253,5 +272,7 @@ theorem nakayamaCocycleSum_sub_aw₂_eq_norm
   have hdouble := akizukiWitt_doubleSum A N T cG g
   rw [hdouble]
   abel
+
+end IntegralNakayama
 
 end LocalFieldBasics

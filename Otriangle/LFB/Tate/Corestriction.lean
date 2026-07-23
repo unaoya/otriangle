@@ -36,7 +36,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G]
+universe u
+
+variable {G : Type u} [Group G]
 
 /-- The representative of a left coset selected by a left transversal. -/
 noncomputable def transferRepresentative (H : Subgroup G) (T : H.LeftTransversal)
@@ -92,7 +94,7 @@ theorem transferRepresentative_mul_transferFactor (H : Subgroup G)
   rw [transferFactor_coe]
   simp [mul_assoc]
 
-variable {R : Type} [CommRing R] (A : Rep R G)
+variable {R : Type u} [CommRing R] (A : Rep R G)
 
 /-- The ambient action transports a subgroup factor to the translated representative. -/
 theorem transferRepresentative_action_transferFactor (H : Subgroup G)
@@ -739,17 +741,17 @@ theorem infRes_exact_of_H1IsZeroAux (A : Rep R G) (N : Subgroup G) [N.Normal]
 
 /-- **Injectivity in degree-two inflation--restriction**: if `H¹(N, A)` vanishes, inflation from
 the quotient representation is injective. -/
-theorem infH2_mono_of_H1IsZero (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem infH2_mono_of_H1IsZero (A : Rep R G) (N : Subgroup G) [N.Normal]
     [Fintype G] (h1 : IsZero (groupCohomology (Rep.res N.subtype A) 1)) :
-    Function.Injective ((groupCohomology.infNatTrans ℤ N 2).app A) :=
+    Function.Injective ((groupCohomology.infNatTrans R N 2).app A) :=
   infH2_mono_of_H1IsZeroAux A N h1
 
 /-- **The degree-two inflation--restriction composite is zero**: every inflated class restricts
 trivially to the normal subgroup. -/
-theorem infRes_comp_eq_zero (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem infRes_comp_eq_zero (A : Rep R G) (N : Subgroup G) [N.Normal]
     [Fintype G] :
-    (groupCohomology.infNatTrans ℤ N 2).app A ≫
-        (groupCohomology.resNatTrans ℤ N.subtype 2).app A = 0 :=
+    (groupCohomology.infNatTrans R N 2).app A ≫
+        (groupCohomology.resNatTrans R N.subtype 2).app A = 0 :=
   infRes_comp_eq_zeroAux A N
 
 /-- **Exactness in degree-two inflation--restriction**: if `H¹(N, A)` vanishes, the kernel of
@@ -757,19 +759,19 @@ restriction to `N` is exactly the image of inflation from `G ⧸ N`.
 
 Proved by the explicit Hochschild--Serre cocycle descent in
 `infRes_exact_of_H1IsZeroAux`. -/
-theorem infRes_exact_of_H1IsZero (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem infRes_exact_of_H1IsZero (A : Rep R G) (N : Subgroup G) [N.Normal]
     [Fintype G] (h1 : IsZero (groupCohomology (Rep.res N.subtype A) 1)) :
-    Function.Exact ((groupCohomology.infNatTrans ℤ N 2).app A)
-      ((groupCohomology.resNatTrans ℤ N.subtype 2).app A) :=
+    Function.Exact ((groupCohomology.infNatTrans R N 2).app A)
+      ((groupCohomology.resNatTrans R N.subtype 2).app A) :=
   infRes_exact_of_H1IsZeroAux A N h1
 
 /-- **H¹-vanishing degree-two inflation--restriction**: inflation is injective and the
 inflation--restriction pair is exact when the normal-subgroup first cohomology vanishes. -/
-theorem H2InfResOfH1IsZero (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+theorem H2InfResOfH1IsZero (A : Rep R G) (N : Subgroup G) [N.Normal]
     [Fintype G] (h1 : IsZero (groupCohomology (Rep.res N.subtype A) 1)) :
-    Function.Injective ((groupCohomology.infNatTrans ℤ N 2).app A) ∧
-      Function.Exact ((groupCohomology.infNatTrans ℤ N 2).app A)
-        ((groupCohomology.resNatTrans ℤ N.subtype 2).app A) := by
+    Function.Injective ((groupCohomology.infNatTrans R N 2).app A) ∧
+      Function.Exact ((groupCohomology.infNatTrans R N 2).app A)
+        ((groupCohomology.resNatTrans R N.subtype 2).app A) := by
   refine ⟨infH2_mono_of_H1IsZero A N h1, ?_⟩
   have hexact := infRes_exact_of_H1IsZero A N h1
   have hzero := infRes_comp_eq_zero A N
@@ -1058,15 +1060,19 @@ noncomputable def coresH2Aux (H : Subgroup G) :
   (groupCohomology.H2Iso (Rep.res H.subtype A)).hom ≫
     transferH2ExplicitAux A H default ≫ (groupCohomology.H2Iso A).inv
 
-/-! ## Integral interface fixed by the reciprocity blueprint -/
+/-! ## Integral interface fixed by the reciprocity blueprint
+
+The declarations below keep the names fixed by the reciprocity blueprint, but are stated over a
+general commutative coefficient ring `R`; instantiating `R := ℤ` at `Type 0` recovers the
+original integral statements. -/
 
 section IntegralTransfer
 
-variable (Aℤ : Rep ℤ G)
+variable (Aℤ : Rep R G)
 
 /-- **Degree-two cochain transfer** for an integral representation and a chosen left transversal. -/
 noncomputable def transferCochain₂ (H : Subgroup G) (T : H.LeftTransversal) :
-    ModuleCat.of ℤ (H × H → Aℤ) ⟶ ModuleCat.of ℤ (G × G → Aℤ) := by
+    ModuleCat.of R (H × H → Aℤ) ⟶ ModuleCat.of R (G × G → Aℤ) := by
   exact ModuleCat.ofHom
     { toFun := fun c gh => ∑ q : G ⧸ H,
         Aℤ.ρ (transferRepresentative H T q)
@@ -1079,7 +1085,7 @@ noncomputable def transferCochain₂ (H : Subgroup G) (T : H.LeftTransversal) :
       map_smul' := by
         intro n c
         funext gh
-        simp only [Pi.smul_apply, map_zsmul, RingHom.id_apply]
+        simp only [Pi.smul_apply, map_smul, RingHom.id_apply]
         rw [Finset.smul_sum] }
 
 /-- **Cocycle preservation**: the transferred integral two-cochain is again a two-cocycle.
@@ -1243,7 +1249,7 @@ theorem H2π_coresH2_apply (H : Subgroup G)
 
 /-- **`Cor ∘ Res` is the index multiple** on ordinary second group cohomology. -/
 theorem res_comp_coresH2_eq_index (H : Subgroup G) :
-    (groupCohomology.resNatTrans ℤ H.subtype 2).app Aℤ ≫ coresH2 Aℤ H =
+    (groupCohomology.resNatTrans R H.subtype 2).app Aℤ ≫ coresH2 Aℤ H =
       H.index • 𝟙 (groupCohomology Aℤ 2) := by
   apply ModuleCat.hom_ext
   apply LinearMap.ext
@@ -1259,7 +1265,7 @@ theorem res_comp_coresH2_eq_index (H : Subgroup G) :
       (groupCohomology.H2π Aℤ c) =
     groupCohomology.H2π (Rep.res H.subtype Aℤ) rc at hres_apply
   change coresH2 Aℤ H
-      ((groupCohomology.resNatTrans ℤ H.subtype 2).app Aℤ
+      ((groupCohomology.resNatTrans R H.subtype 2).app Aℤ
         (groupCohomology.H2π Aℤ c)) =
     H.index • groupCohomology.H2π Aℤ c
   change coresH2 Aℤ H
@@ -1284,24 +1290,24 @@ section TateTransfer
 
 /-- **Tate `H²` restriction** obtained by transporting ordinary restriction across the
 positive-degree Tate comparison isomorphisms. -/
-noncomputable def tateResH2 (A : Rep ℤ G) (H : Subgroup G) [Fintype H] :
+noncomputable def tateResH2 (A : Rep R G) (H : Subgroup G) [Fintype H] :
     tateCohomology A 2 ⟶ tateCohomology (Rep.res H.subtype A) 2 :=
   ((TateCohomology.isoGroupCohomology 2).app A).hom ≫
-    (groupCohomology.resNatTrans ℤ H.subtype 2).app A ≫
+    (groupCohomology.resNatTrans R H.subtype 2).app A ≫
     ((TateCohomology.isoGroupCohomology 2).app (Rep.res H.subtype A)).inv
 
 /-- **Tate `H²` inflation** obtained by transporting ordinary inflation across the
 positive-degree Tate comparison isomorphisms. -/
-noncomputable def tateInfH2 (A : Rep ℤ G) (N : Subgroup G) [N.Normal]
+noncomputable def tateInfH2 (A : Rep R G) (N : Subgroup G) [N.Normal]
     [Fintype (G ⧸ N)] :
     tateCohomology (A.quotientToInvariants N) 2 ⟶ tateCohomology A 2 :=
   ((TateCohomology.isoGroupCohomology 2).app (A.quotientToInvariants N)).hom ≫
-    (groupCohomology.infNatTrans ℤ N 2).app A ≫
+    (groupCohomology.infNatTrans R N 2).app A ≫
     ((TateCohomology.isoGroupCohomology 2).app A).inv
 
 /-- **Tate `H²` corestriction** obtained by transporting ordinary corestriction across the
 positive-degree Tate comparison isomorphisms. -/
-noncomputable def tateCoresH2 (A : Rep ℤ G) (H : Subgroup G) [Fintype H] :
+noncomputable def tateCoresH2 (A : Rep R G) (H : Subgroup G) [Fintype H] :
     tateCohomology (Rep.res H.subtype A) 2 ⟶ tateCohomology A 2 :=
   ((TateCohomology.isoGroupCohomology 2).app (Rep.res H.subtype A)).hom ≫
     coresH2 A H ≫
@@ -1311,14 +1317,14 @@ noncomputable def tateCoresH2 (A : Rep ℤ G) (H : Subgroup G) [Fintype H] :
 
 Proved by conjugating `res_comp_coresH2_eq_index` with the positive-degree Tate comparison
 isomorphisms. -/
-theorem tate_res_comp_coresH2_eq_index (A : Rep ℤ G) (H : Subgroup G)
+theorem tate_res_comp_coresH2_eq_index (A : Rep R G) (H : Subgroup G)
     [Fintype H] :
     tateResH2 A H ≫ tateCoresH2 A H = H.index • 𝟙 (tateCohomology A 2) := by
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro x
   let y : groupCohomology (Rep.res H.subtype A) 2 :=
-    (groupCohomology.resNatTrans ℤ H.subtype 2).app A
+    (groupCohomology.resNatTrans R H.subtype 2).app A
       (((TateCohomology.isoGroupCohomology 2).app A).hom x)
   change ((TateCohomology.isoGroupCohomology 2).app A).inv
       (coresH2 A H
@@ -1334,7 +1340,7 @@ theorem tate_res_comp_coresH2_eq_index (A : Rep ℤ G) (H : Subgroup G)
     (fun f => f.hom (((TateCohomology.isoGroupCohomology 2).app A).hom x))
       (res_comp_coresH2_eq_index A H)
   change coresH2 A H
-      ((groupCohomology.resNatTrans ℤ H.subtype 2).app A
+      ((groupCohomology.resNatTrans R H.subtype 2).app A
         (((TateCohomology.isoGroupCohomology 2).app A).hom x)) =
     H.index • ((TateCohomology.isoGroupCohomology 2).app A).hom x at hordinary
   rw [hordinary, map_nsmul]
