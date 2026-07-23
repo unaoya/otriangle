@@ -75,6 +75,72 @@ theorem fixedField_abelianizedGaloisMap_mk
   rw [topologicalAbelianization_mk_autCongr]
   congr 1
 
+/-- For a tower of fixed fields the two chosen algebraic closures are both the common closure;
+the identity map compares them as algebras over the smaller fixed field. -/
+noncomputable def fixedFieldTowerAlgebraicClosureEquiv
+    (G : LocalGaloisGroup.{u}) {U V : G.OpenSubgroupIndex} (h : U ≤ V) :
+    letI : Algebra (G.fixedFieldPointed U) (G.fixedFieldPointed V) :=
+      (G.fixedFieldFiniteExtension h).algebra
+    letI : Algebra (G.fixedFieldPointed U)
+        (G.fixedFieldPointed V).algebraicClosure :=
+      ((algebraMap (G.fixedFieldPointed V)
+          (G.fixedFieldPointed V).algebraicClosure).comp
+        (algebraMap (G.fixedFieldPointed U) (G.fixedFieldPointed V))).toAlgebra
+    (G.fixedFieldPointed V).algebraicClosure ≃ₐ[G.fixedFieldPointed U]
+      (G.fixedFieldPointed U).algebraicClosure := by
+  letI : Algebra (G.fixedFieldPointed U) (G.fixedFieldPointed V) :=
+    (G.fixedFieldFiniteExtension h).algebra
+  letI : Algebra (G.fixedFieldPointed U)
+      (G.fixedFieldPointed V).algebraicClosure :=
+    ((algebraMap (G.fixedFieldPointed V)
+        (G.fixedFieldPointed V).algebraicClosure).comp
+      (algebraMap (G.fixedFieldPointed U) (G.fixedFieldPointed V))).toAlgebra
+  exact
+    { toEquiv := Equiv.refl G.presentation.algebraicClosure
+      map_mul' := fun _ _ => rfl
+      map_add' := fun _ _ => rfl
+      commutes' := fun _ => rfl }
+
+/-- The scalar-restriction representative of restriction along a fixed-field tower extension. -/
+noncomputable def fixedFieldTowerGaloisRepresentative
+    (G : LocalGaloisGroup.{u}) {U V : G.OpenSubgroupIndex} (h : U ≤ V) :
+    LCFT.AbsoluteGaloisGroup (G.fixedFieldPointed V) →*
+      LCFT.AbsoluteGaloisGroup (G.fixedFieldPointed U) := by
+  letI : Algebra (G.fixedFieldPointed U) (G.fixedFieldPointed V) :=
+    (G.fixedFieldFiniteExtension h).algebra
+  letI : Algebra (G.fixedFieldPointed U)
+      (G.fixedFieldPointed V).algebraicClosure :=
+    ((algebraMap (G.fixedFieldPointed V)
+        (G.fixedFieldPointed V).algebraicClosure).comp
+      (algebraMap (G.fixedFieldPointed U) (G.fixedFieldPointed V))).toAlgebra
+  letI : IsScalarTower (G.fixedFieldPointed U) (G.fixedFieldPointed V)
+      (G.fixedFieldPointed V).algebraicClosure :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  exact (AlgEquiv.autCongr (G.fixedFieldTowerAlgebraicClosureEquiv h)).toMonoidHom.comp
+    (AlgEquiv.restrictScalarsHom (G.fixedFieldPointed U))
+
+/-- The scalar-restriction representative is a full-group representative of the canonical
+Galois map of the tower extension. -/
+theorem fixedFieldTowerGaloisRepresentative_isRepresentative
+    (G : LocalGaloisGroup.{u}) {U V : G.OpenSubgroupIndex} (h : U ≤ V) :
+    (G.fixedFieldFiniteExtension h).IsGaloisMapRepresentative
+      (G.fixedFieldTowerGaloisRepresentative h) :=
+  ⟨G.fixedFieldTowerAlgebraicClosureEquiv h, fun _ => rfl⟩
+
+/-- Ambient transport intertwines the scalar-restriction representatives of corresponding
+fixed-field tower extensions. -/
+theorem fixedFieldGroupHom_towerRepresentative_comm
+    {G H : LocalGaloisGroup.{u}} (f : G ⟶ H) {U V : G.OpenSubgroupIndex}
+    (h : U ≤ V)
+    (σ : LCFT.AbsoluteGaloisGroup (G.fixedFieldPointed V)) :
+    (G.fixedFieldGroupHom f U).equiv (G.fixedFieldTowerGaloisRepresentative h σ) =
+      H.fixedFieldTowerGaloisRepresentative
+        ((G.openSubgroupIndexEquiv f).le_iff_le.mpr h)
+        ((G.fixedFieldGroupHom f V).equiv σ) := by
+  apply AlgEquiv.ext
+  intro x
+  rfl
+
 /-- Abelianized restriction along a tower of fixed fields is natural under arbitrary transport of
 the ambient profinite group. -/
 theorem fixedFieldAbelianizationEquiv_abelianizedGaloisMap
@@ -149,7 +215,17 @@ theorem fixedFieldAbelianizationEquiv_transferMap
     (H.fixedFieldFiniteExtension ((G.openSubgroupIndexEquiv f).le_iff_le.mpr h))
     (G.fixedFieldAbelianizationEquiv f U)
     (G.fixedFieldAbelianizationEquiv f V)
-    (G.fixedFieldAbelianizationEquiv_abelianizedGaloisMap f h)
+    (G.fixedFieldGroupHom f U).equiv.toMulEquiv
+    (G.fixedFieldGroupHom f V).equiv.toMulEquiv
+    (G.fixedFieldTowerGaloisRepresentative h)
+    (H.fixedFieldTowerGaloisRepresentative
+      ((G.openSubgroupIndexEquiv f).le_iff_le.mpr h))
+    (G.fixedFieldTowerGaloisRepresentative_isRepresentative h)
+    (H.fixedFieldTowerGaloisRepresentative_isRepresentative
+      ((G.openSubgroupIndexEquiv f).le_iff_le.mpr h))
+    (fun σ => G.fixedFieldAbelianizationEquiv_mk f U σ)
+    (fun σ => G.fixedFieldAbelianizationEquiv_mk f V σ)
+    (fun σ => G.fixedFieldGroupHom_towerRepresentative_comm f h σ)
 
 /-- The Hoshi node equivalences commute with the reconstructed transfer transitions. -/
 theorem fixedFieldReconstructedNodeEquiv_natural

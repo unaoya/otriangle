@@ -227,6 +227,56 @@ noncomputable def fixedFieldConjugationAlgebraicClosureEquiv
       rw [hxsource, hxtarget]
       exact (G.galoisElementAlgEquiv σ).symm_apply_apply x)
 
+/-- The conjugation representative of restriction along the degree-one conjugation
+extension. -/
+noncomputable def fixedFieldConjugationGaloisRepresentative
+    (σ : G.toProfiniteGrp) (U : G.OpenSubgroupIndex) :
+    LCFT.AbsoluteGaloisGroup (G.fixedFieldPointed (G.conjugationIndex σ U)) →*
+      LCFT.AbsoluteGaloisGroup (G.fixedFieldPointed U) := by
+  letI : Algebra (G.fixedFieldPointed U)
+      (G.fixedFieldPointed (G.conjugationIndex σ U)) :=
+    (G.fixedFieldConjugationFiniteExtension σ U).algebra
+  letI : Algebra (G.fixedFieldPointed U)
+      (G.fixedFieldPointed (G.conjugationIndex σ U)).algebraicClosure :=
+    ((algebraMap (G.fixedFieldPointed (G.conjugationIndex σ U))
+        (G.fixedFieldPointed (G.conjugationIndex σ U)).algebraicClosure).comp
+      (algebraMap (G.fixedFieldPointed U)
+        (G.fixedFieldPointed (G.conjugationIndex σ U)))).toAlgebra
+  letI : IsScalarTower (G.fixedFieldPointed U)
+      (G.fixedFieldPointed (G.conjugationIndex σ U))
+      (G.fixedFieldPointed (G.conjugationIndex σ U)).algebraicClosure :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  exact (@AlgEquiv.autCongr _ _ _ _ _ _ _ (G.fixedFieldPointed U).algebra
+      (G.fixedFieldConjugationAlgebraicClosureEquiv σ U)).toMonoidHom.comp
+    (AlgEquiv.restrictScalarsHom (G.fixedFieldPointed U))
+
+/-- The conjugation representative is a full-group representative of the canonical Galois map
+of the conjugation extension. -/
+theorem fixedFieldConjugationGaloisRepresentative_isRepresentative
+    (σ : G.toProfiniteGrp) (U : G.OpenSubgroupIndex) :
+    (G.fixedFieldConjugationFiniteExtension σ U).IsGaloisMapRepresentative
+      (G.fixedFieldConjugationGaloisRepresentative σ U) :=
+  ⟨G.fixedFieldConjugationAlgebraicClosureEquiv σ U, fun _ => rfl⟩
+
+/-- The identity representative of the trivial tower extension factors through fixed-field
+transport along inner conjugation and the conjugation representative. -/
+theorem fixedFieldConjugationGaloisRepresentative_comm
+    (σ : G.toProfiniteGrp) (U : G.OpenSubgroupIndex)
+    (τ : LCFT.AbsoluteGaloisGroup (G.fixedFieldPointed U)) :
+    G.fixedFieldTowerGaloisRepresentative (le_refl U) τ =
+      G.fixedFieldConjugationGaloisRepresentative σ U
+        ((G.fixedFieldGroupHom (G.conjugationHom σ) U).equiv τ) := by
+  apply AlgEquiv.ext
+  intro x
+  change τ x = (G.galoisElementAlgEquiv σ).symm
+      ((show G.presentation.algebraicClosure ≃ₐ[
+          G.fixedField (G.conjugationIndex σ U)]
+          G.presentation.algebraicClosure from
+        (G.fixedFieldGroupHom (G.conjugationHom σ) U).equiv τ)
+        (G.galoisElementAlgEquiv σ x))
+  rw [G.fixedFieldGroupHom_conjugation_apply σ U τ]
+  simp
+
 /-- Restriction along the degree-one conjugation extension is inverse to the abelianized
 fixed-field transport induced by inner conjugation. -/
 theorem fixedFieldConjugationFiniteExtension_abelianizedGaloisMap_comp
@@ -275,16 +325,17 @@ theorem fixedField_reciprocity_conjugation
   let E₀ := G.fixedFieldFiniteExtension (U := U) (V := U) le_rfl
   let E := G.fixedFieldConjugationFiniteExtension σ U
   let eL := G.fixedFieldAbelianizationEquiv (G.conjugationHom σ) U
-  have hrestriction :
-      (MulEquiv.refl (LCFT.AbelianizedAbsoluteGaloisGroup K)).toMonoidHom.comp
-          E₀.abelianizedGaloisMap =
-        E.abelianizedGaloisMap.comp eL.toMonoidHom := by
-    rw [G.fixedFieldFiniteExtension_refl_abelianizedGaloisMap U,
-      G.fixedFieldConjugationFiniteExtension_abelianizedGaloisMap_comp σ U]
-    ext y
-    rfl
   have htransport := reciprocity.transfer_equiv_naturality K K K L E₀ E
-    (MulEquiv.refl (LCFT.AbelianizedAbsoluteGaloisGroup K)) eL hrestriction
+    (MulEquiv.refl (LCFT.AbelianizedAbsoluteGaloisGroup K)) eL
+    (MulEquiv.refl (LCFT.AbsoluteGaloisGroup K))
+    (G.fixedFieldGroupHom (G.conjugationHom σ) U).equiv.toMulEquiv
+    (G.fixedFieldTowerGaloisRepresentative (le_refl U))
+    (G.fixedFieldConjugationGaloisRepresentative σ U)
+    (G.fixedFieldTowerGaloisRepresentative_isRepresentative (le_refl U))
+    (G.fixedFieldConjugationGaloisRepresentative_isRepresentative σ U)
+    (fun _ => rfl)
+    (fun τ => G.fixedFieldAbelianizationEquiv_mk (G.conjugationHom σ) U τ)
+    (fun τ => G.fixedFieldConjugationGaloisRepresentative_comm σ U τ)
   have hrefl := DFunLike.congr_fun (reciprocity.transfer_naturality K K E₀) a
   have hconj := DFunLike.congr_fun (reciprocity.transfer_naturality K L E) a
   have hE₀ : E₀.fieldUnitsMap a = a := by
@@ -328,16 +379,17 @@ theorem fixedFieldAbelianizationEquiv_conjugation_eq_transfer
   let E₀ := G.fixedFieldFiniteExtension (U := U) (V := U) le_rfl
   let E := G.fixedFieldConjugationFiniteExtension σ U
   let eL := G.fixedFieldAbelianizationEquiv (G.conjugationHom σ) U
-  have hrestriction :
-      (MulEquiv.refl (LCFT.AbelianizedAbsoluteGaloisGroup K)).toMonoidHom.comp
-          E₀.abelianizedGaloisMap =
-        E.abelianizedGaloisMap.comp eL.toMonoidHom := by
-    rw [G.fixedFieldFiniteExtension_refl_abelianizedGaloisMap U,
-      G.fixedFieldConjugationFiniteExtension_abelianizedGaloisMap_comp σ U]
-    ext y
-    rfl
   have htransfer := reciprocity.transfer_equiv_naturality K K K L E₀ E
-    (MulEquiv.refl (LCFT.AbelianizedAbsoluteGaloisGroup K)) eL hrestriction
+    (MulEquiv.refl (LCFT.AbelianizedAbsoluteGaloisGroup K)) eL
+    (MulEquiv.refl (LCFT.AbsoluteGaloisGroup K))
+    (G.fixedFieldGroupHom (G.conjugationHom σ) U).equiv.toMulEquiv
+    (G.fixedFieldTowerGaloisRepresentative (le_refl U))
+    (G.fixedFieldConjugationGaloisRepresentative σ U)
+    (G.fixedFieldTowerGaloisRepresentative_isRepresentative (le_refl U))
+    (G.fixedFieldConjugationGaloisRepresentative_isRepresentative σ U)
+    (fun _ => rfl)
+    (fun τ => G.fixedFieldAbelianizationEquiv_mk (G.conjugationHom σ) U τ)
+    (fun τ => G.fixedFieldConjugationGaloisRepresentative_comm σ U τ)
   have hrefl : reciprocity.reconstructedBaseIntegerMonoidMap E₀ x = x := by
     change (G.fixedFieldFiniteExtensionSystem).reconstructedTransition
       reciprocity U U le_rfl x = x

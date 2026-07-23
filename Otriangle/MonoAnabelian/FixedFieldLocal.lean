@@ -211,7 +211,13 @@ noncomputable def fixedFieldPointed (U : G.OpenSubgroupIndex) :
       residueGaloisMap_continuous := SpectralLocalField.residueGaloisMap_continuous
         G.presentation (G.fixedField U) G.presentation.algebraicClosure
       residueGaloisMap_commutes := fun σ τ =>
-        SpectralLocalField.finiteBaseGalois_commutes _ _ σ τ }
+        SpectralLocalField.finiteBaseGalois_commutes _ _ σ τ
+      galoisMap_mem_integer := fun σ x =>
+        (SpectralLocalField.automorphism_mem_integer_iff G.presentation
+          (G.fixedField U) G.presentation.algebraicClosure σ x).mp x.property
+      residueGaloisMap_residue := fun σ x =>
+        SpectralLocalField.residueGaloisMap_residue G.presentation
+          (G.fixedField U) G.presentation.algebraicClosure σ x }
 
 @[simp]
 theorem fixedFieldPointed_algebraMap_apply (U : G.OpenSubgroupIndex)

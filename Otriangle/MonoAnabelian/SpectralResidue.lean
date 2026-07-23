@@ -112,6 +112,33 @@ noncomputable def residueGaloisMap [Algebra.IsAlgebraic K E] :
     obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
     simp [automorphismIntegerAlgEquiv]
 
+/-- The spectral residue action computes on the residue class of an integral element by applying
+the automorphism to the lift. -/
+theorem residueGaloisMap_residue [Algebra.IsAlgebraic K E] (σ : A ≃ₐ[E] A) :
+    letI := nontriviallyNormedField K E
+    letI := isUltrametricDist K E
+    letI := valuativeRel K E
+    letI := nontriviallyNormedField K A
+    letI := isUltrametricDist K A
+    letI := valuativeRel K A
+    letI := valuativeExtension K (E := E) (A := A)
+    ∀ x : 𝒪[A],
+      residueGaloisMap K E A σ (IsLocalRing.residue 𝒪[A] x) =
+        IsLocalRing.residue 𝒪[A]
+          ⟨σ (x : A), (automorphism_mem_integer_iff K E A σ x).mp x.property⟩ := by
+  letI := nontriviallyNormedField K E
+  letI := isUltrametricDist K E
+  letI : ValuativeRel E := valuativeRel K E
+  letI := nontriviallyNormedField K A
+  letI := isUltrametricDist K A
+  letI : ValuativeRel A := valuativeRel K A
+  letI : ValuativeExtension E A := valuativeExtension K (E := E) (A := A)
+  intro x
+  change IsLocalRing.ResidueField.mapAlgEquiv'
+      (automorphismIntegerAlgEquiv K E A σ) (IsLocalRing.residue 𝒪[A] x) = _
+  rw [IsLocalRing.ResidueField.mapAlgEquiv'_residue]
+  rfl
+
 variable [Algebra.IsAlgebraic K E]
 
 /-- The spectral valuation ring carries the action induced by field automorphisms. -/

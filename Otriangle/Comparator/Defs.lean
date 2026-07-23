@@ -83,6 +83,19 @@ structure PointedMixedCharLocalField where
   residueGaloisMap_commutes :
     ∀ σ τ : (𝓀[algebraicClosure] ≃ₐ[𝓀[carrier]] 𝓀[algebraicClosure]),
       σ * τ = τ * σ
+  /-- Galois automorphisms of the chosen algebraic closure preserve its valuation ring. -/
+  galoisMap_mem_integer :
+    ∀ (σ : algebraicClosure ≃ₐ[carrier] algebraicClosure) (x : 𝒪[algebraicClosure]),
+      σ (x : algebraicClosure) ∈ 𝒪[algebraicClosure]
+  /-- The recorded residue action is the canonical one: on the residue class of an integral
+  element it is computed by applying the automorphism to the lift.  Together with surjectivity
+  of `IsLocalRing.residue` this determines `residueGaloisMap` uniquely, so a pointing cannot
+  carry a twisted residue identification. -/
+  residueGaloisMap_residue :
+    ∀ (σ : algebraicClosure ≃ₐ[carrier] algebraicClosure) (x : 𝒪[algebraicClosure]),
+      residueGaloisMap σ (IsLocalRing.residue 𝒪[algebraicClosure] x) =
+        IsLocalRing.residue 𝒪[algebraicClosure]
+          ⟨σ (x : algebraicClosure), galoisMap_mem_integer σ x⟩
 
 attribute [instance] PointedMixedCharLocalField.field PointedMixedCharLocalField.valuativeRel
   PointedMixedCharLocalField.topologicalSpace PointedMixedCharLocalField.isLocalField

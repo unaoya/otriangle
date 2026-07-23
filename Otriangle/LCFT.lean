@@ -39,6 +39,12 @@ abbrev AbsoluteGaloisGroup (K : PointedMixedCharLocalField.{u}) : Type u :=
 abbrev AbelianizedAbsoluteGaloisGroup (K : PointedMixedCharLocalField.{u}) : Type u :=
   TopologicalAbelianization (AbsoluteGaloisGroup K)
 
+/-- The canonical projection of the absolute Galois group onto its topological
+abelianization. -/
+noncomputable abbrev abelianizationMk (K : PointedMixedCharLocalField.{u}) :
+    AbsoluteGaloisGroup K →* AbelianizedAbsoluteGaloisGroup K :=
+  QuotientGroup.mk' (Subgroup.topologicalClosure (commutator (AbsoluteGaloisGroup K)))
+
 /-- The residue field of `K`. -/
 abbrev ResidueField (K : PointedMixedCharLocalField.{u}) : Type u :=
   𝓀[K]
@@ -503,6 +509,79 @@ theorem abelianizedGaloisMap_mk {K L : PointedMixedCharLocalField.{u}}
           (E.galoisMap σ) :=
   rfl
 
+/-- A homomorphism `Gal(L̄/L) →* Gal(K̄/K)` is a full-group representative of restriction along
+`E` when it is conjugation-transport of scalar restriction through some comparison of the chosen
+algebraic closures.  Any two representatives differ elementwise by an inner automorphism of the
+target, so every representative induces the canonical `E.abelianizedGaloisMap` after
+abelianization. -/
+@[reducible]
+def IsGaloisMapRepresentative {K L : PointedMixedCharLocalField.{u}}
+    (E : FiniteExtension K L)
+    (r : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K) : Prop :=
+  letI : Algebra K L := E.algebra
+  letI : Algebra K L.algebraicClosure :=
+    ((algebraMap L L.algebraicClosure).comp (algebraMap K L)).toAlgebra
+  letI : IsScalarTower K L L.algebraicClosure := IsScalarTower.of_algebraMap_eq' rfl
+  ∃ e : L.algebraicClosure ≃ₐ[K] K.algebraicClosure,
+    ∀ σ : AbsoluteGaloisGroup L,
+      r σ = AlgEquiv.autCongr e (AlgEquiv.restrictScalarsHom K σ)
+
+/-- The canonical restriction map of a finite extension is a representative of itself. -/
+theorem galoisMap_isGaloisMapRepresentative {K L : PointedMixedCharLocalField.{u}}
+    (E : FiniteExtension K L) :
+    E.IsGaloisMapRepresentative E.galoisMap := by
+  letI : Algebra K L := E.algebra
+  letI : FiniteDimensional K L := E.finiteDimensional
+  letI : Algebra K L.algebraicClosure :=
+    ((algebraMap L L.algebraicClosure).comp (algebraMap K L)).toAlgebra
+  letI : IsScalarTower K L L.algebraicClosure := IsScalarTower.of_algebraMap_eq' rfl
+  letI : IsAlgClosure K L.algebraicClosure :=
+    IsAlgClosure.ofAlgebraic K L L.algebraicClosure
+  exact ⟨IsAlgClosure.equiv K L.algebraicClosure K.algebraicClosure, fun σ => rfl⟩
+
+/-- Conjugating by an element of the absolute Galois group is invisible in the topological
+abelianization. -/
+theorem _root_.Anabelian.LCFT.abelianizationMk_autCongr
+    (K : PointedMixedCharLocalField.{u}) (c σ : AbsoluteGaloisGroup K) :
+    abelianizationMk K (AlgEquiv.autCongr c σ) = abelianizationMk K σ := by
+  have hconj : AlgEquiv.autCongr c σ = c * σ * c⁻¹ := by
+    ext x
+    rfl
+  rw [hconj, map_mul, map_mul, map_inv]
+  simp [mul_comm]
+
+/-- Every full-group representative of restriction induces the canonical abelianized Galois
+map. -/
+theorem abelianizedGaloisMap_mk_of_representative {K L : PointedMixedCharLocalField.{u}}
+    (E : FiniteExtension K L) {r : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K}
+    (hr : E.IsGaloisMapRepresentative r) (σ : AbsoluteGaloisGroup L) :
+    E.abelianizedGaloisMap (abelianizationMk L σ) = abelianizationMk K (r σ) := by
+  letI : Algebra K L := E.algebra
+  letI : FiniteDimensional K L := E.finiteDimensional
+  letI : Algebra K L.algebraicClosure :=
+    ((algebraMap L L.algebraicClosure).comp (algebraMap K L)).toAlgebra
+  letI : IsScalarTower K L L.algebraicClosure := IsScalarTower.of_algebraMap_eq' rfl
+  letI : IsAlgClosure K L.algebraicClosure :=
+    IsAlgClosure.ofAlgebraic K L L.algebraicClosure
+  obtain ⟨e₂, h₂⟩ := hr
+  obtain ⟨e₁, h₁⟩ := E.galoisMap_isGaloisMapRepresentative
+  have hmk : E.abelianizedGaloisMap (abelianizationMk L σ) =
+      abelianizationMk K (E.galoisMap σ) := abelianizedGaloisMap_mk E σ
+  rw [hmk, h₁ σ, h₂ σ]
+  have he : e₂ = e₁.trans (e₁.symm.trans e₂) := by
+    ext x
+    simp
+  rw [he]
+  have htrans :
+      AlgEquiv.autCongr (e₁.trans (e₁.symm.trans e₂))
+          (AlgEquiv.restrictScalarsHom K σ) =
+        AlgEquiv.autCongr (e₁.symm.trans e₂)
+          (AlgEquiv.autCongr e₁ (AlgEquiv.restrictScalarsHom K σ)) := by
+    ext x
+    rfl
+  rw [htrans]
+  exact (abelianizationMk_autCongr K _ _).symm
+
 end FiniteExtension
 
 /-- A family of local reciprocity maps satisfying the three characterizing properties from local
@@ -525,17 +604,28 @@ structure LocalReciprocityFamily where
     (transferMap K L E).comp (map K).toMonoidHom =
       (map L).toMonoidHom.comp E.fieldUnitsMap
   /-- Naturality of group-theoretic transfer under an isomorphism of finite-extension diagrams.
-  It is enough to require commutativity of the corresponding restriction square after
-  abelianization. -/
+  The equivalences are required to be induced by isomorphisms of the full absolute Galois groups
+  intertwining full-group representatives of restriction.  Commutativity of the abelianized
+  restriction square alone does not determine transfer: the previous formulation quantified over
+  arbitrary equivalences of abelianizations and was unsatisfiable. -/
   transfer_equiv_naturality :
     ∀ (K L K' L' : PointedMixedCharLocalField.{u})
       (E : FiniteExtension K L) (E' : FiniteExtension K' L')
       (eK : AbelianizedAbsoluteGaloisGroup K ≃*
         AbelianizedAbsoluteGaloisGroup K')
       (eL : AbelianizedAbsoluteGaloisGroup L ≃*
-        AbelianizedAbsoluteGaloisGroup L'),
-      eK.toMonoidHom.comp E.abelianizedGaloisMap =
-          E'.abelianizedGaloisMap.comp eL.toMonoidHom →
+        AbelianizedAbsoluteGaloisGroup L')
+      (ΦK : AbsoluteGaloisGroup K ≃* AbsoluteGaloisGroup K')
+      (ΦL : AbsoluteGaloisGroup L ≃* AbsoluteGaloisGroup L')
+      (r : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K)
+      (r' : AbsoluteGaloisGroup L' →* AbsoluteGaloisGroup K'),
+      E.IsGaloisMapRepresentative r →
+      E'.IsGaloisMapRepresentative r' →
+      (∀ σ : AbsoluteGaloisGroup K,
+        eK (abelianizationMk K σ) = abelianizationMk K' (ΦK σ)) →
+      (∀ σ : AbsoluteGaloisGroup L,
+        eL (abelianizationMk L σ) = abelianizationMk L' (ΦL σ)) →
+      (∀ σ : AbsoluteGaloisGroup L, ΦK (r σ) = r' (ΦL σ)) →
         eL.toMonoidHom.comp (transferMap K L E) =
           (transferMap K' L' E').comp eK.toMonoidHom
 

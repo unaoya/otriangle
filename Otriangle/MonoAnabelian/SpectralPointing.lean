@@ -402,6 +402,15 @@ noncomputable def spectralPointing : PointedMixedCharLocalField.{u} := by
       residueGaloisMap_surjective := K.spectralResidueGaloisMap_surjective
       residueGaloisMap_continuous := K.spectralResidueGaloisMap_continuous
       residueGaloisMap_commutes := fun σ τ =>
-        SpectralLocalField.finiteBaseGalois_commutes _ _ σ τ }
+        SpectralLocalField.finiteBaseGalois_commutes _ _ σ τ
+      galoisMap_mem_integer := fun σ x =>
+        (SpectralLocalField.automorphism_mem_integer_iff K K K.algebraicClosure
+          σ x).mp x.property
+      residueGaloisMap_residue := fun σ x => by
+        change IsLocalRing.ResidueField.mapAlgEquiv'
+            (K.spectralClosureIntegerAlgEquiv σ)
+            (IsLocalRing.residue 𝒪[K.algebraicClosure] x) = _
+        rw [IsLocalRing.ResidueField.mapAlgEquiv'_residue]
+        rfl }
 
 end Anabelian.OTriangle.PointedMixedCharLocalField
