@@ -114,15 +114,14 @@ theorem addOrderOf_eq_of_map_eq_map_of_injective_of_nsmul_eq_zero
 
 end GenericCoefficients
 
-section IntegralRestrictedOrder
+section RestrictionOrder
 
 /-!
-The theorems below stay over `ℤ` at `Type 0`: they are stated against `tateRes2` from
-`Otriangle.LFB.Tate.ClassModule`, whose interface is still fixed at integral coefficients.
-They reuse the universe-polymorphic lemmas above at `R := ℤ`, `u := 0`.
+The theorems below are stated over an arbitrary commutative coefficient ring in an arbitrary
+universe; instantiating `R := ℤ` at `Type 0` recovers the former integral statements.
 -/
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- If a Tate two-class has additive order `|G|`, then every subgroup restriction has additive
 order `|H|`.
@@ -130,7 +129,7 @@ order `|H|`.
 Corestriction supplies the lower divisibility bound, while annihilation of restricted degree-two
 Tate cohomology by `|H|` supplies the upper divisibility bound. -/
 theorem tateRestrictionOrder_of_order_eq_card
-    (A : Rep ℤ G)
+    (A : Rep R G)
     (u : ↥(tateCohomology A 2))
     (hord : addOrderOf u = Fintype.card G) :
     ∀ (H : Subgroup G) [Fintype H],
@@ -172,7 +171,7 @@ theorem tateRestrictionOrder_of_order_eq_card
 order `|H|`.  This compatibility wrapper retains the former finiteness and cardinality-bound
 arguments while delegating to `tateRestrictionOrder_of_order_eq_card`. -/
 theorem restrictionOrder_of_order_eq_card
-    (A : Rep ℤ G)
+    (A : Rep R G)
     (u : ↥(tateCohomology A 2))
     (hfinite : ∀ (H : Subgroup G) [Fintype H],
       Finite ↥(tateCohomology (Rep.res H.subtype A) 2))
@@ -183,6 +182,6 @@ theorem restrictionOrder_of_order_eq_card
       addOrderOf (tateRes2 A H u) = Fintype.card H := by
   exact tateRestrictionOrder_of_order_eq_card A u hord
 
-end IntegralRestrictedOrder
+end RestrictionOrder
 
 end LocalFieldBasics

@@ -313,17 +313,16 @@ end TransferComparison
 
 end GenericCoefficients
 
-section IntegralDelta
+section GenericDeltaEvaluation
 
 /-!
-The declarations below stay over `ℤ` at `Type 0`: they evaluate the connecting morphisms on
-explicit chains of the trivial *integral* representation and transport them through the `ULift`
-bridge into the abelianization coordinates of `tateMinusTwoTrivialIsoAbelianization`, whose
-interface is fixed at integral coefficients.  They reuse the universe-polymorphic declarations
-above at `R := ℤ`, `u := 0`.
+The connecting-morphism evaluations below are stated over an arbitrary commutative coefficient
+ring in an arbitrary universe; instantiating `R := ℤ` at `Type 0` recovers the former integral
+statements.  The `ULift` bridge into the abelianization coordinates of
+`tateMinusTwoTrivialIsoAbelianization` is genuinely integral and follows in its own section.
 -/
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 variable (H : Subgroup G) [Fintype (G ⧸ H)] [Fintype H]
 
 section DeltaEvaluation
@@ -333,114 +332,114 @@ open groupHomology
 /-- **δ(-2) の生成元評価**: 増大 SES の接続射は度 −2 の raw 生成元（係数 −1）を
 `[single g − single 1]` の類に送る。 -/
 theorem augmentation_delta_raw_generator_v3 (g : G) :
-    TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2)
-        ((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-          ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-            ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+    TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2)
+        ((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+          ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+            ((chainsIso₁ (Rep.trivial R G R)).inv
               (Finsupp.single g (-1))) (-1) (by simp)
             (by
-              change (inhomogeneousChains (Rep.trivial ℤ G ℤ)).d 1 0
-                  ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+              change (inhomogeneousChains (Rep.trivial R G R)).d 1 0
+                  ((chainsIso₁ (Rep.trivial R G R)).inv
                     (Finsupp.single g (-1))) = 0
               rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
                 eq_d₁₀_comp_inv]
               simp))) =
-      Rep.TateLowDegree.tateHm1π (augmentationIdealRep ℤ G)
-        ⟨augmentationCycle ℤ g, augmentationCycle_norm g⟩ := by
+      Rep.TateLowDegree.tateHm1π (augmentationIdealRep R G)
+        ⟨augmentationCycle R g, augmentationCycle_norm g⟩ := by
   classical
-  let z₃ := (chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (-1))
-  let z₂ := (chainsIso₁ (Rep.leftRegular ℤ G)).inv
+  let z₃ := (chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (-1))
+  let z₂ := (chainsIso₁ (Rep.leftRegular R G)).inv
     (Finsupp.single g (-MonoidAlgebra.single g 1))
   have hz₃ : ConcreteCategory.hom
-      ((tateComplex (Rep.trivial ℤ G ℤ)).d (-2) (-1)) z₃ = 0 := by
-    change (inhomogeneousChains (Rep.trivial ℤ G ℤ)).d 1 0
-        ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (-1))) = 0
+      ((tateComplex (Rep.trivial R G R)).d (-2) (-1)) z₃ = 0 := by
+    change (inhomogeneousChains (Rep.trivial R G R)).d 1 0
+        ((chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (-1))) = 0
     rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, eq_d₁₀_comp_inv]
     simp
   have hz₂ : ConcreteCategory.hom
-      ((tateComplex.map (augmentationShortComplex ℤ G).g).f (-2)) z₂ = z₃ := by
-    change (chainsMap (MonoidHom.id G) (augmentationShortComplex ℤ G).g).f 1
-        ((chainsIso₁ (Rep.leftRegular ℤ G)).inv
+      ((tateComplex.map (augmentationShortComplex R G).g).f (-2)) z₂ = z₃ := by
+    change (chainsMap (MonoidHom.id G) (augmentationShortComplex R G).g).f 1
+        ((chainsIso₁ (Rep.leftRegular R G)).inv
           (Finsupp.single g (-MonoidAlgebra.single g 1))) =
-      (chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (-1))
+      (chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (-1))
     refine Finsupp.ext fun x => ?_
     by_cases hx : x 0 = g
     · simp [chainsIso₁, augmentationShortComplex, hx]
-      show augmentationLinearMap ℤ G (MonoidAlgebra.single g 1) = 1
+      show augmentationLinearMap R G (MonoidAlgebra.single g 1) = 1
       rw [augmentationLinearMap_single]
     · simp [chainsIso₁, augmentationShortComplex, hx]
-  have hd : ((augmentationCycle ℤ g).1 : MonoidAlgebra ℤ G) =
-      -(groupHomology.d₁₀ (Rep.leftRegular ℤ G)
+  have hd : ((augmentationCycle R g).1 : MonoidAlgebra R G) =
+      -(groupHomology.d₁₀ (Rep.leftRegular R G)
         (Finsupp.single g (MonoidAlgebra.single g 1))) := by
     rw [groupHomology.d₁₀_single]
-    rw [show (Rep.leftRegular ℤ G).ρ g⁻¹ (MonoidAlgebra.single g 1) =
-        MonoidAlgebra.single 1 (1 : ℤ) from by
-      show Representation.ofMulAction ℤ G G g⁻¹ (MonoidAlgebra.single g 1) = _
+    rw [show (Rep.leftRegular R G).ρ g⁻¹ (MonoidAlgebra.single g 1) =
+        MonoidAlgebra.single 1 (1 : R) from by
+      show Representation.ofMulAction R G G g⁻¹ (MonoidAlgebra.single g 1) = _
       rw [Representation.ofMulAction_single]
       simp]
-    show MonoidAlgebra.single g (1 : ℤ) - MonoidAlgebra.single 1 1 = _
+    show MonoidAlgebra.single g (1 : R) - MonoidAlgebra.single 1 1 = _
     abel
   have hz₁ : ConcreteCategory.hom
-      ((tateComplex.map (augmentationShortComplex ℤ G).f).f (-1))
+      ((tateComplex.map (augmentationShortComplex R G).f).f (-1))
         (ConcreteCategory.hom
-          (chainsIso₀ (augmentationIdealRep ℤ G)).inv
-          (augmentationCycle ℤ g)) =
+          (chainsIso₀ (augmentationIdealRep R G)).inv
+          (augmentationCycle R g)) =
       ConcreteCategory.hom
-        ((tateComplex (Rep.leftRegular ℤ G)).d (-2) (-1)) z₂ := by
-    change (chainsMap (MonoidHom.id G) (augmentationShortComplex ℤ G).f).f 0
-        ((chainsIso₀ (augmentationIdealRep ℤ G)).inv (augmentationCycle ℤ g)) =
-      (inhomogeneousChains (Rep.leftRegular ℤ G)).d 1 0
-        ((chainsIso₁ (Rep.leftRegular ℤ G)).inv
+        ((tateComplex (Rep.leftRegular R G)).d (-2) (-1)) z₂ := by
+    change (chainsMap (MonoidHom.id G) (augmentationShortComplex R G).f).f 0
+        ((chainsIso₀ (augmentationIdealRep R G)).inv (augmentationCycle R g)) =
+      (inhomogeneousChains (Rep.leftRegular R G)).d 1 0
+        ((chainsIso₁ (Rep.leftRegular R G)).inv
           (Finsupp.single g (-MonoidAlgebra.single g 1)))
     refine Finsupp.ext fun x => ?_
     conv_rhs =>
       rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, eq_d₁₀_comp_inv]
     simp [chainsIso₀, augmentationShortComplex]
-    rw [show ((augmentationIdealIncl ℤ G).hom (augmentationCycle ℤ g) :
-          MonoidAlgebra ℤ G) =
-        ((augmentationCycle ℤ g).1 : MonoidAlgebra ℤ G) from rfl, hd]
+    rw [show ((augmentationIdealIncl R G).hom (augmentationCycle R g) :
+          MonoidAlgebra R G) =
+        ((augmentationCycle R g).1 : MonoidAlgebra R G) from rfl, hd]
     simp
   exact Rep.TateLowDegree.tateDeltaHm2Hm1_raw_apply_stable
-    (augmentationShortComplex_shortExact ℤ G) z₃ hz₃ z₂ hz₂
-      (augmentationCycle ℤ g) hz₁ (augmentationCycle_norm g)
+    (augmentationShortComplex_shortExact R G) z₃ hz₃ z₂ hz₂
+      (augmentationCycle R g) hz₁ (augmentationCycle_norm g)
 
 omit [Fintype G] [Fintype (G ⧸ H)] in
 /-- H の元の基本サイクルは H-ノルムの核に入る。 -/
 lemma augmentationCycle_res_norm (k : ↥H) :
-    Representation.norm (Rep.res H.subtype (augmentationIdealRep ℤ G)).ρ
-      (augmentationCycle ℤ ((k : G))) = 0 := by
+    Representation.norm (Rep.res H.subtype (augmentationIdealRep R G)).ρ
+      (augmentationCycle R ((k : G))) = 0 := by
   apply Subtype.ext
-  rw [show ((Representation.norm (Rep.res H.subtype (augmentationIdealRep ℤ G)).ρ
-      (augmentationCycle ℤ ((k : G)))).1 : MonoidAlgebra ℤ G) =
-      ∑ h : ↥H, ((Rep.leftRegular ℤ G).ρ ((h : G)))
-        ((augmentationCycle ℤ ((k : G))).1) from by
+  rw [show ((Representation.norm (Rep.res H.subtype (augmentationIdealRep R G)).ρ
+      (augmentationCycle R ((k : G)))).1 : MonoidAlgebra R G) =
+      ∑ h : ↥H, ((Rep.leftRegular R G).ρ ((h : G)))
+        ((augmentationCycle R ((k : G))).1) from by
     rw [Representation.norm]
-    rw [show (((∑ h : ↥H, (Rep.res H.subtype (augmentationIdealRep ℤ G)).ρ h)
-        (augmentationCycle ℤ ((k : G)))).1 : MonoidAlgebra ℤ G) =
-        ∑ h : ↥H, (((Rep.res H.subtype (augmentationIdealRep ℤ G)).ρ h
-          (augmentationCycle ℤ ((k : G)))).1 : MonoidAlgebra ℤ G) from by
+    rw [show (((∑ h : ↥H, (Rep.res H.subtype (augmentationIdealRep R G)).ρ h)
+        (augmentationCycle R ((k : G)))).1 : MonoidAlgebra R G) =
+        ∑ h : ↥H, (((Rep.res H.subtype (augmentationIdealRep R G)).ρ h
+          (augmentationCycle R ((k : G)))).1 : MonoidAlgebra R G) from by
       rw [LinearMap.coe_sum, Finset.sum_apply]
-      exact map_sum (LinearMap.ker (augmentationLinearMap ℤ G)).subtype _ _]
+      exact map_sum (LinearMap.ker (augmentationLinearMap R G)).subtype _ _]
     rfl]
-  have hterm : ∀ h : ↥H, ((Rep.leftRegular ℤ G).ρ ((h : G)))
-      ((augmentationCycle ℤ ((k : G))).1) =
-      MonoidAlgebra.single ((h : G) * (k : G)) (1 : ℤ) -
-        MonoidAlgebra.single ((h : G)) (1 : ℤ) := by
+  have hterm : ∀ h : ↥H, ((Rep.leftRegular R G).ρ ((h : G)))
+      ((augmentationCycle R ((k : G))).1) =
+      MonoidAlgebra.single ((h : G) * (k : G)) (1 : R) -
+        MonoidAlgebra.single ((h : G)) (1 : R) := by
     intro h
-    show ((Rep.leftRegular ℤ G).ρ ((h : G)))
-      (MonoidAlgebra.single ((k : G)) (1 : ℤ) -
-        MonoidAlgebra.single 1 (1 : ℤ)) = _
+    show ((Rep.leftRegular R G).ρ ((h : G)))
+      (MonoidAlgebra.single ((k : G)) (1 : R) -
+        MonoidAlgebra.single 1 (1 : R)) = _
     rw [map_sub]
-    show Representation.ofMulAction ℤ G G _ (MonoidAlgebra.single _ 1) -
-      Representation.ofMulAction ℤ G G _ (MonoidAlgebra.single 1 1) = _
+    show Representation.ofMulAction R G G _ (MonoidAlgebra.single _ 1) -
+      Representation.ofMulAction R G G _ (MonoidAlgebra.single 1 1) = _
     rw [Representation.ofMulAction_single, Representation.ofMulAction_single]
     simp [smul_eq_mul]
   simp_rw [hterm]
   rw [Finset.sum_sub_distrib]
-  rw [show (∑ h : ↥H, MonoidAlgebra.single ((h : G) * (k : G)) (1 : ℤ)) =
-      ∑ h : ↥H, MonoidAlgebra.single ((h : G)) (1 : ℤ) from by
+  rw [show (∑ h : ↥H, MonoidAlgebra.single ((h : G) * (k : G)) (1 : R)) =
+      ∑ h : ↥H, MonoidAlgebra.single ((h : G)) (1 : R) from by
     have := Equiv.sum_comp (Equiv.mulRight k)
-      (fun h : ↥H => MonoidAlgebra.single ((h : G)) (1 : ℤ))
+      (fun h : ↥H => MonoidAlgebra.single ((h : G)) (1 : R))
     rw [← this]
     rfl]
   rw [sub_self]
@@ -453,170 +452,170 @@ set_option synthInstance.maxHeartbeats 400000 in
 raw 生成元を `[single k − single 1]` の類に送る。 -/
 theorem res_augmentation_delta_raw_generator (k : ↥H) :
     TateCohomology.δ
-        (resAugmentationShortComplex_shortExact (H := H) (R := ℤ)) (-2)
-        ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).homologyπ (-2)
-          ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).cyclesMk
+        (resAugmentationShortComplex_shortExact (H := H) (R := R)) (-2)
+        ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).homologyπ (-2)
+          ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).cyclesMk
             (i := -2)
-            ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-              (Finsupp.single k (-1 : ℤ))) (-1) (by simp)
+            ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+              (Finsupp.single k (-1 : R))) (-1) (by simp)
             (by
               change (inhomogeneousChains
-                  (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d 1 0
-                  ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-                    (Finsupp.single k (-1 : ℤ))) = 0
+                  (Rep.res H.subtype (Rep.trivial R G R))).d 1 0
+                  ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+                    (Finsupp.single k (-1 : R))) = 0
               rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
                 eq_d₁₀_comp_inv]
               rw [ModuleCat.hom_comp, LinearMap.comp_apply]
               rw [show (ModuleCat.Hom.hom (groupHomology.d₁₀
-                  (Rep.res H.subtype (Rep.trivial ℤ G ℤ))))
-                  (Finsupp.single k (-1 : ℤ)) = 0 from by
+                  (Rep.res H.subtype (Rep.trivial R G R))))
+                  (Finsupp.single k (-1 : R)) = 0 from by
                 rw [d₁₀_single]
-                show (-1 : ℤ) - (-1) = 0
+                show (-1 : R) - (-1) = 0
                 simp]
               simp))) =
       Rep.TateLowDegree.tateHm1π
-        (Rep.res H.subtype (augmentationIdealRep ℤ G))
-        ⟨augmentationCycle ℤ ((k : G)), augmentationCycle_res_norm H k⟩ := by
+        (Rep.res H.subtype (augmentationIdealRep R G))
+        ⟨augmentationCycle R ((k : G)), augmentationCycle_res_norm H k⟩ := by
   classical
-  let z₃ := (chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-    (Finsupp.single k (-1 : ℤ))
-  let z₂ := (chainsIso₁ (Rep.res H.subtype (Rep.leftRegular ℤ G))).inv
+  let z₃ := (chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+    (Finsupp.single k (-1 : R))
+  let z₂ := (chainsIso₁ (Rep.res H.subtype (Rep.leftRegular R G))).inv
     (Finsupp.single k (-MonoidAlgebra.single ((k : G)) 1))
   have hz₃ : ConcreteCategory.hom
-      ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d (-2) (-1))
+      ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).d (-2) (-1))
         z₃ = 0 := by
-    change (inhomogeneousChains (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d 1 0
-        ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-          (Finsupp.single k (-1 : ℤ))) = 0
+    change (inhomogeneousChains (Rep.res H.subtype (Rep.trivial R G R))).d 1 0
+        ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+          (Finsupp.single k (-1 : R))) = 0
     rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, eq_d₁₀_comp_inv]
     rw [ModuleCat.hom_comp, LinearMap.comp_apply]
     rw [show (ModuleCat.Hom.hom (groupHomology.d₁₀
-        (Rep.res H.subtype (Rep.trivial ℤ G ℤ))))
-        (Finsupp.single k (-1 : ℤ)) = 0 from by
+        (Rep.res H.subtype (Rep.trivial R G R))))
+        (Finsupp.single k (-1 : R)) = 0 from by
       rw [d₁₀_single]
-      show (-1 : ℤ) - (-1) = 0
+      show (-1 : R) - (-1) = 0
       simp]
     simp
   have hz₂ : ConcreteCategory.hom
       ((tateComplex.map
-        ((Rep.resFunctor H.subtype).map (augmentationHom ℤ G))).f (-2))
+        ((Rep.resFunctor H.subtype).map (augmentationHom R G))).f (-2))
           z₂ = z₃ := by
     change (chainsMap (MonoidHom.id ↥H)
-        ((Rep.resFunctor H.subtype).map (augmentationHom ℤ G))).f 1
-        ((chainsIso₁ (Rep.res H.subtype (Rep.leftRegular ℤ G))).inv
+        ((Rep.resFunctor H.subtype).map (augmentationHom R G))).f 1
+        ((chainsIso₁ (Rep.res H.subtype (Rep.leftRegular R G))).inv
           (Finsupp.single k (-MonoidAlgebra.single ((k : G)) 1))) =
-      (chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-        (Finsupp.single k (-1 : ℤ))
+      (chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+        (Finsupp.single k (-1 : R))
     refine Finsupp.ext fun x => ?_
     by_cases hx : x 0 = k
     · simp [chainsIso₁, hx]
-      show augmentationLinearMap ℤ G (MonoidAlgebra.single ((k : G)) 1) = 1
+      show augmentationLinearMap R G (MonoidAlgebra.single ((k : G)) 1) = 1
       rw [augmentationLinearMap_single]
     · simp [chainsIso₁, hx]
-  have hd : ((augmentationCycle ℤ ((k : G))).1 : MonoidAlgebra ℤ G) =
-      -(groupHomology.d₁₀ (Rep.res H.subtype (Rep.leftRegular ℤ G))
+  have hd : ((augmentationCycle R ((k : G))).1 : MonoidAlgebra R G) =
+      -(groupHomology.d₁₀ (Rep.res H.subtype (Rep.leftRegular R G))
         (Finsupp.single k (MonoidAlgebra.single ((k : G)) 1))) := by
     rw [groupHomology.d₁₀_single]
-    rw [show (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ k⁻¹
+    rw [show (Rep.res H.subtype (Rep.leftRegular R G)).ρ k⁻¹
         (MonoidAlgebra.single ((k : G)) 1) =
-        MonoidAlgebra.single 1 (1 : ℤ) from by
-      show Representation.ofMulAction ℤ G G (((k⁻¹ : ↥H) : G))
+        MonoidAlgebra.single 1 (1 : R) from by
+      show Representation.ofMulAction R G G (((k⁻¹ : ↥H) : G))
         (MonoidAlgebra.single ((k : G)) 1) = _
       rw [Representation.ofMulAction_single]
       simp]
-    show MonoidAlgebra.single ((k : G)) (1 : ℤ) - MonoidAlgebra.single 1 1 = _
+    show MonoidAlgebra.single ((k : G)) (1 : R) - MonoidAlgebra.single 1 1 = _
     abel
   have hz₁ : ConcreteCategory.hom
       ((tateComplex.map
-        ((Rep.resFunctor H.subtype).map (augmentationIdealIncl ℤ G))).f (-1))
+        ((Rep.resFunctor H.subtype).map (augmentationIdealIncl R G))).f (-1))
         (ConcreteCategory.hom
-          (chainsIso₀ (Rep.res H.subtype (augmentationIdealRep ℤ G))).inv
-          (augmentationCycle ℤ ((k : G)))) =
+          (chainsIso₀ (Rep.res H.subtype (augmentationIdealRep R G))).inv
+          (augmentationCycle R ((k : G)))) =
       ConcreteCategory.hom
-        ((tateComplex (Rep.res H.subtype (Rep.leftRegular ℤ G))).d (-2) (-1))
+        ((tateComplex (Rep.res H.subtype (Rep.leftRegular R G))).d (-2) (-1))
           z₂ := by
     change (chainsMap (MonoidHom.id ↥H)
-        ((Rep.resFunctor H.subtype).map (augmentationIdealIncl ℤ G))).f 0
-        ((chainsIso₀ (Rep.res H.subtype (augmentationIdealRep ℤ G))).inv
-          (augmentationCycle ℤ ((k : G)))) =
-      (inhomogeneousChains (Rep.res H.subtype (Rep.leftRegular ℤ G))).d 1 0
-        ((chainsIso₁ (Rep.res H.subtype (Rep.leftRegular ℤ G))).inv
+        ((Rep.resFunctor H.subtype).map (augmentationIdealIncl R G))).f 0
+        ((chainsIso₀ (Rep.res H.subtype (augmentationIdealRep R G))).inv
+          (augmentationCycle R ((k : G)))) =
+      (inhomogeneousChains (Rep.res H.subtype (Rep.leftRegular R G))).d 1 0
+        ((chainsIso₁ (Rep.res H.subtype (Rep.leftRegular R G))).inv
           (Finsupp.single k (-MonoidAlgebra.single ((k : G)) 1)))
     refine Finsupp.ext fun x => ?_
     conv_rhs =>
       rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, eq_d₁₀_comp_inv]
     simp [chainsIso₀]
-    rw [show ((augmentationIdealIncl ℤ G).hom
-          (augmentationCycle ℤ ((k : G))) : MonoidAlgebra ℤ G) =
-        ((augmentationCycle ℤ ((k : G))).1 : MonoidAlgebra ℤ G) from rfl, hd]
+    rw [show ((augmentationIdealIncl R G).hom
+          (augmentationCycle R ((k : G))) : MonoidAlgebra R G) =
+        ((augmentationCycle R ((k : G))).1 : MonoidAlgebra R G) from rfl, hd]
     simp
   exact Rep.TateLowDegree.tateDeltaHm2Hm1_raw_apply_stable
-    (resAugmentationShortComplex_shortExact (H := H) (R := ℤ)) z₃ hz₃ z₂ hz₂
-      (augmentationCycle ℤ ((k : G))) hz₁ (augmentationCycle_res_norm H k)
+    (resAugmentationShortComplex_shortExact (H := H) (R := R)) z₃ hz₃ z₂ hz₂
+      (augmentationCycle R ((k : G))) hz₁ (augmentationCycle_res_norm H k)
 
 /-- transfer 因子サイクルの類は κ-因子ごとの基本サイクル類の和。 -/
 lemma transferFactorCycle_π_sum (g : G) :
-    Rep.TateLowDegree.tateHm1π (Rep.res H.subtype (augmentationIdealRep ℤ G))
-      ⟨transferFactorCycle ℤ H g, transferFactorCycle_norm H g⟩ =
+    Rep.TateLowDegree.tateHm1π (Rep.res H.subtype (augmentationIdealRep R G))
+      ⟨transferFactorCycle R H g, transferFactorCycle_norm H g⟩ =
     ∑ q : G ⧸ H,
-      Rep.TateLowDegree.tateHm1π (Rep.res H.subtype (augmentationIdealRep ℤ G))
-        ⟨augmentationCycle ℤ ((((tateHm1ResFactor H g q)⁻¹ : ↥H) : G)),
+      Rep.TateLowDegree.tateHm1π (Rep.res H.subtype (augmentationIdealRep R G))
+        ⟨augmentationCycle R ((((tateHm1ResFactor H g q)⁻¹ : ↥H) : G)),
           augmentationCycle_res_norm H ((tateHm1ResFactor H g q)⁻¹)⟩ := by
   rw [← map_sum]
   congr 1
   apply Subtype.ext
   rw [show ((∑ q : G ⧸ H,
-      (⟨augmentationCycle ℤ ((((tateHm1ResFactor H g q)⁻¹ : ↥H) : G)),
+      (⟨augmentationCycle R ((((tateHm1ResFactor H g q)⁻¹ : ↥H) : G)),
         augmentationCycle_res_norm H ((tateHm1ResFactor H g q)⁻¹)⟩ :
         LinearMap.ker (ModuleCat.Hom.hom (Rep.TateLowDegree.shortComplexHm1
-          (Rep.res H.subtype (augmentationIdealRep ℤ G))).g))).1 :
-        ↑(augmentationIdealRep ℤ G)) =
-      ∑ q : G ⧸ H, augmentationCycle ℤ
+          (Rep.res H.subtype (augmentationIdealRep R G))).g))).1 :
+        ↑(augmentationIdealRep R G)) =
+      ∑ q : G ⧸ H, augmentationCycle R
         ((((tateHm1ResFactor H g q)⁻¹ : ↥H) : G)) from
     map_sum (LinearMap.ker (ModuleCat.Hom.hom (Rep.TateLowDegree.shortComplexHm1
-      (Rep.res H.subtype (augmentationIdealRep ℤ G))).g)).subtype _ _]
+      (Rep.res H.subtype (augmentationIdealRep R G))).g)).subtype _ _]
   rfl
 
 /-- **(♦) raw 対角線**: 度 −1 の具体 restriction は G 側 δ の生成元像を
 κ-因子ごとの H 側 δ の生成元像の和に送る。 -/
 theorem tateHm1Res_delta_generator (g : G) :
-    tateHm1Res (augmentationIdealRep ℤ G) H
-      (TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2)
-        ((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-          ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-            ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+    tateHm1Res (augmentationIdealRep R G) H
+      (TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2)
+        ((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+          ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+            ((chainsIso₁ (Rep.trivial R G R)).inv
               (Finsupp.single g (-1))) (-1) (by simp)
             (by
-              change (inhomogeneousChains (Rep.trivial ℤ G ℤ)).d 1 0
-                  ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+              change (inhomogeneousChains (Rep.trivial R G R)).d 1 0
+                  ((chainsIso₁ (Rep.trivial R G R)).inv
                     (Finsupp.single g (-1))) = 0
               rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
                 eq_d₁₀_comp_inv]
               simp)))) =
     ∑ q : G ⧸ H,
       TateCohomology.δ
-        (resAugmentationShortComplex_shortExact (H := H) (R := ℤ)) (-2)
-        ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).homologyπ (-2)
-          ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).cyclesMk
+        (resAugmentationShortComplex_shortExact (H := H) (R := R)) (-2)
+        ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).homologyπ (-2)
+          ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).cyclesMk
             (i := -2)
-            ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-              (Finsupp.single ((tateHm1ResFactor H g q)⁻¹) (-1 : ℤ)))
+            ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+              (Finsupp.single ((tateHm1ResFactor H g q)⁻¹) (-1 : R)))
             (-1) (by simp)
             (by
               change (inhomogeneousChains
-                  (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d 1 0
-                  ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
+                  (Rep.res H.subtype (Rep.trivial R G R))).d 1 0
+                  ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
                     (Finsupp.single ((tateHm1ResFactor H g q)⁻¹)
-                      (-1 : ℤ))) = 0
+                      (-1 : R))) = 0
               rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
                 eq_d₁₀_comp_inv]
               rw [ModuleCat.hom_comp, LinearMap.comp_apply]
               rw [show (ModuleCat.Hom.hom (groupHomology.d₁₀
-                  (Rep.res H.subtype (Rep.trivial ℤ G ℤ))))
+                  (Rep.res H.subtype (Rep.trivial R G R))))
                   (Finsupp.single ((tateHm1ResFactor H g q)⁻¹)
-                    (-1 : ℤ)) = 0 from by
+                    (-1 : R)) = 0 from by
                 rw [d₁₀_single]
-                show (-1 : ℤ) - (-1) = 0
+                show (-1 : R) - (-1) = 0
                 simp]
               simp))) := by
   rw [augmentation_delta_raw_generator_v3, tateHm1Res_π,
@@ -625,19 +624,19 @@ theorem tateHm1Res_delta_generator (g : G) :
     (res_augmentation_delta_raw_generator H ((tateHm1ResFactor H g q)⁻¹)).symm
 
 /-- Tate 係数写像は raw 度 −2 類を chains 写像で運ぶ（汎用輸送）。 -/
-lemma tateMap_raw_minusTwo {M N : Rep ℤ G} (φ : M ⟶ N)
-    (z : ↑((forget₂ (ModuleCat ℤ) Ab).obj ((tateComplex M).X (-2))))
-    (hz : ((forget₂ (ModuleCat ℤ) Ab).map
+lemma tateMap_raw_minusTwo {M N : Rep R G} (φ : M ⟶ N)
+    (z : ↑((forget₂ (ModuleCat R) Ab).obj ((tateComplex M).X (-2))))
+    (hz : ((forget₂ (ModuleCat R) Ab).map
       ((tateComplex M).d (-2) (-1))) z = 0)
-    (hz' : ((forget₂ (ModuleCat ℤ) Ab).map
+    (hz' : ((forget₂ (ModuleCat R) Ab).map
       ((tateComplex N).d (-2) (-1)))
-      (((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex.map φ).f (-2))) z) = 0) :
+      (((forget₂ (ModuleCat R) Ab).map ((tateComplex.map φ).f (-2))) z) = 0) :
     ConcreteCategory.hom ((tateCohomologyFunctor (-2)).map φ)
       ((tateComplex M).homologyπ (-2)
         ((tateComplex M).cyclesMk (i := -2) z (-1) (by simp) hz)) =
       (tateComplex N).homologyπ (-2)
         ((tateComplex N).cyclesMk (i := -2)
-          (((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex.map φ).f (-2))) z)
+          (((forget₂ (ModuleCat R) Ab).map ((tateComplex.map φ).f (-2))) z)
           (-1) (by simp) hz') := by
   change ConcreteCategory.hom
       (HomologicalComplex.homologyMap (tateComplex.map φ) (-2)) _ = _
@@ -646,12 +645,12 @@ lemma tateMap_raw_minusTwo {M N : Rep ℤ G} (φ : M ⟶ N)
   congr 1
   apply (Preadditive.mono_iff_injective
     ((tateComplex N).iCycles (-2))).1 inferInstance
-  have h1 : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex N).iCycles (-2)))
+  have h1 : ((forget₂ (ModuleCat R) Ab).map ((tateComplex N).iCycles (-2)))
       ((ConcreteCategory.hom
         (HomologicalComplex.cyclesMap (tateComplex.map φ) (-2)))
         ((tateComplex M).cyclesMk (i := -2) z (-1) (by simp) hz)) =
-      ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex.map φ).f (-2)))
-        (((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).iCycles (-2)))
+      ((forget₂ (ModuleCat R) Ab).map ((tateComplex.map φ).f (-2)))
+        (((forget₂ (ModuleCat R) Ab).map ((tateComplex M).iCycles (-2)))
           ((tateComplex M).cyclesMk (i := -2) z (-1) (by simp) hz)) := by
     have := ConcreteCategory.congr_hom
       (HomologicalComplex.cyclesMap_i (tateComplex.map φ) (-2))
@@ -659,23 +658,23 @@ lemma tateMap_raw_minusTwo {M N : Rep ℤ G} (φ : M ⟶ N)
     simp only [ConcreteCategory.comp_apply] at this
     exact this
   rw [h1]
-  have h2 : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).iCycles (-2)))
+  have h2 : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).iCycles (-2)))
       ((tateComplex M).cyclesMk (i := -2) z (-1) (by simp) hz) = z :=
     (tateComplex M).i_cyclesMk _ _ _ _
-  have h3 : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex N).iCycles (-2)))
+  have h3 : ((forget₂ (ModuleCat R) Ab).map ((tateComplex N).iCycles (-2)))
       ((tateComplex N).cyclesMk (i := -2)
-        (((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex.map φ).f (-2))) z)
+        (((forget₂ (ModuleCat R) Ab).map ((tateComplex.map φ).f (-2))) z)
         (-1) (by simp) hz') =
-      ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex.map φ).f (-2))) z :=
+      ((forget₂ (ModuleCat R) Ab).map ((tateComplex.map φ).f (-2))) z :=
     (tateComplex N).i_cyclesMk _ _ _ _
   rw [h2, h3]
 
 /-- raw 度 −2 類は係数の符号反転で類が反転する。 -/
-lemma raw_minusTwo_neg (M : Rep ℤ G)
-    (z : ↑((forget₂ (ModuleCat ℤ) Ab).obj ((tateComplex M).X (-2))))
-    (hz : ((forget₂ (ModuleCat ℤ) Ab).map
+lemma raw_minusTwo_neg (M : Rep R G)
+    (z : ↑((forget₂ (ModuleCat R) Ab).obj ((tateComplex M).X (-2))))
+    (hz : ((forget₂ (ModuleCat R) Ab).map
       ((tateComplex M).d (-2) (-1))) z = 0)
-    (hzneg : ((forget₂ (ModuleCat ℤ) Ab).map
+    (hzneg : ((forget₂ (ModuleCat R) Ab).map
       ((tateComplex M).d (-2) (-1))) (-z) = 0) :
     (tateComplex M).homologyπ (-2)
         ((tateComplex M).cyclesMk (i := -2) (-z) (-1) (by simp) hzneg) =
@@ -685,13 +684,31 @@ lemma raw_minusTwo_neg (M : Rep ℤ G)
   congr 1
   apply (Preadditive.mono_iff_injective
     ((tateComplex M).iCycles (-2))).1 inferInstance
-  have hL : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).iCycles (-2)))
+  have hL : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).iCycles (-2)))
       ((tateComplex M).cyclesMk (i := -2) (-z) (-1) (by simp) hzneg) = -z :=
     (tateComplex M).i_cyclesMk _ _ _ _
-  have hR : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).iCycles (-2)))
+  have hR : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).iCycles (-2)))
       ((tateComplex M).cyclesMk (i := -2) z (-1) (by simp) hz) = z :=
     (tateComplex M).i_cyclesMk _ _ _ _
   rw [map_neg, hL, hR]
+
+end DeltaEvaluation
+
+end GenericDeltaEvaluation
+
+section IntegralULiftBridge
+
+/-!
+The `ULift` bridge stays over `ℤ` at `Type 0`: it transports the connecting-morphism values into
+the abelianization coordinates of `tateMinusTwoTrivialIsoAbelianization`, whose interface is
+genuinely integral.  It reuses the universe-polymorphic evaluations above at `R := ℤ`, `u := 0`.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
+
+section DeltaEvaluation
+
+open groupHomology
 
 section ULiftBridge
 
@@ -971,6 +988,6 @@ end ULiftBridge
 
 end DeltaEvaluation
 
-end IntegralDelta
+end IntegralULiftBridge
 
 end LocalFieldBasics

@@ -315,11 +315,11 @@ noncomputable def nakayamaDimensionShift (A : Rep ℤ G)
       tateCohomology A 0 :=
   let c := (tateH2Representative A u : groupCohomology.cocycles₂ A)
   let bridge :
-      tateCohomology (groupRingAugmentationShortComplex G).X₁ (-2 + 1) ⟶
+      tateCohomology (groupRingAugmentationShortComplex (R := ℤ) G).X₁ (-2 + 1) ⟶
         tateCohomology (tateClassModuleShortComplex A c).X₃ (-1) :=
     eqToHom (by rfl)
   (tateCohomologyFunctor (-2)).map (trivialULiftToInt G) ≫
-    TateCohomology.δ (groupRingAugmentationShortExact G) (-2) ≫ bridge ≫
+    TateCohomology.δ (groupRingAugmentationShortExact (R := ℤ) G) (-2) ≫ bridge ≫
       TateCohomology.δ (tateClassModuleShortExact A c) (-1)
 
 /-- The class-module dimension shift is bijective when the associated class module is
@@ -348,26 +348,26 @@ private theorem nakayamaDimensionShift_bijective_of_classModuleAcyclic (A : Rep 
   letI : IsIso ((tateCohomologyFunctor (-2)).map (trivialULiftToInt G)) := by
     change IsIso tf
     infer_instance
-  let δaug := TateCohomology.δ (groupRingAugmentationShortExact G) (-2)
+  let δaug := TateCohomology.δ (groupRingAugmentationShortExact (R := ℤ) G) (-2)
   have haug2 : IsZero
-      (tateCohomology (groupRingAugmentationShortComplex G).X₂ (-2)) := by
+      (tateCohomology (groupRingAugmentationShortComplex (R := ℤ) G).X₂ (-2)) := by
     change IsZero (tateCohomology (Rep.leftRegular ℤ G) (-2))
     exact isZero_tate_of_isTateAcyclic_top (Rep.leftRegular ℤ G)
       (isTateAcyclic_leftRegular (G := G)) (-2)
   have haug1 : IsZero
-      (tateCohomology (groupRingAugmentationShortComplex G).X₂ (-2 + 1)) := by
+      (tateCohomology (groupRingAugmentationShortComplex (R := ℤ) G).X₂ (-2 + 1)) := by
     change IsZero (tateCohomology (Rep.leftRegular ℤ G) (-1))
     exact isZero_tate_of_isTateAcyclic_top (Rep.leftRegular ℤ G)
       (isTateAcyclic_leftRegular (G := G)) (-1)
   letI : Mono δaug :=
-    (TateCohomology.exact₃ (groupRingAugmentationShortExact G) (-2)).mono_g
+    (TateCohomology.exact₃ (groupRingAugmentationShortExact (R := ℤ) G) (-2)).mono_g
       (haug2.eq_of_src _ _)
   letI : Epi δaug :=
-    (TateCohomology.exact₁ (groupRingAugmentationShortExact G) (-2)).epi_f
+    (TateCohomology.exact₁ (groupRingAugmentationShortExact (R := ℤ) G) (-2)).epi_f
       (haug1.eq_of_tgt _ _)
   letI : IsIso δaug := isIso_of_mono_of_epi δaug
   letI : IsIso
-      (TateCohomology.δ (groupRingAugmentationShortExact G) (-2)) := by
+      (TateCohomology.δ (groupRingAugmentationShortExact (R := ℤ) G) (-2)) := by
     change IsIso δaug
     infer_instance
   let c := (tateH2Representative A u : groupCohomology.cocycles₂ A)
@@ -394,7 +394,7 @@ private theorem nakayamaDimensionShift_bijective_of_classModuleAcyclic (A : Rep 
     change IsIso δclass
     infer_instance
   let bridge :
-      tateCohomology (groupRingAugmentationShortComplex G).X₁ (-2 + 1) ⟶
+      tateCohomology (groupRingAugmentationShortComplex (R := ℤ) G).X₁ (-2 + 1) ⟶
         tateCohomology (tateClassModuleShortComplex A c).X₃ (-1) :=
     eqToHom (by rfl)
   letI : IsIso bridge := by

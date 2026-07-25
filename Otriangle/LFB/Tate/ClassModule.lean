@@ -14,7 +14,7 @@ import Mathlib.RepresentationTheory.Homological.GroupHomology.Shapiro
 /-!
 # Class modules: augmentation and Tate acyclicity
 
-This file begins the class-module dimension-shifting infrastructure. It constructs the integral
+This file begins the class-module dimension-shifting infrastructure. It constructs the
 group-ring augmentation sequence and records the subgroupwise notion of Tate acyclicity. For
 finite cyclic groups, two consecutive vanishing degrees imply Tate acyclicity by the two-periodic
 Tate complex.
@@ -45,6 +45,23 @@ Tate complex.
   acyclicity criterion.
 - `tateH2Representative`: a cocycle representative of a degree-two Tate class.
 - `tateRes2`: restriction of a degree-two Tate class to a finite subgroup.
+
+## Coefficients and universes
+
+Unless a section says otherwise, everything is stated for `{R G : Type u} [CommRing R]` with
+representations in `Rep R G`, so the machinery applies to groups in any universe (take
+`R := ULift.{u} ℤ`).  Instantiating `R := ℤ` at `u = 0` recovers the former integral statements
+verbatim.  Three blocks are genuinely integral and stay at `Type 0` with `R := ℤ`, each marked by
+its own section:
+
+- `IntegerUntwist` / `IntegerRegularTensorIso`: exchanging the module structure carried by a
+  representation for the canonical `Module ℤ` structure of its additive group
+  (`leftRegularTensorUntwistIso`, `regularTensor_invariants_iso`).  The general-coefficient
+  acyclicity chain uses `leftRegularTensorUntwistIsoLike` instead and is unaffected.
+- `IntegralClassModuleTail`: `additiveHomToInt_eq_zero`, the vanishing of `H¹(K, ℤ)` it implies,
+  the `ZMod`-divisibility criterion `card_dvd_of_generator`, and everything downstream of them
+  (`augmentationConnectingGenerator_spans`, `IsTateFundamentalClass`, the `classModule_H1_H2_*`
+  and `classModule_isTateAcyclic_*` family).  These statements are false over a general `R`.
 -/
 
 open CategoryTheory Rep Rep.TateLowDegree
@@ -54,15 +71,17 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u v w
+
 section TateDegreeTwo
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- Choose a two-cocycle representing `u : Ĥ²(G, A)`.
 
 The subtype records that the ordinary-cohomology quotient map sends the chosen cocycle to the
 class obtained from `u` through the positive-degree Tate/group-cohomology comparison. -/
-noncomputable def tateH2Representative (A : Rep ℤ G)
+noncomputable def tateH2Representative (A : Rep R G)
     (u : ↥(tateCohomology A 2)) :
     { c : groupCohomology.cocycles₂ A //
       groupCohomology.H2π A c =
@@ -73,49 +92,53 @@ noncomputable def tateH2Representative (A : Rep ℤ G)
   exact ⟨Classical.choose (hsurj target), Classical.choose_spec (hsurj target)⟩
 
 /-- Restriction from `Ĥ²(G, A)` to `Ĥ²(H, Resᴴ A)` for a finite subgroup `H ≤ G`. -/
-noncomputable def tateRes2 (A : Rep ℤ G) (H : Subgroup G) [Fintype H] :
+noncomputable def tateRes2 (A : Rep R G) (H : Subgroup G) [Fintype H] :
     ↥(tateCohomology A 2) →+ ↥(tateCohomology (Rep.res H.subtype A) 2) :=
   ((TateCohomology.isoGroupCohomology
-      (R := ℤ) (G := H) 2).inv.app (Rep.res H.subtype A)).hom.toAddHom.comp <|
-    ((groupCohomology.resNatTrans (k := ℤ) (f := H.subtype) 2).app A).hom.toAddHom.comp <|
+      (R := R) (G := H) 2).inv.app (Rep.res H.subtype A)).hom.toAddHom.comp <|
+    ((groupCohomology.resNatTrans (k := R) (f := H.subtype) 2).app A).hom.toAddHom.comp <|
       ((TateCohomology.isoGroupCohomology
-        (R := ℤ) (G := G) 2).hom.app A).hom.toAddHom
+        (R := R) (G := G) 2).hom.app A).hom.toAddHom
 
 end TateDegreeTwo
 
-/-- The augmentation morphism from the integral left-regular representation to the trivial
-integral representation. -/
-private noncomputable def groupRingAugmentation (G : Type) [Group G] :
-    Rep.leftRegular ℤ G ⟶ Rep.trivial ℤ G ℤ :=
+section GroupRingSection
+
+variable {R : Type u} [CommRing R]
+
+/-- The augmentation morphism from the left-regular representation to the trivial
+rank-one representation. -/
+private noncomputable def groupRingAugmentation (G : Type u) [Group G] :
+    Rep.leftRegular R G ⟶ Rep.trivial R G R :=
   Rep.leftRegularHom _ 1
 
-/-- The augmentation ideal of the integral group ring, equipped with its left-regular action. -/
-noncomputable def groupRingAugmentationIdeal (G : Type) [Group G] : Rep ℤ G :=
+/-- The augmentation ideal of the group ring, equipped with its left-regular action. -/
+noncomputable def groupRingAugmentationIdeal (G : Type u) [Group G] : Rep R G :=
   kernel (groupRingAugmentation G)
 
-/-- The categorical kernel inclusion of the integral augmentation ideal. -/
-private noncomputable abbrev groupRingAugmentationIdealι (G : Type) [Group G] :
-    groupRingAugmentationIdeal G ⟶ Rep.leftRegular ℤ G :=
+/-- The categorical kernel inclusion of the augmentation ideal. -/
+private noncomputable abbrev groupRingAugmentationIdealι (G : Type u) [Group G] :
+    groupRingAugmentationIdeal G ⟶ Rep.leftRegular R G :=
   kernel.ι (groupRingAugmentation G)
 
-/-- The integral group-ring augmentation complex `0 → I_G → ℤ[G] → ℤ → 0` in
-`Rep ℤ G`. -/
-noncomputable def groupRingAugmentationShortComplex (G : Type) [Group G] :
-    ShortComplex (Rep ℤ G) :=
+/-- The group-ring augmentation complex `0 → I_G → R[G] → R → 0` in
+`Rep R G`. -/
+noncomputable def groupRingAugmentationShortComplex (G : Type u) [Group G] :
+    ShortComplex (Rep R G) :=
   ShortComplex.mk (kernel.ι (groupRingAugmentation G)) (groupRingAugmentation G)
     (kernel.condition _)
 
-/-- The integral group-ring augmentation complex is short exact.
+/-- The group-ring augmentation complex is short exact.
 
 Proved by combining:
 - the universal kernel short complex for the augmentation morphism;
 - surjectivity of augmentation, witnessed by the group-ring element supported at `1`. -/
-theorem groupRingAugmentationShortExact (G : Type) [Group G] :
-    (groupRingAugmentationShortComplex G).ShortExact := by
-  let f := groupRingAugmentation G
+theorem groupRingAugmentationShortExact (G : Type u) [Group G] :
+    (groupRingAugmentationShortComplex (R := R) G).ShortExact := by
+  let f := groupRingAugmentation (R := R) G
   have hf : Function.Surjective f.hom := by
     intro z
-    change ℤ at z
+    change R at z
     refine ⟨MonoidAlgebra.single (1 : G) z, ?_⟩
     simp [f, groupRingAugmentation]
   letI : Epi f := (Rep.epi_iff_surjective f).2 hf
@@ -127,13 +150,13 @@ theorem groupRingAugmentationShortExact (G : Type) [Group G] :
 
 /-- A representation is Tate-acyclic if all of its restrictions to finite subgroups have
 vanishing Tate cohomology in every integral degree. -/
-def IsTateAcyclic {G : Type} [Group G] (M : Rep ℤ G) : Prop :=
+def IsTateAcyclic {G : Type u} [Group G] (M : Rep R G) : Prop :=
   ∀ (H : Subgroup G) [Fintype H] (n : ℤ),
     IsZero (tateCohomology (Rep.res H.subtype M) n)
 
 /-- Tate acyclicity evaluated at the top subgroup gives ambient Tate vanishing. -/
 theorem isZero_tate_of_isTateAcyclic_top
-    {G : Type} [Group G] [Fintype G] (M : Rep ℤ G)
+    {G : Type u} [Group G] [Fintype G] (M : Rep R G)
     (hM : IsTateAcyclic M) (n : ℤ) :
     IsZero (tateCohomology M n) := by
   letI : Fintype (⊤ : Subgroup G) := Fintype.ofFinite _
@@ -141,9 +164,9 @@ theorem isZero_tate_of_isTateAcyclic_top
 
 /-- Tate acyclicity transports backward across compatible group and coefficient equivalences. -/
 private theorem isTateAcyclic_of_mulEquiv
-    {G G' : Type} [Group G] [Fintype G] [Group G'] [Fintype G']
-    (A : Rep ℤ G) (B : Rep ℤ G') (eG : G ≃* G')
-    (eM : A.V ≃ₗ[ℤ] B.V)
+    {G G' : Type u} [Group G] [Fintype G] [Group G'] [Fintype G']
+    (A : Rep R G) (B : Rep R G') (eG : G ≃* G')
+    (eM : A.V ≃ₗ[R] B.V)
     (he : ∀ g x, eM (A.ρ g x) = B.ρ (eG g) (eM x))
     (hB : IsTateAcyclic B) : IsTateAcyclic A := by
   intro H _ n
@@ -157,12 +180,12 @@ private theorem isTateAcyclic_of_mulEquiv
     exact he h x
   exact (hB H' n).of_iso
     (tateIsoOfMulEquiv (Rep.res H.subtype A) (Rep.res H'.subtype B)
-      eH eM.toAddEquiv.toIntLinearEquiv heH n)
+      eH eM heH n)
 
 /-- Restricting through a subgroup and then through one of its subgroups agrees, up to transport
 along the canonical subgroup-map equivalence, with one ambient restriction. -/
 private noncomputable def tateIsoResSubgroupMap
-    {G : Type} [Group G] [Fintype G] (M : Rep ℤ G)
+    {G : Type u} [Group G] [Fintype G] (M : Rep R G)
     (H : Subgroup G) [Fintype H] (K : Subgroup H) [Fintype K]
     [Fintype (K.map H.subtype)] (n : ℤ) :
     tateCohomology (Rep.res K.subtype (Rep.res H.subtype M)) n ≅
@@ -170,12 +193,12 @@ private noncomputable def tateIsoResSubgroupMap
   tateIsoOfMulEquiv (Rep.res K.subtype (Rep.res H.subtype M))
     (Rep.res (K.map H.subtype).subtype M)
     (Subgroup.equivMapOfInjective K H.subtype H.subtype_injective)
-    ((AddEquiv.refl M.V).toIntLinearEquiv) (by intro k x; rfl) n
+    (LinearEquiv.refl R M.V) (by intro k x; rfl) n
 
 /-- In a short exact sequence of representations, every element of the middle term killed by the
 right map has a preimage under the left map. The coefficient ring is kept general to avoid the
 non-definitional integral-module diamond when forgetting an integral representation. -/
-private theorem repShortExactPreimage {R H : Type} [CommRing R] [Group H]
+private theorem repShortExactPreimage {H : Type u} [Group H]
     (S : ShortComplex (Rep R H)) (hS : S.ShortExact) (x : S.X₂)
     (hx : S.g.hom x = 0) : ∃ y : S.X₁, S.f.hom y = x := by
   have hrange : LinearMap.range S.f.hom.toLinearMap = LinearMap.ker S.g.hom.toLinearMap :=
@@ -187,13 +210,13 @@ private theorem repShortExactPreimage {R H : Type} [CommRing R] [Group H]
 /-- Applying restriction to a finite normal subgroup and then taking invariants preserves a short
 exact sequence when the first Tate cohomology of the left term vanishes. -/
 theorem invariants_shortExact_of_H1_isZero
-    {G : Type} [Group G] [Fintype G]
-    (S : ShortComplex (Rep ℤ G)) (N : Subgroup G) [N.Normal] [Fintype N]
+    {G : Type u} [Group G] [Fintype G]
+    (S : ShortComplex (Rep R G)) (N : Subgroup G) [N.Normal] [Fintype N]
     (hS : S.ShortExact)
     (hH1 : IsZero (tateCohomology (Rep.res N.subtype S.X₁) 1)) :
-    (S.map (Rep.resFunctor N.subtype ⋙ Rep.invariantsFunctor ℤ N)).ShortExact := by
+    (S.map (Rep.resFunctor N.subtype ⋙ Rep.invariantsFunctor R N)).ShortExact := by
   let X := S.map (Rep.resFunctor N.subtype)
-  let Y := S.map (Rep.resFunctor N.subtype ⋙ Rep.invariantsFunctor ℤ N)
+  let Y := S.map (Rep.resFunctor N.subtype ⋙ Rep.invariantsFunctor R N)
   letI : Mono S.f := hS.mono_f
   letI : Epi S.g := hS.epi_g
   have hf : Function.Injective S.f.hom := (Rep.mono_iff_injective S.f).1 inferInstance
@@ -226,7 +249,7 @@ theorem invariants_shortExact_of_H1_isZero
       ((TateCohomology.isoGroupCohomology (G := N) 1).app X.X₁).symm
   have hsurj : Function.Surjective Y.g := by
     intro z
-    let z' : (Rep.invariantsFunctor ℤ N).obj X.X₃ := z
+    let z' : (Rep.invariantsFunctor R N).obj X.X₃ := z
     have hLES := groupCohomology.mapShortComplex₃_exact hX (i := 0) (j := 1) rfl
     rw [ShortComplex.moduleCat_exact_iff] at hLES
     let z0 := (groupCohomology.H0Iso X.X₃).inv z'
@@ -241,7 +264,7 @@ theorem invariants_shortExact_of_H1_isZero
       rw [← groupCohomology.functor_map]
       exact hy0
     have hnat := groupCohomology.map_id_comp_H0Iso_hom_apply X.g y0'
-    have hEq : (Rep.invariantsFunctor ℤ N).map X.g
+    have hEq : (Rep.invariantsFunctor R N).map X.g
         ((groupCohomology.H0Iso X.X₂).hom y0') = z' := by
       calc
         _ = (groupCohomology.H0Iso X.X₃).hom
@@ -256,8 +279,8 @@ theorem invariants_shortExact_of_H1_isZero
 /-- Passing to a quotient representation on normal-subgroup invariants preserves zero
 morphisms. -/
 private noncomputable instance quotientToInvariantsFunctorPreservesZero
-    {G : Type} [Group G] (N : Subgroup G) [N.Normal] :
-    (Rep.quotientToInvariantsFunctor ℤ N).PreservesZeroMorphisms where
+    {G : Type u} [Group G] (N : Subgroup G) [N.Normal] :
+    (Rep.quotientToInvariantsFunctor R N).PreservesZeroMorphisms where
   map_zero _ _ := by
     ext
     rfl
@@ -265,19 +288,19 @@ private noncomputable instance quotientToInvariantsFunctorPreservesZero
 /-- The quotient representation on normal-subgroup invariants inherits the short exactness of
 the underlying invariant modules. -/
 private theorem quotientToInvariants_shortExact_of_H1_isZero
-    {G : Type} [Group G] [Fintype G]
-    (S : ShortComplex (Rep ℤ G)) (N : Subgroup G) [N.Normal] [Fintype N]
+    {G : Type u} [Group G] [Fintype G]
+    (S : ShortComplex (Rep R G)) (N : Subgroup G) [N.Normal] [Fintype N]
     (hS : S.ShortExact)
     (hH1 : IsZero (tateCohomology (Rep.res N.subtype S.X₁) 1)) :
-    (S.map (Rep.quotientToInvariantsFunctor ℤ N)).ShortExact := by
-  letI quotientRepModule (X : Rep ℤ (G ⧸ N)) : Module ℤ X := X.hV2
-  let Q := S.map (Rep.quotientToInvariantsFunctor ℤ N)
-  let Y := S.map (Rep.resFunctor N.subtype ⋙ Rep.invariantsFunctor ℤ N)
+    (S.map (Rep.quotientToInvariantsFunctor R N)).ShortExact := by
+  letI quotientRepModule (X : Rep R (G ⧸ N)) : Module R X := X.hV2
+  let Q := S.map (Rep.quotientToInvariantsFunctor R N)
+  let Y := S.map (Rep.resFunctor N.subtype ⋙ Rep.invariantsFunctor R N)
   have hY : Y.ShortExact := invariants_shortExact_of_H1_isZero S N hS hH1
   have hYexact := hY.exact
   rw [ShortComplex.moduleCat_exact_iff] at hYexact
   have hQexact : Q.Exact :=
-    (forget₂ _ (ModuleCat ℤ)).reflects_exact_of_faithful Q <|
+    (forget₂ _ (ModuleCat R)).reflects_exact_of_faithful Q <|
       (ShortComplex.moduleCat_exact_iff _).2 (by
         intro x hx
         let xY : Y.X₂ := ⟨x.1, x.2⟩
@@ -304,12 +327,13 @@ private theorem quotientToInvariants_shortExact_of_H1_isZero
     apply Subtype.ext
     exact congrArg Subtype.val hy)
   exact { exact := hQexact, mono_f := hQmono, epi_g := hQepi }
+end GroupRingSection
 
 /-! ## Restriction of the left-regular representation -/
 
 section LeftRegularRestriction
 
-variable {G : Type} [Group G]
+variable {R G : Type u} [CommRing R] [Group G]
 
 /-- The right-coset space used to index the left `K`-orbits of `G`. -/
 private abbrev rightCosetIndex (K : Subgroup G) :=
@@ -318,45 +342,44 @@ private abbrev rightCosetIndex (K : Subgroup G) :=
 /-- A cofan exhibiting the free `K`-representation on the right cosets as copies of the
 left-regular representation of `K`. -/
 private noncomputable abbrev regularFreeCofan (K : Subgroup G) :
-    Cofan (fun _ : rightCosetIndex K => Rep.leftRegular ℤ K) where
-  pt := Rep.free ℤ K (rightCosetIndex K)
+    Cofan (fun _ : rightCosetIndex K => Rep.leftRegular R K) where
+  pt := Rep.free R K (rightCosetIndex K)
   ι := Discrete.natTrans fun q =>
-    (Rep.leftRegularHomEquiv (Rep.free ℤ K (rightCosetIndex K))).symm
+    (Rep.leftRegularHomEquiv (Rep.free R K (rightCosetIndex K))).symm
       (Finsupp.single q.as (MonoidAlgebra.single 1 1))
 
 /-- The free representation cofan satisfies the coproduct universal property. -/
 private noncomputable def regularFreeCofanIsColimit (K : Subgroup G) :
-    IsColimit (regularFreeCofan K) := by
+    IsColimit (regularFreeCofan (R := R) K) := by
   unfold regularFreeCofan
   refine Cofan.IsColimit.mk _
-    (fun t => Rep.freeLift ℤ K t.pt fun q =>
+    (fun t => Rep.freeLift R K t.pt fun q =>
       (t.inj q).hom (MonoidAlgebra.single 1 1)) ?_ ?_
   · intro t q
-    letI : Module ℤ t.pt := t.pt.hV2
+    letI : Module R t.pt := t.pt.hV2
     apply (Rep.leftRegularHomEquiv t.pt).injective
-    change (Rep.freeLift ℤ K t.pt (fun q =>
+    change (Rep.freeLift R K t.pt (fun q =>
         (t.inj q).hom (MonoidAlgebra.single 1 1))).hom
-      (((Rep.leftRegularHomEquiv (Rep.free ℤ K (rightCosetIndex K))).symm
+      (((Rep.leftRegularHomEquiv (Rep.free R K (rightCosetIndex K))).symm
         (Finsupp.single q (MonoidAlgebra.single 1 1))).hom
           (MonoidAlgebra.single 1 1)) =
       (t.inj q).hom (MonoidAlgebra.single 1 1)
     rw [Rep.leftRegularHomEquiv_symm_single]
     change Representation.freeLift t.pt.ρ (fun q =>
       (t.inj q).hom (MonoidAlgebra.single 1 1))
-        ((Rep.free ℤ K (rightCosetIndex K)).ρ 1
+        ((Rep.free R K (rightCosetIndex K)).ρ 1
           (Finsupp.single q (MonoidAlgebra.single 1 1))) = _
     simp
-    exact @one_smul ℤ t.pt inferInstance t.pt.hV2.toMulAction _
   · intro t m h
-    letI : Module ℤ t.pt := t.pt.hV2
-    change Rep.free ℤ K (rightCosetIndex K) ⟶ t.pt at m
+    letI : Module R t.pt := t.pt.hV2
+    change Rep.free R K (rightCosetIndex K) ⟶ t.pt at m
     apply Rep.free_ext
     intro q
     have hq := congrArg
-      (fun f : Rep.leftRegular ℤ K ⟶ t.pt =>
+      (fun f : Rep.leftRegular R K ⟶ t.pt =>
         f.hom (MonoidAlgebra.single 1 1)) (h q)
     change m.hom
-      (((Rep.leftRegularHomEquiv (Rep.free ℤ K (rightCosetIndex K))).symm
+      (((Rep.leftRegularHomEquiv (Rep.free R K (rightCosetIndex K))).symm
         (Finsupp.single q (MonoidAlgebra.single 1 1))).hom
           (MonoidAlgebra.single 1 1)) = _ at hq
     rw [Rep.leftRegularHomEquiv_symm_single] at hq
@@ -365,7 +388,7 @@ private noncomputable def regularFreeCofanIsColimit (K : Subgroup G) :
         (t.inj q).hom (MonoidAlgebra.single 1 1))
           (Finsupp.single q (MonoidAlgebra.single 1 1))
     rw [Representation.freeLift_single_single]
-    have hρfree : (Rep.free ℤ K (rightCosetIndex K)).ρ (1 : K) = LinearMap.id :=
+    have hρfree : (Rep.free R K (rightCosetIndex K)).ρ (1 : K) = LinearMap.id :=
       map_one _
     rw [hρfree] at hq
     change m.hom (Finsupp.single q (MonoidAlgebra.single 1 1)) = _ at hq
@@ -374,15 +397,15 @@ private noncomputable def regularFreeCofanIsColimit (K : Subgroup G) :
     rw [show LinearMap.id ((t.inj q).hom (MonoidAlgebra.single 1 1)) =
       (t.inj q).hom (MonoidAlgebra.single 1 1) by rfl]
     exact hq.trans
-      (@one_smul ℤ t.pt inferInstance t.pt.hV2.toMulAction _).symm
+      (@one_smul R t.pt inferInstance t.pt.hV2.toMulAction _).symm
 
 /-- The chosen categorical coproduct of left-regular representations is the concrete free
 representation on the same index type. -/
 private noncomputable def coproductRegularIsoFree (K : Subgroup G) :
-    (∐ fun _ : rightCosetIndex K => Rep.leftRegular ℤ K) ≅
-      Rep.free ℤ K (rightCosetIndex K) :=
+    (∐ fun _ : rightCosetIndex K => Rep.leftRegular R K) ≅
+      Rep.free R K (rightCosetIndex K) :=
   (colimit.isColimit (Discrete.functor
-    (fun _ : rightCosetIndex K => Rep.leftRegular ℤ K))).coconePointUniqueUpToIso
+    (fun _ : rightCosetIndex K => Rep.leftRegular R K))).coconePointUniqueUpToIso
       (regularFreeCofanIsColimit K)
 
 /-- The `K`-coordinate of `g` relative to the chosen representative of its right coset. -/
@@ -448,15 +471,15 @@ private theorem rightCosetEquiv_smul (K : Subgroup G) (k : K) (g : G) :
 
 /-- Reindexing the group-ring basis by right coset and subgroup coordinate. -/
 private noncomputable def rightCosetLinearEquiv (K : Subgroup G) :
-    MonoidAlgebra ℤ G ≃ₗ[ℤ] rightCosetIndex K →₀ MonoidAlgebra ℤ K :=
-  (MonoidAlgebra.coeffLinearEquiv ℤ).trans <|
-    (Finsupp.domLCongr (R := ℤ) (M := ℤ) (rightCosetEquiv K)).trans <|
-      (Finsupp.curryLinearEquiv ℤ).trans <|
+    MonoidAlgebra R G ≃ₗ[R] rightCosetIndex K →₀ MonoidAlgebra R K :=
+  (MonoidAlgebra.coeffLinearEquiv R).trans <|
+    (Finsupp.domLCongr (R := R) (M := R) (rightCosetEquiv K)).trans <|
+      (Finsupp.curryLinearEquiv R).trans <|
         Finsupp.lcongr (Equiv.refl (rightCosetIndex K))
-          (MonoidAlgebra.coeffLinearEquiv ℤ).symm
+          (MonoidAlgebra.coeffLinearEquiv R).symm
 
 /-- The right-coset reindexing sends a group-ring basis vector to its two coordinates. -/
-private theorem rightCosetLinearEquiv_single (K : Subgroup G) (g : G) (r : ℤ) :
+private theorem rightCosetLinearEquiv_single (K : Subgroup G) (g : G) (r : R) :
     rightCosetLinearEquiv K (MonoidAlgebra.single g r) =
       Finsupp.single (Quotient.mk'' g : rightCosetIndex K)
         (MonoidAlgebra.single (rightCosetCoordinate K g) r) := by
@@ -465,20 +488,20 @@ private theorem rightCosetLinearEquiv_single (K : Subgroup G) (g : G) (r : ℤ) 
 /-- The right-coset linear equivalence intertwines the restricted left action with the free
 left `K`-action. -/
 private noncomputable def resLeftRegularEquivFree (K : Subgroup G) :
-    (Rep.res K.subtype (Rep.leftRegular ℤ G)).ρ.Equiv
-      (Rep.free ℤ K (rightCosetIndex K)).ρ :=
+    (Rep.res K.subtype (Rep.leftRegular R G)).ρ.Equiv
+      (Rep.free R K (rightCosetIndex K)).ρ :=
   Representation.Equiv.mk (rightCosetLinearEquiv K) fun k => by
     apply LinearMap.ext
     intro x
     simp only [LinearMap.coe_comp, Function.comp_apply]
     induction x using MonoidAlgebra.induction_on with
     | hM g =>
-        rw [show (Rep.res K.subtype (Rep.leftRegular ℤ G)).ρ k
-            (MonoidAlgebra.of ℤ G g) =
-          MonoidAlgebra.of ℤ G (k.1 * g) by simp]
+        rw [show (Rep.res K.subtype (Rep.leftRegular R G)).ρ k
+            (MonoidAlgebra.of R G g) =
+          MonoidAlgebra.of R G (k.1 * g) by simp]
         simp only [MonoidAlgebra.of_apply]
         change rightCosetLinearEquiv K (MonoidAlgebra.single (k.1 * g) 1) =
-          (Rep.free ℤ K (rightCosetIndex K)).ρ k
+          (Rep.free R K (rightCosetIndex K)).ρ k
             (rightCosetLinearEquiv K (MonoidAlgebra.single g 1))
         rw [rightCosetLinearEquiv_single, rightCosetLinearEquiv_single,
           Representation.free_single_single]
@@ -494,15 +517,15 @@ private noncomputable def resLeftRegularEquivFree (K : Subgroup G) :
 /-- The restricted left-regular representation is the free `K`-representation on the right
 cosets of `K` in `G`. -/
 private noncomputable def resLeftRegularIsoFree (K : Subgroup G) :
-    Rep.res K.subtype (Rep.leftRegular ℤ G) ≅
-      Rep.free ℤ K (rightCosetIndex K) :=
+    Rep.res K.subtype (Rep.leftRegular R G) ≅
+      Rep.free R K (rightCosetIndex K) :=
   Rep.mkIso (resLeftRegularEquivFree K)
 
-/-- As a `K`-representation, `ℤ[G]` is the direct sum of one copy of `ℤ[K]` for every
+/-- As a `K`-representation, `R[G]` is the direct sum of one copy of `R[K]` for every
 right coset of `K` in `G`. -/
 noncomputable def res_leftRegular_iso (K : Subgroup G) [Fintype K] :
-    Rep.res K.subtype (Rep.leftRegular ℤ G) ≅
-      ∐ (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K) :=
+    Rep.res K.subtype (Rep.leftRegular R G) ≅
+      ∐ (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular R K) :=
   resLeftRegularIsoFree K ≪≫ (coproductRegularIsoFree K).symm
 
 end LeftRegularRestriction
@@ -511,25 +534,23 @@ end LeftRegularRestriction
 
 section LeftRegularAcyclicity
 
-universe u v
+variable {R G : Type u} [CommRing R] [Group G]
 
-variable {G : Type} [Group G]
-
-/-- The trivial integral representation of the bottom subgroup. -/
-private noncomputable abbrev bottomTrivial : Rep ℤ (⊥ : Subgroup G) :=
-  Rep.trivial ℤ (⊥ : Subgroup G) ℤ
+/-- The trivial rank-one representation of the bottom subgroup. -/
+private noncomputable abbrev bottomTrivial : Rep R (⊥ : Subgroup G) :=
+  Rep.trivial R (⊥ : Subgroup G) R
 
 /-- Over the bottom subgroup, the left-regular representation is the trivial rank-one
 representation. -/
 private noncomputable def leftRegularBottomIsoTrivial :
-    Rep.leftRegular ℤ (⊥ : Subgroup G) ≅ bottomTrivial (G := G) :=
-  Rep.ofMulActionSubsingletonIsoTrivial ℤ (⊥ : Subgroup G) (⊥ : Subgroup G)
+    Rep.leftRegular R (⊥ : Subgroup G) ≅ bottomTrivial (R := R) (G := G) :=
+  Rep.ofMulActionSubsingletonIsoTrivial R (⊥ : Subgroup G) (⊥ : Subgroup G)
 
 /-- Functions on `G` identify with the underlying module of the representation coinduced from
 the bottom subgroup. -/
 private noncomputable def funLinearEquivCoindBottom :
-    (G → ℤ) ≃ₗ[ℤ]
-      Representation.coindV (⊥ : Subgroup G).subtype (bottomTrivial (G := G)).ρ where
+    (G → R) ≃ₗ[R]
+      Representation.coindV (⊥ : Subgroup G).subtype (bottomTrivial (R := R) (G := G)).ρ where
   toFun f := ⟨f, by
     rintro ⟨g, hg⟩ h
     simp only [Subgroup.mem_bot] at hg
@@ -544,30 +565,31 @@ private noncomputable def funLinearEquivCoindBottom :
 /-- The coefficient function, reindexed by inversion, identifies the group ring with the module
 coinduced from the bottom subgroup. -/
 private noncomputable def leftRegularCoindBottomLinearEquiv [Fintype G] :
-    MonoidAlgebra ℤ G ≃ₗ[ℤ]
-      Representation.coindV (⊥ : Subgroup G).subtype (bottomTrivial (G := G)).ρ :=
-  (MonoidAlgebra.coeffLinearEquiv ℤ).trans <|
-    (Finsupp.linearEquivFunOnFinite ℤ ℤ G).trans <|
-      (LinearEquiv.funCongrLeft ℤ ℤ (Equiv.inv G)).trans <|
+    MonoidAlgebra R G ≃ₗ[R]
+      Representation.coindV (⊥ : Subgroup G).subtype (bottomTrivial (R := R) (G := G)).ρ :=
+  (MonoidAlgebra.coeffLinearEquiv R).trans <|
+    (Finsupp.linearEquivFunOnFinite R R G).trans <|
+      (LinearEquiv.funCongrLeft R R (Equiv.inv G)).trans <|
         funLinearEquivCoindBottom (G := G)
 
 /-- Evaluation of the group-ring/coinduction equivalence is the coefficient at the inverse. -/
 private theorem leftRegularCoindBottomLinearEquiv_apply [Fintype G]
-    (x : MonoidAlgebra ℤ G) (g : G) :
+    (x : MonoidAlgebra R G) (g : G) :
     (leftRegularCoindBottomLinearEquiv (G := G) x).1 g = x.coeff g⁻¹ := by
   rfl
 
-/-- The integral left-regular representation is coinduced from the trivial representation of
+/-- The left-regular representation is coinduced from the trivial representation of
 the bottom subgroup. -/
 private noncomputable def leftRegularIsoCoindBottom [Fintype G] :
-    Rep.leftRegular ℤ G ≅ Rep.coind (⊥ : Subgroup G).subtype (bottomTrivial (G := G)) :=
+    Rep.leftRegular R G ≅
+      Rep.coind (⊥ : Subgroup G).subtype (bottomTrivial (R := R) (G := G)) :=
   Rep.mkIso <| Representation.Equiv.mk leftRegularCoindBottomLinearEquiv fun h => by
     apply LinearMap.ext
     intro x
     apply Subtype.ext
     funext g
     change (leftRegularCoindBottomLinearEquiv (G := G)
-      ((Rep.leftRegular ℤ G).ρ h x)).1 g =
+      ((Rep.leftRegular R G).ρ h x)).1 g =
         (leftRegularCoindBottomLinearEquiv (G := G) x).1 (g * h)
     rw [leftRegularCoindBottomLinearEquiv_apply,
       leftRegularCoindBottomLinearEquiv_apply]
@@ -585,8 +607,8 @@ private noncomputable def leftRegularIsoCoindBottom [Fintype G] :
           simp [ha, ha']
     | hadd x y hx hy =>
         rw [map_add]
-        change (((Rep.leftRegular ℤ G).ρ h) x).coeff g⁻¹ +
-          (((Rep.leftRegular ℤ G).ρ h) y).coeff g⁻¹ =
+        change (((Rep.leftRegular R G).ρ h) x).coeff g⁻¹ +
+          (((Rep.leftRegular R G).ρ h) y).coeff g⁻¹ =
             x.coeff (g * h)⁻¹ + y.coeff (g * h)⁻¹
         rw [hx, hy]
     | hsmul r x hx =>
@@ -595,121 +617,121 @@ private noncomputable def leftRegularIsoCoindBottom [Fintype G] :
 
 /-- The trivial module of the bottom subgroup has zero Tate cohomology in every degree. -/
 private theorem isZero_tate_bottomTrivial (n : ℤ) :
-    IsZero (tateCohomology (bottomTrivial (G := G)) n) := by
+    IsZero (tateCohomology (bottomTrivial (R := R) (G := G)) n) := by
   letI : CommGroup (⊥ : Subgroup G) := IsCyclic.commGroup
   have hg : ∀ x : (⊥ : Subgroup G), x ∈ Subgroup.zpowers (1 : (⊥ : Subgroup G)) := by
     intro x
     have hx : x = 1 := Subsingleton.elim _ _
     subst x
     exact Subgroup.mem_zpowers 1
-  have hregular : IsZero (tateCohomology (Rep.leftRegular ℤ (⊥ : Subgroup G)) n) := by
+  have hregular : IsZero (tateCohomology (Rep.leftRegular R (⊥ : Subgroup G)) n) := by
     by_cases hn : n = 0
     · subst n
-      exact LeftRegularTate.isZero_tateH0_leftRegular (R := ℤ) 1 hg
+      exact LeftRegularTate.isZero_tateH0_leftRegular (R := R) 1 hg
     · exact Rep.TateLowDegree.isZero_tate_of_forall_pos
-        (A := Rep.leftRegular ℤ (⊥ : Subgroup G))
+        (A := Rep.leftRegular R (⊥ : Subgroup G))
         (1 : (⊥ : Subgroup G)) hg
         (fun m _ => LeftRegularTate.isZero_tate_leftRegular
-          (G := (⊥ : Subgroup G)) (R := ℤ) 1 hg m) n hn
+          (G := (⊥ : Subgroup G)) (R := R) 1 hg m) n hn
   exact hregular.of_iso
     ((tateCohomologyFunctor n).mapIso (leftRegularBottomIsoTrivial (G := G))).symm
 
 /-- Positive-degree group cohomology of the trivial bottom-subgroup module vanishes. -/
 private theorem isZero_groupCohomology_bottomTrivial (n : ℕ) [NeZero n] :
-    IsZero (groupCohomology (bottomTrivial (G := G)) n) := by
-  exact (isZero_tate_bottomTrivial (G := G) n).of_iso
-    ((TateCohomology.isoGroupCohomology (R := ℤ)
-      (G := (⊥ : Subgroup G)) n).app (bottomTrivial (G := G))).symm
+    IsZero (groupCohomology (bottomTrivial (R := R) (G := G)) n) := by
+  exact (isZero_tate_bottomTrivial (R := R) (G := G) n).of_iso
+    ((TateCohomology.isoGroupCohomology (R := R)
+      (G := (⊥ : Subgroup G)) n).app (bottomTrivial (R := R) (G := G))).symm
 
 /-- Positive-degree group homology of the trivial bottom-subgroup module vanishes. -/
 private theorem isZero_groupHomology_bottomTrivial (n : ℕ) [NeZero n] :
-    IsZero (groupHomology (bottomTrivial (G := G)) n) := by
-  exact (isZero_tate_bottomTrivial (G := G) (-(n + 1))).of_iso
-    ((TateCohomology.isoGroupHomology (R := ℤ)
+    IsZero (groupHomology (bottomTrivial (R := R) (G := G)) n) := by
+  exact (isZero_tate_bottomTrivial (R := R) (G := G) (-(n + 1))).of_iso
+    ((TateCohomology.isoGroupHomology (R := R)
       (G := (⊥ : Subgroup G)) (-(n + 1)) n rfl).app
-      (bottomTrivial (G := G))).symm
+      (bottomTrivial (R := R) (G := G))).symm
 
 variable [Fintype G]
 
 /-- Positive Tate cohomology of the left-regular representation vanishes by cohomological
 Shapiro. -/
 private theorem isZero_tate_leftRegular_pos (n : ℕ) [NeZero n] :
-    IsZero (tateCohomology (Rep.leftRegular ℤ G) n) := by
-  have hbottom := isZero_groupCohomology_bottomTrivial (G := G) n
+    IsZero (tateCohomology (Rep.leftRegular R G) n) := by
+  have hbottom := isZero_groupCohomology_bottomTrivial (R := R) (G := G) n
   have hcoind : IsZero (groupCohomology
-      (Rep.coind (⊥ : Subgroup G).subtype (bottomTrivial (G := G))) n) :=
-    hbottom.of_iso (groupCohomology.coindIso (bottomTrivial (G := G)) n)
-  have hregular : IsZero (groupCohomology (Rep.leftRegular ℤ G) n) :=
-    hcoind.of_iso ((groupCohomology.functor ℤ G n).mapIso
+      (Rep.coind (⊥ : Subgroup G).subtype (bottomTrivial (R := R) (G := G))) n) :=
+    hbottom.of_iso (groupCohomology.coindIso (bottomTrivial (R := R) (G := G)) n)
+  have hregular : IsZero (groupCohomology (Rep.leftRegular R G) n) :=
+    hcoind.of_iso ((groupCohomology.functor R G n).mapIso
       (leftRegularIsoCoindBottom (G := G)))
   exact hregular.of_iso
-    ((TateCohomology.isoGroupCohomology (R := ℤ) (G := G) n).app
-      (Rep.leftRegular ℤ G))
+    ((TateCohomology.isoGroupCohomology (R := R) (G := G) n).app
+      (Rep.leftRegular R G))
 
 /-- Tate cohomology below degree `-1` of the left-regular representation vanishes by
 homological Shapiro and the finite-index induction/coinduction isomorphism. -/
 private theorem isZero_tate_leftRegular_neg (n : ℕ) [NeZero n] :
-    IsZero (tateCohomology (Rep.leftRegular ℤ G) (-(n + 1))) := by
+    IsZero (tateCohomology (Rep.leftRegular R G) (-(n + 1))) := by
   letI := Classical.decEq G
   letI := Classical.decRel (QuotientGroup.rightRel (⊥ : Subgroup G))
-  have hbottom := isZero_groupHomology_bottomTrivial (G := G) n
+  have hbottom := isZero_groupHomology_bottomTrivial (R := R) (G := G) n
   have hind : IsZero (groupHomology
-      (Rep.ind (⊥ : Subgroup G).subtype (bottomTrivial (G := G))) n) :=
+      (Rep.ind (⊥ : Subgroup G).subtype (bottomTrivial (R := R) (G := G))) n) :=
     hbottom.of_iso (groupHomology.indIso (⊥ : Subgroup G)
-      (bottomTrivial (G := G)) n)
+      (bottomTrivial (R := R) (G := G)) n)
   have hcoind : IsZero (groupHomology
-      (Rep.coind (⊥ : Subgroup G).subtype (bottomTrivial (G := G))) n) :=
-    hind.of_iso ((groupHomology.functor ℤ G n).mapIso
-      (Rep.indCoindIso (bottomTrivial (G := G)))).symm
-  have hregular : IsZero (groupHomology (Rep.leftRegular ℤ G) n) :=
-    hcoind.of_iso ((groupHomology.functor ℤ G n).mapIso
+      (Rep.coind (⊥ : Subgroup G).subtype (bottomTrivial (R := R) (G := G))) n) :=
+    hind.of_iso ((groupHomology.functor R G n).mapIso
+      (Rep.indCoindIso (bottomTrivial (R := R) (G := G)))).symm
+  have hregular : IsZero (groupHomology (Rep.leftRegular R G) n) :=
+    hcoind.of_iso ((groupHomology.functor R G n).mapIso
       (leftRegularIsoCoindBottom (G := G)))
   exact hregular.of_iso
-    ((TateCohomology.isoGroupHomology (R := ℤ) (G := G)
-      (-(n + 1)) n rfl).app (Rep.leftRegular ℤ G))
+    ((TateCohomology.isoGroupHomology (R := R) (G := G)
+      (-(n + 1)) n rfl).app (Rep.leftRegular R G))
 
 /-- Degree-zero Tate cohomology of the left-regular representation vanishes: every invariant
 group-ring element is the norm of its coefficient at `1`. -/
 private theorem isZero_tateH0_leftRegular_general :
-    IsZero (tateCohomology (Rep.leftRegular ℤ G) 0) := by
+    IsZero (tateCohomology (Rep.leftRegular R G) 0) := by
   rw [ModuleCat.isZero_iff_subsingleton]
-  suffices hzero : ∀ y : tateCohomology (Rep.leftRegular ℤ G) 0, y = 0 by
+  suffices hzero : ∀ y : tateCohomology (Rep.leftRegular R G) 0, y = 0 by
     exact ⟨fun y z => by rw [hzero y, hzero z]⟩
   intro y
   obtain ⟨x, hx⟩ :=
     (ModuleCat.epi_iff_surjective
-      (Rep.TateLowDegree.tateH0π (Rep.leftRegular ℤ G))).1 inferInstance y
+      (Rep.TateLowDegree.tateH0π (Rep.leftRegular R G))).1 inferInstance y
   rw [← hx]
-  refine (Rep.TateLowDegree.tateH0π_eq_zero_iff (Rep.leftRegular ℤ G) x).2 ?_
-  have hxinv : (x.1 : MonoidAlgebra ℤ G) ∈
-      (Rep.leftRegular ℤ G).ρ.invariants := by
+  refine (Rep.TateLowDegree.tateH0π_eq_zero_iff (Rep.leftRegular R G) x).2 ?_
+  have hxinv : (x.1 : MonoidAlgebra R G) ∈
+      (Rep.leftRegular R G).ρ.invariants := by
     rw [← Rep.TateLowDegree.tateH0_ker_eq_invariants]
     exact x.2
   refine ⟨MonoidAlgebra.single 1 (x.1.coeff 1), ?_⟩
-  change ((Rep.leftRegular ℤ G).norm).hom
+  change ((Rep.leftRegular R G).norm).hom
     (MonoidAlgebra.single 1 (x.1.coeff 1)) = x.1
   rw [Rep.norm_apply]
   rw [MonoidAlgebra.ext_iff, Finsupp.ext_iff]
   intro g
-  have hcoeff := congrArg (fun z : MonoidAlgebra ℤ G => z.coeff g) (hxinv g)
+  have hcoeff := congrArg (fun z : MonoidAlgebra R G => z.coeff g) (hxinv g)
   rw [Representation.norm, LinearMap.sum_apply]
-  change (∑ h : G, (Rep.leftRegular ℤ G).ρ h
+  change (∑ h : G, (Rep.leftRegular R G).ρ h
     (MonoidAlgebra.single 1 (x.1.coeff 1))).coeff g = x.1.coeff g
   simpa [Representation.ofMulAction_single] using hcoeff
 
 /-- Degree-minus-one Tate cohomology of the left-regular representation vanishes because the
 kernel of the norm is the augmentation submodule, hence the image of `d₁₀`. -/
 private theorem isZero_tateHm1_leftRegular_general :
-    IsZero (tateCohomology (Rep.leftRegular ℤ G) (-1)) := by
+    IsZero (tateCohomology (Rep.leftRegular R G) (-1)) := by
   rw [ModuleCat.isZero_iff_subsingleton]
-  suffices hzero : ∀ y : tateCohomology (Rep.leftRegular ℤ G) (-1), y = 0 by
+  suffices hzero : ∀ y : tateCohomology (Rep.leftRegular R G) (-1), y = 0 by
     exact ⟨fun y z => by rw [hzero y, hzero z]⟩
   intro y
   obtain ⟨x, hx⟩ :=
     (ModuleCat.epi_iff_surjective
-      (Rep.TateLowDegree.tateHm1π (Rep.leftRegular ℤ G))).1 inferInstance y
+      (Rep.TateLowDegree.tateHm1π (Rep.leftRegular R G))).1 inferInstance y
   rw [← hx]
-  refine (Rep.TateLowDegree.tateHm1π_eq_zero_iff (Rep.leftRegular ℤ G) x).2 ?_
+  refine (Rep.TateLowDegree.tateHm1π_eq_zero_iff (Rep.leftRegular R G) x).2 ?_
   rw [Rep.TateLowDegree.tateHm1_range_eq_coinvariantsKer,
     Representation.FiniteCyclicGroup.coinvariantsKer_leftRegular_eq_ker,
     ← Representation.ker_leftRegular_norm_eq]
@@ -718,7 +740,7 @@ private theorem isZero_tateHm1_leftRegular_general :
 /-- The left-regular representation of a finite group has zero Tate cohomology in every integral
 degree. -/
 private theorem isZero_tate_leftRegular_general (n : ℤ) :
-    IsZero (tateCohomology (Rep.leftRegular ℤ G) n) := by
+    IsZero (tateCohomology (Rep.leftRegular R G) n) := by
   cases n with
   | ofNat n =>
       cases n with
@@ -735,7 +757,7 @@ private theorem isZero_tate_leftRegular_general (n : ℤ) :
 
 /-- A finite biproduct of zero objects in a preadditive category is zero. -/
 private theorem isZero_biproduct_of_isZero
-    {J : Type} [Finite J] {C : Type u} [Category.{v} C] [Preadditive C]
+    {J : Type u} [Finite J] {C : Type v} [Category.{w} C] [Preadditive C]
     [HasFiniteBiproducts C] (f : J → C) (hf : ∀ j, IsZero (f j)) :
     IsZero (⨁ f) := by
   letI := Fintype.ofFinite J
@@ -751,41 +773,52 @@ private theorem isZero_biproduct_of_isZero
     intro j
     exact (hf j).eq_of_tgt _ _
 
-/-- Every Tate group of the restriction of `ℤ[G]` to a finite subgroup is zero. -/
+/-- Every Tate group of the restriction of `R[G]` to a finite subgroup is zero. -/
 private theorem isZero_tate_res_leftRegular (K : Subgroup G) [Fintype K] (n : ℤ) :
-    IsZero (tateCohomology (Rep.res K.subtype (Rep.leftRegular ℤ G)) n) := by
-  letI : (tateCohomologyFunctor (R := ℤ) (G := K) n).Additive := by
-    change (tateComplexFunctor ℤ K ⋙
-      HomologicalComplex.homologyFunctor (ModuleCat ℤ) (ComplexShape.up ℤ) n).Additive
+    IsZero (tateCohomology (Rep.res K.subtype (Rep.leftRegular R G)) n) := by
+  letI : (tateCohomologyFunctor (R := R) (G := K) n).Additive := by
+    change (tateComplexFunctor R K ⋙
+      HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) n).Additive
     infer_instance
-  letI : (tateCohomologyFunctor (R := ℤ) (G := K) n).PreservesZeroMorphisms :=
+  letI : (tateCohomologyFunctor (R := R) (G := K) n).PreservesZeroMorphisms :=
     Functor.preservesZeroMorphisms_of_additive _
   letI : PreservesFiniteBiproducts
-      (tateCohomologyFunctor (R := ℤ) (G := K) n) :=
+      (tateCohomologyFunctor (R := R) (G := K) n) :=
     Functor.preservesFiniteBiproductsOfAdditive _
   letI : HasBiproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K) :=
+      (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular R K) :=
     HasBiproduct.of_hasCoproduct _
-  have hsum : IsZero (⨁ (fun _ : Quotient (QuotientGroup.rightRel K) =>
-      tateCohomology (Rep.leftRegular ℤ K) n)) :=
+  letI : Fintype (Quotient (QuotientGroup.rightRel K)) := Fintype.ofFinite _
+  let m := Fintype.card (Quotient (QuotientGroup.rightRel K))
+  let eJ : Quotient (QuotientGroup.rightRel K) ≃ Fin m := Fintype.equivFin _
+  letI : HasBiproduct (fun _ : Fin m => Rep.leftRegular R K) :=
+    HasBiproduct.of_hasCoproduct _
+  have hsum : IsZero (⨁ (fun _ : Fin m =>
+      tateCohomology (Rep.leftRegular R K) n)) :=
     isZero_biproduct_of_isZero _
       (fun _ => isZero_tate_leftRegular_general (G := K) n)
   have hmapBip : IsZero (tateCohomology
-      (⨁ (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K)) n) :=
-    hsum.of_iso ((tateCohomologyFunctor (R := ℤ) (G := K) n).mapBiproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K))
-  have hmap : IsZero (tateCohomology
-      (∐ (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K)) n) :=
-    hmapBip.of_iso ((tateCohomologyFunctor (R := ℤ) (G := K) n).mapIso
+      (⨁ (fun _ : Fin m => Rep.leftRegular R K)) n) :=
+    hsum.of_iso ((tateCohomologyFunctor (R := R) (G := K) n).mapBiproduct
+      (fun _ : Fin m => Rep.leftRegular R K))
+  have hmapFin : IsZero (tateCohomology
+      (∐ (fun _ : Fin m => Rep.leftRegular R K)) n) :=
+    hmapBip.of_iso ((tateCohomologyFunctor (R := R) (G := K) n).mapIso
       (biproduct.isoCoproduct
-        (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K))).symm
+        (fun _ : Fin m => Rep.leftRegular R K))).symm
+  have hmap : IsZero (tateCohomology
+      (∐ (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular R K)) n) :=
+    hmapFin.of_iso ((tateCohomologyFunctor (R := R) (G := K) n).mapIso
+      (Sigma.whiskerEquiv
+        (f := fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular R K)
+        (g := fun _ : Fin m => Rep.leftRegular R K) eJ (fun _ => Iso.refl _)))
   exact hmap.of_iso ((tateCohomologyFunctor n).mapIso
     (res_leftRegular_iso (G := G) K))
 
-/-- The integral left-regular representation of a finite group is Tate-acyclic after restriction
+/-- The left-regular representation of a finite group is Tate-acyclic after restriction
 to every subgroup. -/
 theorem isTateAcyclic_leftRegular :
-    IsTateAcyclic (Rep.leftRegular ℤ G) := by
+    IsTateAcyclic (Rep.leftRegular R G) := by
   intro K _ n
   exact isZero_tate_res_leftRegular (G := G) K n
 
@@ -793,7 +826,7 @@ end LeftRegularAcyclicity
 
 open MonoidalCategory
 
-variable {k G : Type} [CommRing k] [Group G]
+variable {k G : Type u} [CommRing k] [Group G]
 
 /-- The trivial representation using the module structure carried by `M`. -/
 private noncomputable abbrev trivialLike (M : Rep k G) : Rep k G :=
@@ -916,6 +949,18 @@ private noncomputable def repIsoOfEquiv {A B : Rep k G} (e : A.ρ.Equiv B.ρ) : 
     apply LinearMap.ext
     exact e.apply_symm_apply
 
+section IntegerUntwist
+
+/-!
+The declarations of this section are genuinely `ℤ`-specific: they exchange the carried module
+structure of an integral representation for the canonical integral module structure of its
+additive group, which has no analogue over a general coefficient ring.  They therefore stay at
+`Type 0`; the general-coefficient acyclicity chain below uses `leftRegularTensorUntwistIsoLike`
+instead.
+-/
+
+variable {G : Type} [Group G]
+
 private structure IntStdCarrier (M : Rep ℤ G) where
   val : M.V
 
@@ -982,82 +1027,98 @@ noncomputable def leftRegularTensorUntwistIso (M : Rep ℤ G) :
       tensorIso (Iso.refl (Rep.leftRegular ℤ G))
         (trivialLikeIsoTrivialStd M ≪≫ trivialStdIsoTrivialInt M)
 
+/-- The identity map exchanging the carried integral module structure of `M.V` for the canonical
+one, as an isomorphism of trivial representations over any group `Q`. -/
+private noncomputable def trivialFlavorIso {Q : Type} [Group Q] (M : Rep ℤ G) :
+    (@Rep.trivial ℤ Q _ _ M.V M.hV1 M.hV2 : Rep ℤ Q) ≅ Rep.trivial ℤ Q M.V :=
+  repIsoOfEquiv <|
+    @Representation.Equiv.mk ℤ Q M.V M.V _ _
+      M.hV1.toAddCommMonoid M.hV1.toAddCommMonoid
+      M.hV2 (AddCommGroup.toIntModule M.V)
+      (@Rep.trivial ℤ Q _ _ M.V M.hV1 M.hV2 : Rep ℤ Q).ρ
+      (Rep.trivial ℤ Q M.V).ρ
+      (@AddEquiv.toIntLinearEquiv M.V M.V M.hV1 M.hV1 M.hV2
+        (AddCommGroup.toIntModule M.V) (AddEquiv.refl M.V))
+      (fun _ => rfl)
+
+end IntegerUntwist
+
 /-! Acyclicity of regular tensors. -/
 
 private lemma isZero_groupCohomology_succ_of_subsingleton'
-    {R H : Type} [CommRing R] [Group H] [Subsingleton H]
+    {R H : Type u} [CommRing R] [Group H] [Subsingleton H]
     (A : Rep R H) (n : ℕ) : IsZero (groupCohomology A (n + 1)) :=
   (isZero_Ext_succ_of_projective (Rep.trivial R H R) A n).of_iso <|
     groupCohomologyIsoExt _ _
 
 private lemma isZero_groupHomology_succ_of_subsingleton'
-    {R H : Type} [CommRing R] [Group H] [Subsingleton H]
+    {R H : Type u} [CommRing R] [Group H] [Subsingleton H]
     (A : Rep R H) (n : ℕ) : IsZero (groupHomology A (n + 1)) := by
   letI := Classical.decEq H
   exact (Rep.isZero_Tor_succ_of_projective A (Rep.trivial R H R) n).of_iso <|
     groupHomologyIsoTor _ _
 
-private noncomputable abbrev bottomCoeff (V : Type) [AddCommGroup V] :
-    Rep ℤ (⊥ : Subgroup G) := Rep.trivial ℤ (⊥ : Subgroup G) V
+private noncomputable abbrev bottomCoeff (V : Type u) [AddCommGroup V] [Module k V] :
+    Rep k (⊥ : Subgroup G) := Rep.trivial k (⊥ : Subgroup G) V
 
-private theorem isZero_tateH0_bottomCoeff (V : Type) [AddCommGroup V] :
-    IsZero (tateCohomology (bottomCoeff (G := G) V) 0) := by
+private theorem isZero_tateH0_bottomCoeff (V : Type u) [AddCommGroup V] [Module k V] :
+    IsZero (tateCohomology (bottomCoeff (k := k) (G := G) V) 0) := by
   rw [ModuleCat.isZero_iff_subsingleton]
-  suffices hzero : ∀ y : tateCohomology (bottomCoeff (G := G) V) 0, y = 0 by
+  suffices hzero : ∀ y : tateCohomology (bottomCoeff (k := k) (G := G) V) 0, y = 0 by
     exact ⟨fun y z => by rw [hzero y, hzero z]⟩
   intro y
   obtain ⟨x, hx⟩ :=
     (ModuleCat.epi_iff_surjective
-      (Rep.TateLowDegree.tateH0π (bottomCoeff (G := G) V))).1 inferInstance y
+      (Rep.TateLowDegree.tateH0π (bottomCoeff (k := k) (G := G) V))).1 inferInstance y
   rw [← hx]
-  apply (Rep.TateLowDegree.tateH0π_eq_zero_iff (bottomCoeff (G := G) V) x).2
+  apply (Rep.TateLowDegree.tateH0π_eq_zero_iff (bottomCoeff (k := k) (G := G) V) x).2
   refine ⟨x.1, ?_⟩
-  change (bottomCoeff (G := G) V).ρ.norm x.1 = x.1
+  change (bottomCoeff (k := k) (G := G) V).ρ.norm x.1 = x.1
   simp [Representation.norm]
 
-private theorem isZero_tateHm1_bottomCoeff (V : Type) [AddCommGroup V] :
-    IsZero (tateCohomology (bottomCoeff (G := G) V) (-1)) := by
+private theorem isZero_tateHm1_bottomCoeff (V : Type u) [AddCommGroup V] [Module k V] :
+    IsZero (tateCohomology (bottomCoeff (k := k) (G := G) V) (-1)) := by
   rw [ModuleCat.isZero_iff_subsingleton]
-  suffices hzero : ∀ y : tateCohomology (bottomCoeff (G := G) V) (-1), y = 0 by
+  suffices hzero : ∀ y : tateCohomology (bottomCoeff (k := k) (G := G) V) (-1), y = 0 by
     exact ⟨fun y z => by rw [hzero y, hzero z]⟩
   intro y
   obtain ⟨x, hx⟩ :=
     (ModuleCat.epi_iff_surjective
-      (Rep.TateLowDegree.tateHm1π (bottomCoeff (G := G) V))).1 inferInstance y
+      (Rep.TateLowDegree.tateHm1π (bottomCoeff (k := k) (G := G) V))).1 inferInstance y
   rw [← hx]
   have hxzero : x = 0 := by
     apply Subtype.ext
     have hnorm := x.2
-    change (bottomCoeff (G := G) V).ρ.norm x.1 = 0 at hnorm
+    change (bottomCoeff (k := k) (G := G) V).ρ.norm x.1 = 0 at hnorm
     simpa [Representation.norm, Subsingleton.elim] using hnorm
   rw [hxzero, map_zero]
 
-private theorem isZero_tate_bottomCoeff (V : Type) [AddCommGroup V]
-    (n : ℤ) : IsZero (tateCohomology (bottomCoeff (G := G) V) n) := by
+private theorem isZero_tate_bottomCoeff (V : Type u) [AddCommGroup V] [Module k V]
+    (n : ℤ) : IsZero (tateCohomology (bottomCoeff (k := k) (G := G) V) n) := by
   cases n with
   | ofNat n =>
       cases n with
-      | zero => exact isZero_tateH0_bottomCoeff (G := G) V
+      | zero => exact isZero_tateH0_bottomCoeff (k := k) (G := G) V
       | succ n =>
           exact (isZero_groupCohomology_succ_of_subsingleton'
-            (bottomCoeff (G := G) V) n).of_iso
-              ((TateCohomology.isoGroupCohomology (R := ℤ)
-                (G := (⊥ : Subgroup G)) (n + 1)).app (bottomCoeff (G := G) V))
+            (bottomCoeff (k := k) (G := G) V) n).of_iso
+              ((TateCohomology.isoGroupCohomology (R := k)
+                (G := (⊥ : Subgroup G)) (n + 1)).app (bottomCoeff (k := k) (G := G) V))
   | negSucc n =>
       cases n with
-      | zero => exact isZero_tateHm1_bottomCoeff (G := G) V
+      | zero => exact isZero_tateHm1_bottomCoeff (k := k) (G := G) V
       | succ n =>
           letI := Classical.decEq (⊥ : Subgroup G)
           exact (isZero_groupHomology_succ_of_subsingleton'
-            (bottomCoeff (G := G) V) n).of_iso
-              ((TateCohomology.isoGroupHomology (R := ℤ)
+            (bottomCoeff (k := k) (G := G) V) n).of_iso
+              ((TateCohomology.isoGroupHomology (R := k)
                 (G := (⊥ : Subgroup G)) (-(n + 2)) (n + 1) rfl).app
-                  (bottomCoeff (G := G) V))
+                  (bottomCoeff (k := k) (G := G) V))
 
 private noncomputable def funLinearEquivCoindBottomCoeff
-    (V : Type) [AddCommGroup V] :
-    (G → V) ≃ₗ[ℤ]
-      Representation.coindV (⊥ : Subgroup G).subtype (bottomCoeff (G := G) V).ρ where
+    (V : Type u) [AddCommGroup V] [Module k V] :
+    (G → V) ≃ₗ[k]
+      Representation.coindV (⊥ : Subgroup G).subtype (bottomCoeff (k := k) (G := G) V).ρ where
   toFun f := ⟨f, by
     rintro ⟨g, hg⟩ h
     simp only [Subgroup.mem_bot] at hg
@@ -1070,25 +1131,25 @@ private noncomputable def funLinearEquivCoindBottomCoeff
   map_smul' _ _ := rfl
 
 private noncomputable def leftRegularTensorCoindBottomLinearEquiv
-    [Fintype G] (V : Type) [AddCommGroup V] :
-    TensorProduct ℤ (Rep.leftRegular ℤ G).V V ≃ₗ[ℤ]
-      Representation.coindV (⊥ : Subgroup G).subtype (bottomCoeff (G := G) V).ρ :=
-  (tensorFinsuppEquiv (Rep.trivial ℤ G V)).trans <|
-    (Finsupp.linearEquivFunOnFinite ℤ V G).trans <|
-      (LinearEquiv.funCongrLeft ℤ V (Equiv.inv G)).trans <|
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] :
+    TensorProduct k (Rep.leftRegular k G).V V ≃ₗ[k]
+      Representation.coindV (⊥ : Subgroup G).subtype (bottomCoeff (k := k) (G := G) V).ρ :=
+  (tensorFinsuppEquiv (Rep.trivial k G V)).trans <|
+    (Finsupp.linearEquivFunOnFinite k V G).trans <|
+      (LinearEquiv.funCongrLeft k V (Equiv.inv G)).trans <|
         funLinearEquivCoindBottomCoeff (G := G) V
 
 private theorem leftRegularTensorCoindBottomLinearEquiv_apply
-    [Fintype G] (V : Type) [AddCommGroup V]
-    (z : TensorProduct ℤ (Rep.leftRegular ℤ G).V V) (g : G) :
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V]
+    (z : TensorProduct k (Rep.leftRegular k G).V V) (g : G) :
     (leftRegularTensorCoindBottomLinearEquiv (G := G) V z).1 g =
-      tensorFinsuppEquiv (Rep.trivial ℤ G V) z g⁻¹ := by
+      tensorFinsuppEquiv (Rep.trivial k G V) z g⁻¹ := by
   rfl
 
 private noncomputable def leftRegularTensorTrivialIsoCoindBottom
-    [Fintype G] (V : Type) [AddCommGroup V] :
-    Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V ≅
-      Rep.coind (⊥ : Subgroup G).subtype (bottomCoeff (G := G) V) :=
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] :
+    Rep.leftRegular k G ⊗ Rep.trivial k G V ≅
+      Rep.coind (⊥ : Subgroup G).subtype (bottomCoeff (k := k) (G := G) V) :=
   Rep.mkIso <| Representation.Equiv.mk
     (leftRegularTensorCoindBottomLinearEquiv (G := G) V) fun h => by
       apply LinearMap.ext
@@ -1096,7 +1157,7 @@ private noncomputable def leftRegularTensorTrivialIsoCoindBottom
       apply Subtype.ext
       funext g
       change (leftRegularTensorCoindBottomLinearEquiv (G := G) V
-        (((Rep.leftRegular ℤ G).ρ.tprod (Rep.trivial ℤ G V).ρ h) z)).1 g =
+        (((Rep.leftRegular k G).ρ.tprod (Rep.trivial k G V).ρ h) z)).1 g =
           (leftRegularTensorCoindBottomLinearEquiv (G := G) V z).1 (g * h)
       rw [leftRegularTensorCoindBottomLinearEquiv_apply,
         leftRegularTensorCoindBottomLinearEquiv_apply]
@@ -1127,11 +1188,11 @@ private noncomputable def leftRegularTensorTrivialIsoCoindBottom
       | add z w hz hw => simp only [map_add, Finsupp.add_apply, hz, hw]
 
 private theorem tensorFinsuppEquiv_trivial_action_apply
-    (V : Type) [AddCommGroup V] (h : G)
-    (z : TensorProduct ℤ (Rep.leftRegular ℤ G).V V) (g : G) :
-    tensorFinsuppEquiv (Rep.trivial ℤ G V)
-        (((Rep.leftRegular ℤ G).ρ.tprod (Rep.trivial ℤ G V).ρ h) z) g =
-      tensorFinsuppEquiv (Rep.trivial ℤ G V) z (h⁻¹ * g) := by
+    (V : Type u) [AddCommGroup V] [Module k V] (h : G)
+    (z : TensorProduct k (Rep.leftRegular k G).V V) (g : G) :
+    tensorFinsuppEquiv (Rep.trivial k G V)
+        (((Rep.leftRegular k G).ρ.tprod (Rep.trivial k G V).ρ h) z) g =
+      tensorFinsuppEquiv (Rep.trivial k G V) z (h⁻¹ * g) := by
   induction z using TensorProduct.induction_on with
   | zero => simp
   | tmul a v =>
@@ -1157,49 +1218,49 @@ private theorem tensorFinsuppEquiv_trivial_action_apply
   | add z w hz hw => simp only [map_add, Finsupp.add_apply, hz, hw]
 
 private theorem tensorFinsuppEquiv_trivial_norm_apply
-    [Fintype G] (V : Type) [AddCommGroup V]
-    (z : TensorProduct ℤ (Rep.leftRegular ℤ G).V V) (g : G) :
-    tensorFinsuppEquiv (Rep.trivial ℤ G V)
-        ((Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V).norm.hom z) g =
-      ∑ x : G, tensorFinsuppEquiv (Rep.trivial ℤ G V) z x := by
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V]
+    (z : TensorProduct k (Rep.leftRegular k G).V V) (g : G) :
+    tensorFinsuppEquiv (Rep.trivial k G V)
+        ((Rep.leftRegular k G ⊗ Rep.trivial k G V).norm.hom z) g =
+      ∑ x : G, tensorFinsuppEquiv (Rep.trivial k G V) z x := by
   rw [Rep.norm_apply, Representation.norm, LinearMap.sum_apply]
   change ((Finsupp.lapply g).comp
-    (tensorFinsuppEquiv (Rep.trivial ℤ G V)).toLinearMap)
-      (∑ x : G, (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V).ρ x z) = _
+    (tensorFinsuppEquiv (Rep.trivial k G V)).toLinearMap)
+      (∑ x : G, (Rep.leftRegular k G ⊗ Rep.trivial k G V).ρ x z) = _
   rw [map_sum]
-  change (∑ x : G, tensorFinsuppEquiv (Rep.trivial ℤ G V)
-    (((Rep.leftRegular ℤ G).ρ.tprod (Rep.trivial ℤ G V).ρ x) z) g) = _
+  change (∑ x : G, tensorFinsuppEquiv (Rep.trivial k G V)
+    (((Rep.leftRegular k G).ρ.tprod (Rep.trivial k G V).ρ x) z) g) = _
   calc
-    _ = ∑ x : G, tensorFinsuppEquiv (Rep.trivial ℤ G V) z (x⁻¹ * g) := by
+    _ = ∑ x : G, tensorFinsuppEquiv (Rep.trivial k G V) z (x⁻¹ * g) := by
       apply Finset.sum_congr rfl
       intro x _
       exact tensorFinsuppEquiv_trivial_action_apply (G := G) V x z g
     _ = _ := Equiv.sum_comp ((Equiv.inv G).trans (Equiv.mulRight g))
-      (fun x => tensorFinsuppEquiv (Rep.trivial ℤ G V) z x)
+      (fun x => tensorFinsuppEquiv (Rep.trivial k G V) z x)
 
 private noncomputable def leftRegularTensorBase
-    (V : Type) [AddCommGroup V] :
-    V →ₗ[ℤ] TensorProduct ℤ (Rep.leftRegular ℤ G).V V :=
-  TensorProduct.mk ℤ _ _ (MonoidAlgebra.single 1 1)
+    (V : Type u) [AddCommGroup V] [Module k V] :
+    V →ₗ[k] TensorProduct k (Rep.leftRegular k G).V V :=
+  TensorProduct.mk k _ _ (MonoidAlgebra.single 1 1)
 
 private theorem tensorFinsuppEquiv_leftRegularTensorBase
-    (V : Type) [AddCommGroup V] (v : V) :
-    tensorFinsuppEquiv (Rep.trivial ℤ G V) (leftRegularTensorBase (G := G) V v) =
+    (V : Type u) [AddCommGroup V] [Module k V] (v : V) :
+    tensorFinsuppEquiv (Rep.trivial k G V) (leftRegularTensorBase (G := G) V v) =
       Finsupp.single 1 v := by
   simpa [leftRegularTensorBase] using
-    tensorFinsuppEquiv_single_tmul (Rep.trivial ℤ G V) 1 1 v
+    tensorFinsuppEquiv_single_tmul (Rep.trivial k G V) 1 1 v
 
 private theorem isZero_tateH0_leftRegular_tensor_trivial
-    [Fintype G] (V : Type) [AddCommGroup V] :
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] :
     IsZero (tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) 0) := by
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) 0) := by
   rw [ModuleCat.isZero_iff_subsingleton]
   suffices hzero : ∀ y : tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) 0, y = 0 by
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) 0, y = 0 by
     exact ⟨fun y z => by rw [hzero y, hzero z]⟩
   intro y
-  let A := Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V
-  let e := tensorFinsuppEquiv (Rep.trivial ℤ G V)
+  let A := Rep.leftRegular k G ⊗ Rep.trivial k G V
+  let e := tensorFinsuppEquiv (Rep.trivial k G V)
   obtain ⟨x, hx⟩ :=
     (ModuleCat.epi_iff_surjective (Rep.TateLowDegree.tateH0π A)).1 inferInstance y
   rw [← hx]
@@ -1209,17 +1270,17 @@ private theorem isZero_tateH0_leftRegular_tensor_trivial
     exact x.2
   have hconst (g : G) : e x.1 g = e x.1 1 := by
     have hg := congrArg (fun z : A => e z g) (hxinv g)
-    have hg' : tensorFinsuppEquiv (Rep.trivial ℤ G V)
-        (((Rep.leftRegular ℤ G).ρ.tprod (Rep.trivial ℤ G V).ρ g) x.1) g =
-          tensorFinsuppEquiv (Rep.trivial ℤ G V) x.1 g := by
+    have hg' : tensorFinsuppEquiv (Rep.trivial k G V)
+        (((Rep.leftRegular k G).ρ.tprod (Rep.trivial k G V).ρ g) x.1) g =
+          tensorFinsuppEquiv (Rep.trivial k G V) x.1 g := by
       simpa [A, e] using hg
     rw [tensorFinsuppEquiv_trivial_action_apply (G := G) V g x.1 g] at hg'
     simpa [e] using hg'.symm
   refine ⟨e.symm (Finsupp.single 1 (e x.1 1)), ?_⟩
   apply e.injective
   ext g
-  change tensorFinsuppEquiv (Rep.trivial ℤ G V)
-      ((Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V).norm.hom
+  change tensorFinsuppEquiv (Rep.trivial k G V)
+      ((Rep.leftRegular k G ⊗ Rep.trivial k G V).norm.hom
         (e.symm (Finsupp.single 1 (e x.1 1)))) g = e x.1 g
   rw [tensorFinsuppEquiv_trivial_norm_apply (G := G)]
   change (∑ q : G, e (e.symm (Finsupp.single 1 (e x.1 1))) q) = e x.1 g
@@ -1227,16 +1288,16 @@ private theorem isZero_tateH0_leftRegular_tensor_trivial
   simp [hconst]
 
 private theorem isZero_tateHm1_leftRegular_tensor_trivial
-    [Fintype G] (V : Type) [AddCommGroup V] :
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] :
     IsZero (tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) (-1)) := by
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) (-1)) := by
   rw [ModuleCat.isZero_iff_subsingleton]
   suffices hzero : ∀ y : tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) (-1), y = 0 by
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) (-1), y = 0 by
     exact ⟨fun y z => by rw [hzero y, hzero z]⟩
   intro y
-  let A := Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V
-  let e := tensorFinsuppEquiv (Rep.trivial ℤ G V)
+  let A := Rep.leftRegular k G ⊗ Rep.trivial k G V
+  let e := tensorFinsuppEquiv (Rep.trivial k G V)
   obtain ⟨x, hx⟩ :=
     (ModuleCat.epi_iff_surjective (Rep.TateLowDegree.tateHm1π A)).1 inferInstance y
   rw [← hx]
@@ -1271,9 +1332,8 @@ private theorem isZero_tateHm1_leftRegular_tensor_trivial
       intro g _
       rw [map_sub, Finsupp.sub_apply]
       congr 1
-      simpa [A, e] using
-        tensorFinsuppEquiv_trivial_action_apply (G := G) V g
-          (leftRegularTensorBase (G := G) V (e x.1 g)) q
+      exact tensorFinsuppEquiv_trivial_action_apply (G := G) V g
+        (leftRegularTensorBase (G := G) V (e x.1 g)) q
     _ = e x.1 q := by
       classical
       have hbase (v : V) (r : G) :
@@ -1308,64 +1368,64 @@ private theorem isZero_tateHm1_leftRegular_tensor_trivial
       · simp [hq]
 
 private theorem isZero_groupCohomology_bottomCoeff
-    (V : Type) [AddCommGroup V] (n : ℕ) [NeZero n] :
-    IsZero (groupCohomology (bottomCoeff (G := G) V) n) := by
-  exact (isZero_tate_bottomCoeff (G := G) V n).of_iso
-    ((TateCohomology.isoGroupCohomology (R := ℤ)
-      (G := (⊥ : Subgroup G)) n).app (bottomCoeff (G := G) V)).symm
+    (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) [NeZero n] :
+    IsZero (groupCohomology (bottomCoeff (k := k) (G := G) V) n) := by
+  exact (isZero_tate_bottomCoeff (k := k) (G := G) V n).of_iso
+    ((TateCohomology.isoGroupCohomology (R := k)
+      (G := (⊥ : Subgroup G)) n).app (bottomCoeff (k := k) (G := G) V)).symm
 
 private theorem isZero_groupHomology_bottomCoeff
-    (V : Type) [AddCommGroup V] (n : ℕ) [NeZero n] :
-    IsZero (groupHomology (bottomCoeff (G := G) V) n) := by
-  exact (isZero_tate_bottomCoeff (G := G) V (-(n + 1))).of_iso
-    ((TateCohomology.isoGroupHomology (R := ℤ)
+    (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) [NeZero n] :
+    IsZero (groupHomology (bottomCoeff (k := k) (G := G) V) n) := by
+  exact (isZero_tate_bottomCoeff (k := k) (G := G) V (-(n + 1))).of_iso
+    ((TateCohomology.isoGroupHomology (R := k)
       (G := (⊥ : Subgroup G)) (-(n + 1)) n rfl).app
-        (bottomCoeff (G := G) V)).symm
+        (bottomCoeff (k := k) (G := G) V)).symm
 
 private theorem isZero_tate_leftRegular_tensor_trivial_pos
-    [Fintype G] (V : Type) [AddCommGroup V] (n : ℕ) [NeZero n] :
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) [NeZero n] :
     IsZero (tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) n) := by
-  have hbottom := isZero_groupCohomology_bottomCoeff (G := G) V n
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) n) := by
+  have hbottom := isZero_groupCohomology_bottomCoeff (k := k) (G := G) V n
   have hcoind : IsZero (groupCohomology
-      (Rep.coind (⊥ : Subgroup G).subtype (bottomCoeff (G := G) V)) n) :=
-    hbottom.of_iso (groupCohomology.coindIso (bottomCoeff (G := G) V) n)
+      (Rep.coind (⊥ : Subgroup G).subtype (bottomCoeff (k := k) (G := G) V)) n) :=
+    hbottom.of_iso (groupCohomology.coindIso (bottomCoeff (k := k) (G := G) V) n)
   have hregular : IsZero (groupCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) n) :=
-    hcoind.of_iso ((groupCohomology.functor ℤ G n).mapIso
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) n) :=
+    hcoind.of_iso ((groupCohomology.functor k G n).mapIso
       (leftRegularTensorTrivialIsoCoindBottom (G := G) V))
   exact hregular.of_iso
-    ((TateCohomology.isoGroupCohomology (R := ℤ) (G := G) n).app
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V))
+    ((TateCohomology.isoGroupCohomology (R := k) (G := G) n).app
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V))
 
 private theorem isZero_tate_leftRegular_tensor_trivial_neg
-    [Fintype G] (V : Type) [AddCommGroup V] (n : ℕ) [NeZero n] :
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) [NeZero n] :
     IsZero (tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) (-(n + 1))) := by
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) (-(n + 1))) := by
   letI := Classical.decEq G
   letI := Classical.decRel (QuotientGroup.rightRel (⊥ : Subgroup G))
-  have hbottom := isZero_groupHomology_bottomCoeff (G := G) V n
+  have hbottom := isZero_groupHomology_bottomCoeff (k := k) (G := G) V n
   have hind : IsZero (groupHomology
-      (Rep.ind (⊥ : Subgroup G).subtype (bottomCoeff (G := G) V)) n) :=
+      (Rep.ind (⊥ : Subgroup G).subtype (bottomCoeff (k := k) (G := G) V)) n) :=
     hbottom.of_iso (groupHomology.indIso (⊥ : Subgroup G)
-      (bottomCoeff (G := G) V) n)
+      (bottomCoeff (k := k) (G := G) V) n)
   have hcoind : IsZero (groupHomology
-      (Rep.coind (⊥ : Subgroup G).subtype (bottomCoeff (G := G) V)) n) :=
-    hind.of_iso ((groupHomology.functor ℤ G n).mapIso
-      (Rep.indCoindIso (bottomCoeff (G := G) V))).symm
+      (Rep.coind (⊥ : Subgroup G).subtype (bottomCoeff (k := k) (G := G) V)) n) :=
+    hind.of_iso ((groupHomology.functor k G n).mapIso
+      (Rep.indCoindIso (bottomCoeff (k := k) (G := G) V))).symm
   have hregular : IsZero (groupHomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) n) :=
-    hcoind.of_iso ((groupHomology.functor ℤ G n).mapIso
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) n) :=
+    hcoind.of_iso ((groupHomology.functor k G n).mapIso
       (leftRegularTensorTrivialIsoCoindBottom (G := G) V))
   exact hregular.of_iso
-    ((TateCohomology.isoGroupHomology (R := ℤ) (G := G)
+    ((TateCohomology.isoGroupHomology (R := k) (G := G)
       (-(n + 1)) n rfl).app
-        (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V))
+        (Rep.leftRegular k G ⊗ Rep.trivial k G V))
 
 private theorem isZero_tate_leftRegular_tensor_trivial
-    [Fintype G] (V : Type) [AddCommGroup V] (n : ℤ) :
+    [Fintype G] (V : Type u) [AddCommGroup V] [Module k V] (n : ℤ) :
     IsZero (tateCohomology
-      (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) n) := by
+      (Rep.leftRegular k G ⊗ Rep.trivial k G V) n) := by
   cases n with
   | ofNat n =>
       cases n with
@@ -1382,31 +1442,40 @@ private theorem isZero_tate_leftRegular_tensor_trivial
 
 private noncomputable def resLeftRegularTensorTrivialIsoBiproduct
     [Fintype G] (K : Subgroup G) [Fintype K]
-    (V : Type) [AddCommGroup V] :
+    (V : Type u) [AddCommGroup V] [Module k V] :
     Rep.res K.subtype
-        (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V) ≅
+        (Rep.leftRegular k G ⊗ Rep.trivial k G V) ≅
       ∐ (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V) := by
-  letI : HasBiproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K) :=
+        Rep.leftRegular k K ⊗ Rep.trivial k K V) := by
+  letI : Fintype (Quotient (QuotientGroup.rightRel K)) := Fintype.ofFinite _
+  let m := Fintype.card (Quotient (QuotientGroup.rightRel K))
+  let eJ : Quotient (QuotientGroup.rightRel K) ≃ Fin m := Fintype.equivFin _
+  letI : HasBiproduct (fun _ : Fin m => Rep.leftRegular k K) :=
     HasBiproduct.of_hasCoproduct _
   letI : HasBiproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V) :=
+      (fun _ : Fin m => Rep.leftRegular k K ⊗ Rep.trivial k K V) :=
     HasBiproduct.of_hasCoproduct _
   exact tensorIso (res_leftRegular_iso (G := G) K)
-      (Iso.refl (Rep.trivial ℤ K V)) ≪≫
+      (Iso.refl (Rep.trivial k K V)) ≪≫
+    tensorIso (Sigma.whiskerEquiv
+      (f := fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular k K)
+      (g := fun _ : Fin m => Rep.leftRegular k K) eJ (fun _ => Iso.refl _))
+      (Iso.refl (Rep.trivial k K V)) ≪≫
     tensorIso (biproduct.isoCoproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K)).symm (Iso.refl (Rep.trivial ℤ K V)) ≪≫
-    (tensorRight (Rep.trivial ℤ K V)).mapBiproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) => Rep.leftRegular ℤ K) ≪≫
+      (fun _ : Fin m => Rep.leftRegular k K)).symm
+      (Iso.refl (Rep.trivial k K V)) ≪≫
+    (tensorRight (Rep.trivial k K V)).mapBiproduct
+      (fun _ : Fin m => Rep.leftRegular k K) ≪≫
     biproduct.isoCoproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V)
+      (fun _ : Fin m => Rep.leftRegular k K ⊗ Rep.trivial k K V) ≪≫
+    (Sigma.whiskerEquiv
+      (f := fun _ : Quotient (QuotientGroup.rightRel K) =>
+        Rep.leftRegular k K ⊗ Rep.trivial k K V)
+      (g := fun _ : Fin m => Rep.leftRegular k K ⊗ Rep.trivial k K V)
+      eJ (fun _ => Iso.refl _)).symm
 
 private theorem isZero_biproduct_of_isZero'
-    {J : Type} [Finite J] {C : Type u} [Category.{v} C] [Preadditive C]
+    {J : Type u} [Finite J] {C : Type v} [Category.{w} C] [Preadditive C]
     [HasFiniteBiproducts C] (f : J → C) (hf : ∀ j, IsZero (f j)) :
     IsZero (⨁ f) := by
   letI := Fintype.ofFinite J
@@ -1424,83 +1493,98 @@ private theorem isZero_biproduct_of_isZero'
 
 private theorem isZero_tate_res_leftRegular_tensor_trivial
     [Fintype G] (K : Subgroup G) [Fintype K]
-    (V : Type) [AddCommGroup V] (n : ℤ) :
+    (V : Type u) [AddCommGroup V] [Module k V] (n : ℤ) :
     IsZero (tateCohomology
       (Rep.res K.subtype
-        (Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G V)) n) := by
-  letI : (tateCohomologyFunctor (R := ℤ) (G := K) n).Additive := by
-    change (tateComplexFunctor ℤ K ⋙
-      HomologicalComplex.homologyFunctor (ModuleCat ℤ) (ComplexShape.up ℤ) n).Additive
+        (Rep.leftRegular k G ⊗ Rep.trivial k G V)) n) := by
+  letI : (tateCohomologyFunctor (R := k) (G := K) n).Additive := by
+    change (tateComplexFunctor k K ⋙
+      HomologicalComplex.homologyFunctor (ModuleCat k) (ComplexShape.up ℤ) n).Additive
     infer_instance
-  letI : (tateCohomologyFunctor (R := ℤ) (G := K) n).PreservesZeroMorphisms :=
+  letI : (tateCohomologyFunctor (R := k) (G := K) n).PreservesZeroMorphisms :=
     Functor.preservesZeroMorphisms_of_additive _
   letI : PreservesFiniteBiproducts
-      (tateCohomologyFunctor (R := ℤ) (G := K) n) :=
+      (tateCohomologyFunctor (R := k) (G := K) n) :=
     Functor.preservesFiniteBiproductsOfAdditive _
   letI : HasBiproduct
       (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V) :=
+        Rep.leftRegular k K ⊗ Rep.trivial k K V) :=
     HasBiproduct.of_hasCoproduct _
-  have hsum : IsZero (⨁ (fun _ : Quotient (QuotientGroup.rightRel K) =>
+  letI : Fintype (Quotient (QuotientGroup.rightRel K)) := Fintype.ofFinite _
+  let m := Fintype.card (Quotient (QuotientGroup.rightRel K))
+  let eJ : Quotient (QuotientGroup.rightRel K) ≃ Fin m := Fintype.equivFin _
+  letI : HasBiproduct
+      (fun _ : Fin m => Rep.leftRegular k K ⊗ Rep.trivial k K V) :=
+    HasBiproduct.of_hasCoproduct _
+  have hsum : IsZero (⨁ (fun _ : Fin m =>
       tateCohomology
-        (Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V) n)) :=
+        (Rep.leftRegular k K ⊗ Rep.trivial k K V) n)) :=
     isZero_biproduct_of_isZero' _
       (fun _ => isZero_tate_leftRegular_tensor_trivial (G := K) V n)
   have hmapBip : IsZero (tateCohomology
-      (⨁ (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V)) n) :=
-    hsum.of_iso ((tateCohomologyFunctor (R := ℤ) (G := K) n).mapBiproduct
-      (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V))
+      (⨁ (fun _ : Fin m =>
+        Rep.leftRegular k K ⊗ Rep.trivial k K V)) n) :=
+    hsum.of_iso ((tateCohomologyFunctor (R := k) (G := K) n).mapBiproduct
+      (fun _ : Fin m =>
+        Rep.leftRegular k K ⊗ Rep.trivial k K V))
+  have hmapFin : IsZero (tateCohomology
+      (∐ (fun _ : Fin m =>
+        Rep.leftRegular k K ⊗ Rep.trivial k K V)) n) :=
+    hmapBip.of_iso ((tateCohomologyFunctor (R := k) (G := K) n).mapIso
+      (biproduct.isoCoproduct
+        (fun _ : Fin m =>
+          Rep.leftRegular k K ⊗ Rep.trivial k K V))).symm
   have hmap : IsZero (tateCohomology
       (∐ (fun _ : Quotient (QuotientGroup.rightRel K) =>
-        Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V)) n) :=
-    hmapBip.of_iso ((tateCohomologyFunctor (R := ℤ) (G := K) n).mapIso
-      (biproduct.isoCoproduct
-        (fun _ : Quotient (QuotientGroup.rightRel K) =>
-          Rep.leftRegular ℤ K ⊗ Rep.trivial ℤ K V))).symm
+        Rep.leftRegular k K ⊗ Rep.trivial k K V)) n) :=
+    hmapFin.of_iso ((tateCohomologyFunctor (R := k) (G := K) n).mapIso
+      (Sigma.whiskerEquiv
+        (f := fun _ : Quotient (QuotientGroup.rightRel K) =>
+          Rep.leftRegular k K ⊗ Rep.trivial k K V)
+        (g := fun _ : Fin m => Rep.leftRegular k K ⊗ Rep.trivial k K V)
+        eJ (fun _ => Iso.refl _)))
   exact hmap.of_iso ((tateCohomologyFunctor n).mapIso
     (resLeftRegularTensorTrivialIsoBiproduct (G := G) K V))
 
-/-- Tensoring the integral left-regular representation with any representation is
+/-- Tensoring the left-regular representation with any representation is
 Tate-acyclic after restriction to every subgroup. -/
-theorem isTateAcyclic_leftRegular_tensor [Fintype G] (M : Rep ℤ G) :
-    IsTateAcyclic (Rep.leftRegular ℤ G ⊗ M) := by
+theorem isTateAcyclic_leftRegular_tensor [Fintype G] (M : Rep k G) :
+    IsTateAcyclic (Rep.leftRegular k G ⊗ M) := by
   intro K _ n
   have htrivial := isZero_tate_res_leftRegular_tensor_trivial
-    (G := G) K M.V n
+    (k := k) (G := G) K M.V n
   exact htrivial.of_iso ((tateCohomologyFunctor n).mapIso
-    ((Rep.resFunctor K.subtype).mapIso (leftRegularTensorUntwistIso M)))
+    ((Rep.resFunctor K.subtype).mapIso (leftRegularTensorUntwistIsoLike M)))
 
-variable {G : Type} [Group G] [Fintype G]
+variable {G : Type u} [Group G] [Fintype G]
 
 /-! ## Regular-tensor invariants over a quotient -/
 
 /-- The regular tensor after the diagonal action has been untwisted to the regular factor. -/
-private noncomputable abbrev regularTensorTrivial (M : Rep ℤ G) : Rep ℤ G :=
-  Rep.leftRegular ℤ G ⊗ Rep.trivial ℤ G M.V
+private noncomputable abbrev regularTensorTrivial (M : Rep k G) : Rep k G :=
+  Rep.leftRegular k G ⊗ Rep.trivial k G M.V
 
 /-- The `N`-invariant module of an untwisted regular tensor. -/
-private noncomputable abbrev regularTensorTrivialInvariants (M : Rep ℤ G)
-    (N : Subgroup G) [N.Normal] : ModuleCat ℤ :=
-  (Rep.invariantsFunctor ℤ N).obj (Rep.res N.subtype (regularTensorTrivial M))
+private noncomputable abbrev regularTensorTrivialInvariants (M : Rep k G)
+    (N : Subgroup G) [N.Normal] : ModuleCat k :=
+  (Rep.invariantsFunctor k N).obj (Rep.res N.subtype (regularTensorTrivial M))
 
 /-- Coefficients of an invariant regular tensor agree at representatives of the same quotient
 class. -/
 private theorem regularTensorTrivial_invariant_coeff_eq_of_quotient_eq
-    (M : Rep ℤ G) (N : Subgroup G) [N.Normal]
+    (M : Rep k G) (N : Subgroup G) [N.Normal]
     (z : regularTensorTrivialInvariants M N) {x y : G}
     (hxy : (x : G ⧸ N) = y) :
-    tensorFinsuppEquiv (Rep.trivial ℤ G M.V) z.1 x =
-      tensorFinsuppEquiv (Rep.trivial ℤ G M.V) z.1 y := by
+    tensorFinsuppEquiv (Rep.trivial k G M.V) z.1 x =
+      tensorFinsuppEquiv (Rep.trivial k G M.V) z.1 y := by
   have hn : x / y ∈ N := QuotientGroup.eq_iff_div_mem.mp hxy
   let n : N := ⟨x / y, hn⟩
   have hfixed := z.2 n
   calc
-    _ = tensorFinsuppEquiv (Rep.trivial ℤ G M.V)
+    _ = tensorFinsuppEquiv (Rep.trivial k G M.V)
         ((regularTensorTrivial M).ρ n z.1) x := congrArg
-          (fun w => tensorFinsuppEquiv (Rep.trivial ℤ G M.V) w x) hfixed.symm
-    _ = tensorFinsuppEquiv (Rep.trivial ℤ G M.V) z.1 (n.1⁻¹ * x) :=
+          (fun w => tensorFinsuppEquiv (Rep.trivial k G M.V) w x) hfixed.symm
+    _ = tensorFinsuppEquiv (Rep.trivial k G M.V) z.1 (n.1⁻¹ * x) :=
       tensorFinsuppEquiv_trivial_action_apply (G := G) M.V n.1 z.1 x
     _ = _ := by
       congr 1
@@ -1510,18 +1594,18 @@ private theorem regularTensorTrivial_invariant_coeff_eq_of_quotient_eq
 /-- Restriction of a finite-support function to quotient representatives identifies the
 `N`-invariants of an untwisted regular tensor with functions on `G/N`. -/
 private noncomputable def regularTensorTrivialInvariantsFinsuppEquiv
-    (M : Rep ℤ G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
-    regularTensorTrivialInvariants M N ≃ₗ[ℤ] ((G ⧸ N) →₀ M.V) where
+    (M : Rep k G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
+    regularTensorTrivialInvariants M N ≃ₗ[k] ((G ⧸ N) →₀ M.V) where
   toFun z := Finsupp.equivFunOnFinite.symm fun q =>
-    tensorFinsuppEquiv (Rep.trivial ℤ G M.V) z.1 (Quotient.out q)
-  invFun f := ⟨(tensorFinsuppEquiv (Rep.trivial ℤ G M.V)).symm
+    tensorFinsuppEquiv (Rep.trivial k G M.V) z.1 (Quotient.out q)
+  invFun f := ⟨(tensorFinsuppEquiv (Rep.trivial k G M.V)).symm
       (Finsupp.equivFunOnFinite.symm fun g => f (g : G ⧸ N)), by
     intro n
-    apply (tensorFinsuppEquiv (Rep.trivial ℤ G M.V)).injective
+    apply (tensorFinsuppEquiv (Rep.trivial k G M.V)).injective
     ext x
-    change tensorFinsuppEquiv (Rep.trivial ℤ G M.V)
-        (((Rep.leftRegular ℤ G).ρ.tprod (Rep.trivial ℤ G M.V).ρ) n.1
-          ((tensorFinsuppEquiv (Rep.trivial ℤ G M.V)).symm
+    change tensorFinsuppEquiv (Rep.trivial k G M.V)
+        (((Rep.leftRegular k G).ρ.tprod (Rep.trivial k G M.V).ρ) n.1
+          ((tensorFinsuppEquiv (Rep.trivial k G M.V)).symm
             (Finsupp.equivFunOnFinite.symm fun g => f (g : G ⧸ N)))) x = _
     rw [tensorFinsuppEquiv_trivial_action_apply]
     simp only [LinearEquiv.apply_symm_apply]
@@ -1531,20 +1615,20 @@ private noncomputable def regularTensorTrivialInvariantsFinsuppEquiv
   map_add' z w := by
     apply Finsupp.equivFunOnFinite.injective
     funext q
-    change tensorFinsuppEquiv (Rep.trivial ℤ G M.V) (z.1 + w.1)
+    change tensorFinsuppEquiv (Rep.trivial k G M.V) (z.1 + w.1)
         (Quotient.out q) = _
     rw [map_add, Finsupp.add_apply]
     simp [Finsupp.equivFunOnFinite]
   map_smul' r z := by
     apply Finsupp.equivFunOnFinite.injective
     funext q
-    change tensorFinsuppEquiv (Rep.trivial ℤ G M.V) (r • z.1)
+    change tensorFinsuppEquiv (Rep.trivial k G M.V) (r • z.1)
         (Quotient.out q) = _
     rw [map_smul, Finsupp.smul_apply]
     simp [Finsupp.equivFunOnFinite]
   left_inv z := by
     apply Subtype.ext
-    apply (tensorFinsuppEquiv (Rep.trivial ℤ G M.V)).injective
+    apply (tensorFinsuppEquiv (Rep.trivial k G M.V)).injective
     ext g
     simp only [LinearEquiv.apply_symm_apply]
     simpa using regularTensorTrivial_invariant_coeff_eq_of_quotient_eq M N z
@@ -1559,59 +1643,59 @@ private noncomputable def regularTensorTrivialInvariantsFinsuppEquiv
 /-- Linear equivalence underlying the quotient representation isomorphism for an untwisted
 regular tensor. -/
 private noncomputable def regularTensorTrivialInvariantsLinearEquiv
-    (M : Rep ℤ G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
-    (regularTensorTrivial M).quotientToInvariants N ≃ₗ[ℤ]
-      (Rep.leftRegular ℤ (G ⧸ N) ⊗ Rep.trivial ℤ (G ⧸ N) M.V).V :=
+    (M : Rep k G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
+    (regularTensorTrivial M).quotientToInvariants N ≃ₗ[k]
+      (Rep.leftRegular k (G ⧸ N) ⊗ Rep.trivial k (G ⧸ N) M.V).V :=
   (regularTensorTrivialInvariantsFinsuppEquiv M N).trans
-    (tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)).symm
+    (tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)).symm
 
 /-- Under the quotient linear equivalence, the coefficient at a quotient class is the
 coefficient at its chosen representative. -/
 private theorem regularTensorTrivialInvariantsLinearEquiv_coeff
-    (M : Rep ℤ G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)]
+    (M : Rep k G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)]
     (z : (regularTensorTrivial M).quotientToInvariants N) (q : G ⧸ N) :
-    tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)
+    tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)
         (regularTensorTrivialInvariantsLinearEquiv M N z) q =
-      tensorFinsuppEquiv (Rep.trivial ℤ G M.V) z.1 (Quotient.out q) := by
-  change tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)
-      ((tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)).symm
+      tensorFinsuppEquiv (Rep.trivial k G M.V) z.1 (Quotient.out q) := by
+  change tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)
+      ((tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)).symm
         (regularTensorTrivialInvariantsFinsuppEquiv M N z)) q = _
   rw [LinearEquiv.apply_symm_apply]
   change Finsupp.equivFunOnFinite
       (Finsupp.equivFunOnFinite.symm fun q =>
-        tensorFinsuppEquiv (Rep.trivial ℤ G M.V) z.1 (Quotient.out q)) q = _
+        tensorFinsuppEquiv (Rep.trivial k G M.V) z.1 (Quotient.out q)) q = _
   rw [Equiv.apply_symm_apply]
 
 /-- The quotient linear equivalence intertwines the quotient regular actions. -/
 private theorem regularTensorTrivialInvariantsLinearEquiv_comm
-    (M : Rep ℤ G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] (q : G ⧸ N) :
+    (M : Rep k G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] (q : G ⧸ N) :
     (regularTensorTrivialInvariantsLinearEquiv M N).toLinearMap.comp
         (((regularTensorTrivial M).quotientToInvariants N).ρ q) =
-      ((Rep.leftRegular ℤ (G ⧸ N) ⊗ Rep.trivial ℤ (G ⧸ N) M.V).ρ q).comp
+      ((Rep.leftRegular k (G ⧸ N) ⊗ Rep.trivial k (G ⧸ N) M.V).ρ q).comp
         (regularTensorTrivialInvariantsLinearEquiv M N).toLinearMap := by
   induction q using QuotientGroup.induction_on with
   | _ g =>
       apply LinearMap.ext
       intro z
-      apply (tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)).injective
+      apply (tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)).injective
       ext p
       simp only [LinearMap.coe_comp, Function.comp_apply]
-      change tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)
+      change tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)
           (regularTensorTrivialInvariantsLinearEquiv M N
             (((regularTensorTrivial M).quotientToInvariants N).ρ (g : G ⧸ N) z)) p =
-        tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)
-          ((Rep.leftRegular ℤ (G ⧸ N) ⊗ Rep.trivial ℤ (G ⧸ N) M.V).ρ
+        tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)
+          ((Rep.leftRegular k (G ⧸ N) ⊗ Rep.trivial k (G ⧸ N) M.V).ρ
             (g : G ⧸ N) (regularTensorTrivialInvariantsLinearEquiv M N z)) p
       rw [regularTensorTrivialInvariantsLinearEquiv_coeff]
-      change tensorFinsuppEquiv (Rep.trivial ℤ G M.V)
+      change tensorFinsuppEquiv (Rep.trivial k G M.V)
           ((regularTensorTrivial M).ρ g z.1) (Quotient.out p) = _
-      change tensorFinsuppEquiv (Rep.trivial ℤ G M.V)
-          (((Rep.leftRegular ℤ G).ρ.tprod (Rep.trivial ℤ G M.V).ρ) g z.1)
+      change tensorFinsuppEquiv (Rep.trivial k G M.V)
+          (((Rep.leftRegular k G).ρ.tprod (Rep.trivial k G M.V).ρ) g z.1)
             (Quotient.out p) = _
       rw [tensorFinsuppEquiv_trivial_action_apply]
-      change _ = tensorFinsuppEquiv (Rep.trivial ℤ (G ⧸ N) M.V)
-          (((Rep.leftRegular ℤ (G ⧸ N)).ρ.tprod
-            (Rep.trivial ℤ (G ⧸ N) M.V).ρ) (g : G ⧸ N)
+      change _ = tensorFinsuppEquiv (Rep.trivial k (G ⧸ N) M.V)
+          (((Rep.leftRegular k (G ⧸ N)).ρ.tprod
+            (Rep.trivial k (G ⧸ N) M.V).ρ) (g : G ⧸ N)
               (regularTensorTrivialInvariantsLinearEquiv M N z)) p
       rw [tensorFinsuppEquiv_trivial_action_apply]
       rw [regularTensorTrivialInvariantsLinearEquiv_coeff]
@@ -1623,43 +1707,56 @@ private theorem regularTensorTrivialInvariantsLinearEquiv_comm
 
 /-- The invariants of an untwisted regular tensor are the regular tensor over the quotient. -/
 private noncomputable def regularTensorTrivial_invariants_iso
-    (M : Rep ℤ G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
+    (M : Rep k G) (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
     (regularTensorTrivial M).quotientToInvariants N ≅
-      Rep.leftRegular ℤ (G ⧸ N) ⊗ Rep.trivial ℤ (G ⧸ N) M.V :=
+      Rep.leftRegular k (G ⧸ N) ⊗ Rep.trivial k (G ⧸ N) M.V :=
   Rep.mkIso <| Representation.Equiv.mk (regularTensorTrivialInvariantsLinearEquiv M N)
     (regularTensorTrivialInvariantsLinearEquiv_comm M N)
 
+section IntegerRegularTensorIso
+
+variable {G : Type} [Group G] [Fintype G]
+
 /-- The `N`-invariants of a diagonal regular tensor are the quotient regular representation
-tensored with the full underlying module carrying trivial quotient action. -/
+tensored with the full underlying module carrying trivial quotient action.
+
+This statement exchanges the carried integral module structure for the canonical one and is
+therefore genuinely `ℤ`-specific; it stays at `Type 0`. -/
 noncomputable def regularTensor_invariants_iso (M : Rep ℤ G)
     (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
     (Rep.leftRegular ℤ G ⊗ M).quotientToInvariants N ≅
       Rep.leftRegular ℤ (G ⧸ N) ⊗ Rep.trivial ℤ (G ⧸ N) M.V :=
-  (Rep.quotientToInvariantsFunctor ℤ N).mapIso (leftRegularTensorUntwistIso M) ≪≫
-    regularTensorTrivial_invariants_iso M N
+  (Rep.quotientToInvariantsFunctor ℤ N).mapIso (leftRegularTensorUntwistIsoLike M) ≪≫
+    regularTensorTrivial_invariants_iso M N ≪≫
+    tensorIso (Iso.refl (Rep.leftRegular ℤ (G ⧸ N))) (trivialFlavorIso (Q := G ⧸ N) M)
+
+end IntegerRegularTensorIso
 
 /-- The quotient representation obtained from invariants of a regular tensor is Tate-acyclic. -/
-theorem isTateAcyclic_regularTensor_invariants (M : Rep ℤ G)
+theorem isTateAcyclic_regularTensor_invariants (M : Rep k G)
     (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] :
-    IsTateAcyclic ((Rep.leftRegular ℤ G ⊗ M).quotientToInvariants N) := by
+    IsTateAcyclic ((Rep.leftRegular k G ⊗ M).quotientToInvariants N) := by
   intro K _ n
-  exact (isTateAcyclic_leftRegular_tensor (Rep.trivial ℤ (G ⧸ N) M.V) K n).of_iso
+  exact (isTateAcyclic_leftRegular_tensor (Rep.trivial k (G ⧸ N) M.V) K n).of_iso
     ((tateCohomologyFunctor n).mapIso
-      ((Rep.resFunctor K.subtype).mapIso (regularTensor_invariants_iso M N)))
+      ((Rep.resFunctor K.subtype).mapIso
+        ((Rep.quotientToInvariantsFunctor k N).mapIso
+          (leftRegularTensorUntwistIsoLike M) ≪≫
+            regularTensorTrivial_invariants_iso M N)))
 
-private noncomputable def leftRegularInvariantElement : (Rep.leftRegular ℤ G).V :=
+private noncomputable def leftRegularInvariantElement : (Rep.leftRegular k G).V :=
   ∑ g : G, MonoidAlgebra.single g 1
 
 private theorem leftRegularInvariantElement_fixed (g : G) :
-    (Rep.leftRegular ℤ G).ρ g (leftRegularInvariantElement (G := G)) =
+    (Rep.leftRegular k G).ρ g (leftRegularInvariantElement (G := G)) =
       leftRegularInvariantElement (G := G) := by
   rw [leftRegularInvariantElement, map_sum]
   simp only [Representation.ofMulAction_single]
   exact Equiv.sum_comp (Equiv.mulLeft g)
-    (fun h : G => MonoidAlgebra.single h (1 : ℤ))
+    (fun h : G => MonoidAlgebra.single h (1 : k))
 
 private noncomputable def leftRegularInvariantInclusion :
-    Rep.trivial ℤ G ℤ ⟶ Rep.leftRegular ℤ G :=
+    Rep.trivial k G k ⟶ Rep.leftRegular k G :=
   Rep.ofHom
     { toLinearMap := LinearMap.id.smulRight (leftRegularInvariantElement (G := G))
       isIntertwining' := fun g => by
@@ -1670,48 +1767,48 @@ private noncomputable def leftRegularInvariantInclusion :
           LinearMap.smulRight_apply]
         rw [map_smul, leftRegularInvariantElement_fixed] }
 
-private noncomputable def leftRegularTensorEmbedding (M : Rep ℤ G) :
-    M ⟶ Rep.leftRegular ℤ G ⊗ M :=
+private noncomputable def leftRegularTensorEmbedding (M : Rep k G) :
+    M ⟶ Rep.leftRegular k G ⊗ M :=
   (λ_ M).inv ≫ (leftRegularInvariantInclusion (G := G) ⊗ₘ 𝟙 M)
 
-private noncomputable def leftRegularCoeffOne (M : Rep ℤ G) := by
-  let coeff : (Rep.leftRegular ℤ G).V →ₗ[ℤ] ℤ :=
-    (Finsupp.lapply (R := ℤ) (M := ℤ) (1 : G)).comp
-      (MonoidAlgebra.coeffLinearEquiv ℤ).toLinearMap
-  let smul := @LinearMap.lsmul ℤ _ M M.hV1.toAddCommMonoid M.hV2
-  exact @TensorProduct.lift ℤ ℤ _ _ (RingHom.id ℤ)
-    (Rep.leftRegular ℤ G).V M M
-    (Rep.leftRegular ℤ G).hV1.toAddCommMonoid
+private noncomputable def leftRegularCoeffOne (M : Rep k G) := by
+  let coeff : (Rep.leftRegular k G).V →ₗ[k] k :=
+    (Finsupp.lapply (R := k) (M := k) (1 : G)).comp
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+  let smul := @LinearMap.lsmul k _ M M.hV1.toAddCommMonoid M.hV2
+  exact @TensorProduct.lift k k _ _ (RingHom.id k)
+    (Rep.leftRegular k G).V M M
+    (Rep.leftRegular k G).hV1.toAddCommMonoid
     M.hV1.toAddCommMonoid M.hV1.toAddCommMonoid
-    (Rep.leftRegular ℤ G).hV2 M.hV2 M.hV2 (smul.comp coeff)
+    (Rep.leftRegular k G).hV2 M.hV2 M.hV2 (smul.comp coeff)
 
-private theorem leftRegularCoeffOne_embedding (M : Rep ℤ G) (m : M) :
+private theorem leftRegularCoeffOne_embedding (M : Rep k G) (m : M) :
     leftRegularCoeffOne M ((leftRegularTensorEmbedding M).hom m) = m := by
-  letI : Module ℤ M := M.hV2
+  letI : Module k M := M.hV2
   simp only [leftRegularTensorEmbedding, Rep.comp_apply, Rep.hom_inv_leftUnitor,
     Rep.hom_tensorHom]
   change leftRegularCoeffOne M
     (((leftRegularInvariantInclusion (G := G)).hom.tensor ((𝟙 M : M ⟶ M)).hom)
-      ((1 : ℤ) ⊗ₜ[ℤ] m)) = m
+      ((1 : k) ⊗ₜ[k] m)) = m
   rw [Representation.IntertwiningMap.tensor_apply, Rep.id_apply]
-  have hincl : (leftRegularInvariantInclusion (G := G)).hom (1 : ℤ) =
+  have hincl : (leftRegularInvariantInclusion (G := G)).hom (1 : k) =
       leftRegularInvariantElement (G := G) := by
-    change (1 : ℤ) • leftRegularInvariantElement (G := G) = _
+    change (1 : k) • leftRegularInvariantElement (G := G) = _
     simp
   rw [hincl]
   rw [leftRegularCoeffOne]
   rw [TensorProduct.lift.tmul]
   rw [LinearMap.comp_apply]
-  have hcoeff : ((Finsupp.lapply (R := ℤ) (M := ℤ) (1 : G)).comp
-      (MonoidAlgebra.coeffLinearEquiv ℤ).toLinearMap)
+  have hcoeff : ((Finsupp.lapply (R := k) (M := k) (1 : G)).comp
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
         (leftRegularInvariantElement (G := G)) = 1 := by
     rw [leftRegularInvariantElement, map_sum]
-    change (∑ g : G, (MonoidAlgebra.single g (1 : ℤ)).coeff 1) = 1
+    change (∑ g : G, (MonoidAlgebra.single g (1 : k)).coeff 1) = 1
     simp
   rw [hcoeff]
-  exact @one_smul ℤ M _ M.hV2.toMulAction m
+  exact @one_smul k M _ M.hV2.toMulAction m
 
-private instance leftRegularTensorEmbedding_mono (M : Rep ℤ G) :
+private instance leftRegularTensorEmbedding_mono (M : Rep k G) :
     Mono (leftRegularTensorEmbedding M) := by
   rw [Rep.mono_iff_injective]
   intro x y h
@@ -1719,26 +1816,26 @@ private instance leftRegularTensorEmbedding_mono (M : Rep ℤ G) :
   rw [leftRegularCoeffOne_embedding, leftRegularCoeffOne_embedding] at h'
   exact h'
 
-private noncomputable def leftRegularTensorProjection (M : Rep ℤ G) :
-    Rep.leftRegular ℤ G ⊗ M ⟶ M :=
-  (Rep.leftRegularHom (Rep.trivial ℤ G ℤ) 1 ⊗ₘ 𝟙 M) ≫ (λ_ M).hom
+private noncomputable def leftRegularTensorProjection (M : Rep k G) :
+    Rep.leftRegular k G ⊗ M ⟶ M :=
+  (Rep.leftRegularHom (Rep.trivial k G k) 1 ⊗ₘ 𝟙 M) ≫ (λ_ M).hom
 
-private instance leftRegularTensorProjection_epi (M : Rep ℤ G) :
+private instance leftRegularTensorProjection_epi (M : Rep k G) :
     Epi (leftRegularTensorProjection M) := by
   rw [Rep.epi_iff_surjective]
   intro m
-  letI : Module ℤ M := M.hV2
-  refine ⟨MonoidAlgebra.single 1 1 ⊗ₜ[ℤ] m, ?_⟩
+  letI : Module k M := M.hV2
+  refine ⟨MonoidAlgebra.single 1 1 ⊗ₜ[k] m, ?_⟩
   simp only [leftRegularTensorProjection, Rep.comp_apply, Rep.hom_tensorHom,
     Rep.hom_hom_leftUnitor]
   rw [Representation.IntertwiningMap.tensor_apply, Rep.id_apply]
   rw [Rep.leftRegularHom_hom_single]
-  rw [show (1 : ℤ) • ((Rep.trivial ℤ G ℤ).ρ 1) 1 = 1 by simp]
-  exact (Representation.TensorProduct.lid_apply (A := ℤ) (σ := M.ρ) 1 m).trans
-    (@one_smul ℤ M _ M.hV2.toMulAction m)
+  rw [show (1 : k) • ((Rep.trivial k G k).ρ 1) 1 = 1 by simp]
+  exact (Representation.TensorProduct.lid_apply (A := k) (σ := M.ρ) 1 m).trans
+    (@one_smul k M _ M.hV2.toMulAction m)
 
 private noncomputable def tateDeltaIsoOfMiddleIsZero
-    {S : ShortComplex (Rep ℤ G)} (hS : S.ShortExact) (n : ℤ)
+    {S : ShortComplex (Rep k G)} (hS : S.ShortExact) (n : ℤ)
     (h₂ : IsZero (tateCohomology S.X₂ n))
     (h₂' : IsZero (tateCohomology S.X₂ (n + 1))) :
     tateCohomology S.X₃ n ≅ tateCohomology S.X₁ (n + 1) := by
@@ -1749,20 +1846,20 @@ private noncomputable def tateDeltaIsoOfMiddleIsZero
   exact asIso f
 
 /-- An upward dimension shift through a Tate-acyclic regular tensor. -/
-theorem dimensionShiftAcyclic (M : Rep ℤ G) :
-    ∃ (M₁ : Rep ℤ G)
-      (i : M ⟶ Rep.leftRegular ℤ G ⊗ M)
-      (p : Rep.leftRegular ℤ G ⊗ M ⟶ M₁)
+theorem dimensionShiftAcyclic (M : Rep k G) :
+    ∃ (M₁ : Rep k G)
+      (i : M ⟶ Rep.leftRegular k G ⊗ M)
+      (p : Rep.leftRegular k G ⊗ M ⟶ M₁)
       (hzero : i ≫ p = 0),
       (ShortComplex.mk i p hzero).ShortExact ∧
-        IsTateAcyclic (Rep.leftRegular ℤ G ⊗ M) ∧
+        IsTateAcyclic (Rep.leftRegular k G ⊗ M) ∧
         ∀ (K : Subgroup G) [Fintype K] (n : ℤ),
           Nonempty
               (tateCohomology (Rep.res K.subtype M₁) n ≅
                 tateCohomology (Rep.res K.subtype M) (n + 1)) := by
   let i := leftRegularTensorEmbedding M
   let M₁ := cokernel i
-  let p : Rep.leftRegular ℤ G ⊗ M ⟶ M₁ := cokernel.π i
+  let p : Rep.leftRegular k G ⊗ M ⟶ M₁ := cokernel.π i
   have hzero : i ≫ p = 0 := cokernel.condition i
   let S := ShortComplex.mk i p hzero
   have hS : S.ShortExact :=
@@ -1778,20 +1875,20 @@ theorem dimensionShiftAcyclic (M : Rep ℤ G) :
     (hacyclic K n) (hacyclic K (n + 1))⟩
 
 /-- A downward dimension shift through a Tate-acyclic regular tensor. -/
-theorem dimensionShiftAcyclic_down (M : Rep ℤ G) :
-    ∃ (Mprev : Rep ℤ G)
-      (i : Mprev ⟶ Rep.leftRegular ℤ G ⊗ M)
-      (p : Rep.leftRegular ℤ G ⊗ M ⟶ M)
+theorem dimensionShiftAcyclic_down (M : Rep k G) :
+    ∃ (Mprev : Rep k G)
+      (i : Mprev ⟶ Rep.leftRegular k G ⊗ M)
+      (p : Rep.leftRegular k G ⊗ M ⟶ M)
       (hzero : i ≫ p = 0),
       (ShortComplex.mk i p hzero).ShortExact ∧
-        IsTateAcyclic (Rep.leftRegular ℤ G ⊗ M) ∧
+        IsTateAcyclic (Rep.leftRegular k G ⊗ M) ∧
         ∀ (K : Subgroup G) [Fintype K] (n : ℤ),
           Nonempty
             (tateCohomology (Rep.res K.subtype M) n ≅
               tateCohomology (Rep.res K.subtype Mprev) (n + 1)) := by
   let p := leftRegularTensorProjection M
   let Mprev := kernel p
-  let i : Mprev ⟶ Rep.leftRegular ℤ G ⊗ M := kernel.ι p
+  let i : Mprev ⟶ Rep.leftRegular k G ⊗ M := kernel.ι p
   have hzero : i ≫ p = 0 := kernel.condition p
   let S := ShortComplex.mk i p hzero
   have hS : S.ShortExact :=
@@ -1809,7 +1906,7 @@ theorem dimensionShiftAcyclic_down (M : Rep ℤ G) :
 /-- Degree-one inflation is an isomorphism when the normal subgroup has vanishing first Tate
 cohomology. -/
 private noncomputable def tateInflationIsoOneOfH1IsZero
-    (A : Rep ℤ G) (N : Subgroup G) [N.Normal] [Fintype N]
+    (A : Rep k G) (N : Subgroup G) [N.Normal] [Fintype N]
     [Fintype (G ⧸ N)]
     (hH1 : IsZero (tateCohomology (Rep.res N.subtype A) 1)) :
     tateCohomology (A.quotientToInvariants N) 1 ≅ tateCohomology A 1 := by
@@ -1831,7 +1928,7 @@ private noncomputable def tateInflationIsoOneOfH1IsZero
 
 /-- If the restriction to a finite normal subgroup is Tate-acyclic, inflation identifies the Tate
 cohomology of the quotient invariants with the ambient Tate cohomology in every integer degree. -/
-theorem inflation_iso_of_acyclic_normal (A : Rep ℤ G)
+theorem inflation_iso_of_acyclic_normal (A : Rep k G)
     (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)]
     (hN : IsTateAcyclic (Rep.res N.subtype A)) (n : ℤ) :
     Nonempty
@@ -1839,7 +1936,7 @@ theorem inflation_iso_of_acyclic_normal (A : Rep ℤ G)
         tateCohomology A n) := by
   letI : Fintype N := Fintype.ofFinite _
   let P : ℤ → Prop := fun m =>
-    ∀ (B : Rep ℤ G),
+    ∀ (B : Rep k G),
       (∀ j : ℤ, IsZero (tateCohomology (Rep.res N.subtype B) j)) →
         Nonempty
           (tateCohomology (B.quotientToInvariants N) m ≅
@@ -1849,11 +1946,11 @@ theorem inflation_iso_of_acyclic_normal (A : Rep ℤ G)
     apply Int.inductionOn' (motive := P) m 1
     · intro B hB
       exact ⟨tateInflationIsoOneOfH1IsZero B N (hB 1)⟩
-    · intro k _ ih B hB
+    · intro dgr _ ih B hB
       obtain ⟨B₁, i, p, hzero, hS, hmiddle, hshift⟩ :=
         dimensionShiftAcyclic B
       let S := ShortComplex.mk i p hzero
-      let Q := S.map (Rep.quotientToInvariantsFunctor ℤ N)
+      let Q := S.map (Rep.quotientToInvariantsFunctor k N)
       have hQ : Q.ShortExact :=
         quotientToInvariants_shortExact_of_H1_isZero S N hS (hB 1)
       have hQmiddle : IsTateAcyclic Q.X₂ := by
@@ -1863,18 +1960,18 @@ theorem inflation_iso_of_acyclic_normal (A : Rep ℤ G)
           IsZero (tateCohomology (Rep.res N.subtype B₁) j) :=
         (hB (j + 1)).of_iso (Classical.choice (hshift N j))
       obtain ⟨eih⟩ := ih B₁ hB₁
-      let eQ := tateDeltaIsoOfMiddleIsZero hQ k
-        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle k)
-        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle (k + 1))
-      let eG := tateDeltaIsoOfMiddleIsZero hS k
-        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle k)
-        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle (k + 1))
+      let eQ := tateDeltaIsoOfMiddleIsZero hQ dgr
+        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle dgr)
+        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle (dgr + 1))
+      let eG := tateDeltaIsoOfMiddleIsZero hS dgr
+        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle dgr)
+        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle (dgr + 1))
       exact ⟨eQ.symm ≪≫ eih ≪≫ eG⟩
-    · intro k _ ih B hB
+    · intro dgr _ ih B hB
       obtain ⟨Bprev, i, p, hzero, hS, hmiddle, hshift⟩ :=
         dimensionShiftAcyclic_down B
       let S := ShortComplex.mk i p hzero
-      let Q := S.map (Rep.quotientToInvariantsFunctor ℤ N)
+      let Q := S.map (Rep.quotientToInvariantsFunctor k N)
       have hQ : Q.ShortExact :=
         quotientToInvariants_shortExact_of_H1_isZero S N hS (by
           have hBprev1 :
@@ -1890,17 +1987,17 @@ theorem inflation_iso_of_acyclic_normal (A : Rep ℤ G)
         rw [sub_add_cancel] at e
         exact (hB (j - 1)).of_iso e
       obtain ⟨eih⟩ := ih Bprev hBprev
-      let eQ0 := tateDeltaIsoOfMiddleIsZero hQ (k - 1)
-        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle (k - 1))
-        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle (k - 1 + 1))
-      let eG0 := tateDeltaIsoOfMiddleIsZero hS (k - 1)
-        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle (k - 1))
-        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle (k - 1 + 1))
-      have eQ : tateCohomology (B.quotientToInvariants N) (k - 1) ≅
-          tateCohomology (Bprev.quotientToInvariants N) k := by
+      let eQ0 := tateDeltaIsoOfMiddleIsZero hQ (dgr - 1)
+        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle (dgr - 1))
+        (isZero_tate_of_isTateAcyclic_top Q.X₂ hQmiddle (dgr - 1 + 1))
+      let eG0 := tateDeltaIsoOfMiddleIsZero hS (dgr - 1)
+        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle (dgr - 1))
+        (isZero_tate_of_isTateAcyclic_top S.X₂ hmiddle (dgr - 1 + 1))
+      have eQ : tateCohomology (B.quotientToInvariants N) (dgr - 1) ≅
+          tateCohomology (Bprev.quotientToInvariants N) dgr := by
         dsimp [Q, S, ShortComplex.map, Rep.quotientToInvariantsFunctor] at eQ0
         simpa only [sub_add_cancel] using eQ0
-      have eG : tateCohomology B (k - 1) ≅ tateCohomology Bprev k := by
+      have eG : tateCohomology B (dgr - 1) ≅ tateCohomology Bprev dgr := by
         simpa only [S, sub_add_cancel] using eG0
       exact ⟨eQ ≪≫ eih ≪≫ eG.symm⟩
   apply hP n A
@@ -1914,8 +2011,8 @@ cohomology groups, then the representation is Tate-acyclic.
 Proved by combining:
 - cyclicity of every subgroup of a cyclic group;
 - `isZero_tate_of_two_periodic` for each finite subgroup restriction. -/
-theorem isTateAcyclic_of_two_consecutive {G : Type} [Group G] [Fintype G] [IsCyclic G]
-    (M : Rep ℤ G) (r : ℤ)
+theorem isTateAcyclic_of_two_consecutive {G : Type u} [Group G] [Fintype G] [IsCyclic G]
+    (M : Rep k G) (r : ℤ)
     (h : ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology (Rep.res H.subtype M) r) ∧
       IsZero (tateCohomology (Rep.res H.subtype M) (r + 1))) :
@@ -1930,7 +2027,7 @@ theorem isTateAcyclic_of_two_consecutive {G : Type} [Group G] [Fintype G] [IsCyc
 /-- For a finite solvable group, subgroupwise vanishing in Tate degrees one and two implies Tate
 acyclicity in every integer degree. -/
 theorem isTateAcyclic_of_H1_H2_of_solvable [IsSolvable G]
-    (M : Rep ℤ G)
+    (M : Rep k G)
     (h : ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology (Rep.res H.subtype M) 1) ∧
       IsZero (tateCohomology (Rep.res H.subtype M) 2)) :
@@ -1985,7 +2082,7 @@ theorem isTateAcyclic_of_H1_H2_of_solvable [IsSolvable G]
               IsTateAcyclic (Rep.res K.subtype (Rep.res H.subtype M)) :=
             isTateAcyclic_of_mulEquiv
               (Rep.res K.subtype (Rep.res H.subtype M))
-              (Rep.res KH.subtype M) eK ((AddEquiv.refl M.V).toIntLinearEquiv)
+              (Rep.res KH.subtype M) eK (LinearEquiv.refl k M.V)
               (by intro k x; rfl) hKHacyclic
           have hQ1 : IsZero (tateCohomology
               ((Rep.res H.subtype M).quotientToInvariants K) 1) :=
@@ -2038,15 +2135,15 @@ theorem isTateAcyclic_of_H1_H2_of_solvable [IsSolvable G]
 
 section ClassModuleConstruction
 
-variable {R G : Type} [CommRing R] [Group G]
+variable {R G : Type u} [CommRing R] [Group G]
 
 /-- The group-ring augmentation used internally over a general coefficient ring.  Generality in
-`R` avoids the competing canonical and representation-carried `Module ℤ` instances. -/
+`R` avoids the competing canonical and representation-carried `Module R` instances. -/
 private noncomputable def classModuleAugmentation :
     Rep.leftRegular R G ⟶ Rep.trivial R G R :=
   Rep.leftRegularHom _ 1
 
-/-- The kernel of the general-coefficient augmentation.  At `R = ℤ` this is definitionally the
+/-- The kernel of the general-coefficient augmentation.  At `R = R` this is definitionally the
 previously defined `groupRingAugmentationIdeal`. -/
 private noncomputable def classModuleAugmentationIdeal : Rep R G :=
   kernel (classModuleAugmentation (R := R) (G := G))
@@ -2239,7 +2336,7 @@ private noncomputable def classModuleRepresentation (A : Rep R G)
         congrArg (fun q : Module.End R classModuleAugmentationIdeal => q p.2)
           (map_mul classModuleAugmentationIdeal.ρ g h)
 
-/-- The general-coefficient class module before specialization to integral representations. -/
+/-- The general-coefficient class module underlying `tateClassModule`. -/
 private noncomputable def classModuleAux (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) : Rep R G :=
   Rep.of (classModuleRepresentation A c)
@@ -2274,7 +2371,12 @@ private noncomputable def classModuleProjectionAux (A : Rep R G)
 /-- The general-coefficient class-module extension complex. -/
 private noncomputable def classModuleShortComplexAux (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) : ShortComplex (Rep R G) :=
-  ShortComplex.mk (classModuleInclusionAux A c) (classModuleProjectionAux A c) (by ext; rfl)
+  ShortComplex.mk (classModuleInclusionAux A c) (classModuleProjectionAux A c) (by
+    apply Rep.hom_ext
+    apply Representation.IntertwiningMap.ext
+    apply LinearMap.ext
+    intro x
+    rfl)
 
 /-- The general-coefficient cocycle-twisted class-module extension is short exact. -/
 private theorem classModuleShortExactAux (A : Rep R G) (c : groupCohomology.cocycles₂ A) :
@@ -2297,19 +2399,24 @@ private theorem classModuleShortExactAux (A : Rep R G) (c : groupCohomology.cocy
 
 /-- The Tate class module `C_c`: the module `A × I_G` with action twisted by the two-cocycle
 `c`.  For a Tate class `u`, use `c = tateH2Representative A u`. -/
-noncomputable def tateClassModule (A : Rep ℤ G)
-    (c : groupCohomology.cocycles₂ A) : Rep ℤ G :=
+noncomputable def tateClassModule (A : Rep R G)
+    (c : groupCohomology.cocycles₂ A) : Rep R G :=
   classModuleAux A c
 
 /-- The class-module extension complex `0 → A → C_c → I_G → 0`. -/
-noncomputable def tateClassModuleShortComplex (A : Rep ℤ G)
-    (c : groupCohomology.cocycles₂ A) : ShortComplex (Rep ℤ G) :=
+noncomputable def tateClassModuleShortComplex (A : Rep R G)
+    (c : groupCohomology.cocycles₂ A) : ShortComplex (Rep R G) :=
   ShortComplex.mk (classModuleInclusionAux A c)
     (show classModuleAux A c ⟶ groupRingAugmentationIdeal G from classModuleProjectionAux A c)
-    (by ext; rfl)
+    (by
+      apply Rep.hom_ext
+      apply Representation.IntertwiningMap.ext
+      apply LinearMap.ext
+      intro x
+      rfl)
 
 /-- The cocycle-twisted class-module extension is short exact. -/
-theorem tateClassModuleShortExact (A : Rep ℤ G) (c : groupCohomology.cocycles₂ A) :
+theorem tateClassModuleShortExact (A : Rep R G) (c : groupCohomology.cocycles₂ A) :
     (tateClassModuleShortComplex A c).ShortExact := by
   exact classModuleShortExactAux A c
 
@@ -2319,135 +2426,137 @@ end ClassModuleConstruction
 
 section ClassModuleConnecting
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- Lift a group-ring element of augmentation zero into the categorical augmentation ideal. -/
-private noncomputable def augmentationIdealLift (z : Rep.leftRegular ℤ G)
-    (hz : (groupRingAugmentation G).hom z = 0) : groupRingAugmentationIdeal G := by
-  let f : Rep.leftRegular ℤ G ⟶ Rep.leftRegular ℤ G :=
-    (Rep.leftRegularHomEquiv (Rep.leftRegular ℤ G)).symm z
-  have hf : f ≫ groupRingAugmentation G = 0 := by
-    apply (Rep.leftRegularHomEquiv (Rep.trivial ℤ G ℤ)).injective
-    change (groupRingAugmentation G).hom (f.hom (MonoidAlgebra.single 1 1)) = 0
+private noncomputable def augmentationIdealLift (z : Rep.leftRegular R G)
+    (hz : (groupRingAugmentation (R := R) G).hom z = 0) :
+    groupRingAugmentationIdeal (R := R) G := by
+  let f : Rep.leftRegular R G ⟶ Rep.leftRegular R G :=
+    (Rep.leftRegularHomEquiv (Rep.leftRegular R G)).symm z
+  have hf : f ≫ groupRingAugmentation (R := R) G = 0 := by
+    apply (Rep.leftRegularHomEquiv (Rep.trivial R G R)).injective
+    change (groupRingAugmentation (R := R) G).hom (f.hom (MonoidAlgebra.single 1 1)) = 0
     rw [Rep.leftRegularHomEquiv_symm_single]
     simpa using hz
-  exact (kernel.lift (groupRingAugmentation G) f hf).hom (MonoidAlgebra.single 1 1)
+  exact (kernel.lift (groupRingAugmentation (R := R) G) f hf).hom (MonoidAlgebra.single 1 1)
 
 /-- The chosen augmentation-ideal lift maps back to the specified group-ring element. -/
-private theorem augmentationIdealLift_spec (z : Rep.leftRegular ℤ G)
-    (hz : (groupRingAugmentation G).hom z = 0) :
-    (groupRingAugmentationIdealι G).hom (augmentationIdealLift z hz) = z := by
-  let f : Rep.leftRegular ℤ G ⟶ Rep.leftRegular ℤ G :=
-    (Rep.leftRegularHomEquiv (Rep.leftRegular ℤ G)).symm z
-  have hf : f ≫ groupRingAugmentation G = 0 := by
-    apply (Rep.leftRegularHomEquiv (Rep.trivial ℤ G ℤ)).injective
-    change (groupRingAugmentation G).hom (f.hom (MonoidAlgebra.single 1 1)) = 0
+private theorem augmentationIdealLift_spec (z : Rep.leftRegular R G)
+    (hz : (groupRingAugmentation (R := R) G).hom z = 0) :
+    (groupRingAugmentationIdealι (R := R) G).hom (augmentationIdealLift z hz) = z := by
+  let f : Rep.leftRegular R G ⟶ Rep.leftRegular R G :=
+    (Rep.leftRegularHomEquiv (Rep.leftRegular R G)).symm z
+  have hf : f ≫ groupRingAugmentation (R := R) G = 0 := by
+    apply (Rep.leftRegularHomEquiv (Rep.trivial R G R)).injective
+    change (groupRingAugmentation (R := R) G).hom (f.hom (MonoidAlgebra.single 1 1)) = 0
     rw [Rep.leftRegularHomEquiv_symm_single]
     simpa using hz
-  change (kernel.ι (groupRingAugmentation G)).hom
-    ((kernel.lift (groupRingAugmentation G) f hf).hom (MonoidAlgebra.single 1 1)) = z
-  have h := congrArg (fun q : Rep.leftRegular ℤ G ⟶ Rep.leftRegular ℤ G =>
-    q.hom (MonoidAlgebra.single 1 1)) (kernel.lift_ι (groupRingAugmentation G) f hf)
-  change (kernel.ι (groupRingAugmentation G)).hom
-    ((kernel.lift (groupRingAugmentation G) f hf).hom (MonoidAlgebra.single 1 1)) =
+  change (kernel.ι (groupRingAugmentation (R := R) G)).hom
+    ((kernel.lift (groupRingAugmentation (R := R) G) f hf).hom (MonoidAlgebra.single 1 1)) = z
+  have h := congrArg (fun q : Rep.leftRegular R G ⟶ Rep.leftRegular R G =>
+    q.hom (MonoidAlgebra.single 1 1)) (kernel.lift_ι (groupRingAugmentation (R := R) G) f hf)
+  change (kernel.ι (groupRingAugmentation (R := R) G)).hom
+    ((kernel.lift (groupRingAugmentation (R := R) G) f hf).hom (MonoidAlgebra.single 1 1)) =
       f.hom (MonoidAlgebra.single 1 1) at h
   rw [Rep.leftRegularHomEquiv_symm_single] at h
   simpa using h
 
 /-- The group-ring difference `[g] - [1]`, whose augmentation is zero. -/
-private noncomputable def augmentationDifference (g : G) : Rep.leftRegular ℤ G :=
+private noncomputable def augmentationDifference (g : G) : Rep.leftRegular R G :=
   MonoidAlgebra.single g 1 - MonoidAlgebra.single 1 1
 
 /-- The group-ring difference `[g] - [1]` lies in the augmentation kernel. -/
 private theorem augmentationDifference_mem (g : G) :
-    (groupRingAugmentation G).hom (augmentationDifference g) = 0 := by
+    (groupRingAugmentation (R := R) G).hom (augmentationDifference g) = 0 := by
   rw [augmentationDifference, map_sub]
-  change (Rep.leftRegularHom (Rep.trivial ℤ G ℤ) 1).hom (MonoidAlgebra.single g 1) -
-    (Rep.leftRegularHom (Rep.trivial ℤ G ℤ) 1).hom (MonoidAlgebra.single 1 1) = 0
+  change (Rep.leftRegularHom (Rep.trivial R G R) 1).hom (MonoidAlgebra.single g 1) -
+    (Rep.leftRegularHom (Rep.trivial R G R) 1).hom (MonoidAlgebra.single 1 1) = 0
   rw [Rep.leftRegularHom_hom_single, Rep.leftRegularHom_hom_single]
   simp
 
 /-- The chosen augmentation-ideal element represented by `[g] - [1]`. -/
-private noncomputable def augmentationCochainValue (g : G) : groupRingAugmentationIdeal G :=
+private noncomputable def augmentationCochainValue (g : G) :
+    groupRingAugmentationIdeal (R := R) G :=
   augmentationIdealLift (augmentationDifference g) (augmentationDifference_mem g)
 
 /-- The chosen augmentation cochain value includes as `[g] - [1]`. -/
 private theorem augmentationCochainValue_spec (g : G) :
-    (groupRingAugmentationIdealι G).hom (augmentationCochainValue g) =
+    (groupRingAugmentationIdealι (R := R) G).hom (augmentationCochainValue g) =
       augmentationDifference g :=
   augmentationIdealLift_spec _ _
 
 /-- The standard one-cocycle `h ↦ [h]-[1]` with values in the restricted augmentation ideal. -/
 private noncomputable def augmentationCocycle (H : Subgroup G) :
-    groupCohomology.cocycles₁ (Rep.res H.subtype (groupRingAugmentationIdeal G)) := by
+    groupCohomology.cocycles₁ (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) := by
   refine ⟨fun h => augmentationCochainValue (h : G), ?_⟩
   rw [groupCohomology.mem_cocycles₁_iff]
   intro g h
   change augmentationCochainValue ((g * h : H) : G) =
-    (groupRingAugmentationIdeal G).ρ (g : G) (augmentationCochainValue (h : G)) +
+    (groupRingAugmentationIdeal (R := R) G).ρ (g : G) (augmentationCochainValue (h : G)) +
       augmentationCochainValue (g : G)
-  letI : Mono (groupRingAugmentationIdealι G) := by
-    change Mono (kernel.ι (groupRingAugmentation G))
+  letI : Mono (groupRingAugmentationIdealι (R := R) G) := by
+    change Mono (kernel.ι (groupRingAugmentation (R := R) G))
     infer_instance
-  apply (Rep.mono_iff_injective (groupRingAugmentationIdealι G)).1 inferInstance
+  apply (Rep.mono_iff_injective (groupRingAugmentationIdealι (R := R) G)).1 inferInstance
   rw [map_add, Rep.hom_comm_apply, augmentationCochainValue_spec,
     augmentationCochainValue_spec, augmentationCochainValue_spec]
   simp [augmentationDifference]
 
 /-- Evaluating the class-module twist on `[h]-[1]` gives `c(g,h)-c(g,1)`. -/
-private theorem classModuleTwist_augmentationCochainValue (A : Rep ℤ G)
+private theorem classModuleTwist_augmentationCochainValue (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (g h : G) :
     classModuleTwist A c g (augmentationCochainValue h) = c (g, h) - c (g, 1) := by
   change classModuleFullTwist A c g
-    ((groupRingAugmentationIdealι G).hom (augmentationCochainValue h)) = _
+    ((groupRingAugmentationIdealι (R := R) G).hom (augmentationCochainValue h)) = _
   rw [augmentationCochainValue_spec, augmentationDifference, map_sub]
-  change classModuleFullTwist A c g (MonoidAlgebra.of ℤ G h) -
-    classModuleFullTwist A c g (MonoidAlgebra.of ℤ G 1) = _
+  change classModuleFullTwist A c g (MonoidAlgebra.of R G h) -
+    classModuleFullTwist A c g (MonoidAlgebra.of R G 1) = _
   rw [classModuleFullTwist_of, classModuleFullTwist_of]
 
 /-- The degree `-1` Tate class represented by the augmentation-ideal element `[g] - [1]`. -/
 noncomputable def augmentationHm1Generator (g : G) :
-    ↥(tateCohomology (groupRingAugmentationIdeal G) (-1)) := by
-  refine Rep.TateLowDegree.tateHm1π (groupRingAugmentationIdeal G)
+    ↥(tateCohomology (groupRingAugmentationIdeal (R := R) G) (-1)) := by
+  refine Rep.TateLowDegree.tateHm1π (groupRingAugmentationIdeal (R := R) G)
     ⟨augmentationCochainValue g, ?_⟩
-  let f := groupRingAugmentationIdealι G
+  let f := groupRingAugmentationIdealι (R := R) G
   letI : Mono f := by
-    change Mono (kernel.ι (groupRingAugmentation G))
+    change Mono (kernel.ι (groupRingAugmentation (R := R) G))
     infer_instance
   apply (Rep.mono_iff_injective f).1 inferInstance
   rw [map_zero]
   calc
-    f.hom ((Rep.norm (groupRingAugmentationIdeal G)).hom
+    f.hom ((Rep.norm (groupRingAugmentationIdeal (R := R) G)).hom
         (augmentationCochainValue g)) =
-        (Rep.norm (Rep.leftRegular ℤ G)).hom
+        (Rep.norm (Rep.leftRegular R G)).hom
           (f.hom (augmentationCochainValue g)) :=
-      congrArg (fun q : groupRingAugmentationIdeal G ⟶ Rep.leftRegular ℤ G =>
+      congrArg (fun q : groupRingAugmentationIdeal (R := R) G ⟶ Rep.leftRegular R G =>
         q.hom (augmentationCochainValue g)) (Rep.norm_comm f).symm
-    _ = (Rep.norm (Rep.leftRegular ℤ G)).hom (augmentationDifference g) := by
+    _ = (Rep.norm (Rep.leftRegular R G)).hom (augmentationDifference g) := by
       rw [augmentationCochainValue_spec]
     _ = 0 := by
       rw [Rep.norm_apply, augmentationDifference, map_sub]
-      have hs : MonoidAlgebra.single g (1 : ℤ) =
-          (Rep.leftRegular ℤ G).ρ g (MonoidAlgebra.single 1 1) := by
+      have hs : MonoidAlgebra.single g (1 : R) =
+          (Rep.leftRegular R G).ρ g (MonoidAlgebra.single 1 1) := by
         simp [Representation.ofMulAction_single]
       rw [hs, Representation.norm_self_apply, sub_self]
 
 /-- The subgroup orbit sum of the augmentation difference `[k]-[1]` vanishes. -/
 private theorem restrictedAugmentationCochainValue_sum_eq_zero
     (H : Subgroup G) [Fintype H] (k : H) :
-    (∑ h : H, (groupRingAugmentationIdeal G).ρ (h : G)
+    (∑ h : H, (groupRingAugmentationIdeal (R := R) G).ρ (h : G)
       (augmentationCochainValue (k : G))) = 0 := by
-  let f := groupRingAugmentationIdealι G
+  let f := groupRingAugmentationIdealι (R := R) G
   letI : Mono f := by
-    change Mono (kernel.ι (groupRingAugmentation G))
+    change Mono (kernel.ι (groupRingAugmentation (R := R) G))
     infer_instance
   apply (Rep.mono_iff_injective f).1 inferInstance
   rw [map_zero, map_sum]
   calc
     ∑ h : H, f.hom
-        ((groupRingAugmentationIdeal G).ρ (h : G)
+        ((groupRingAugmentationIdeal (R := R) G).ρ (h : G)
           (augmentationCochainValue (k : G))) =
-        ∑ h : H, (Rep.leftRegular ℤ G).ρ (h : G)
+        ∑ h : H, (Rep.leftRegular R G).ρ (h : G)
           (augmentationDifference (k : G)) := by
       apply Finset.sum_congr rfl
       intro h _
@@ -2457,42 +2566,42 @@ private theorem restrictedAugmentationCochainValue_sum_eq_zero
       simp_rw [map_sub]
       rw [Finset.sum_sub_distrib]
       have hs : (∑ h : H,
-          (Rep.leftRegular ℤ G).ρ (h : G) (MonoidAlgebra.single (k : G) 1)) =
+          (Rep.leftRegular R G).ρ (h : G) (MonoidAlgebra.single (k : G) 1)) =
           ∑ h : H,
-            (Rep.leftRegular ℤ G).ρ (h : G) (MonoidAlgebra.single 1 1) := by
+            (Rep.leftRegular R G).ρ (h : G) (MonoidAlgebra.single 1 1) := by
         simpa [Representation.ofMulAction_single] using
           (Equiv.sum_comp (Equiv.mulRight k)
-            (fun h : H => MonoidAlgebra.single (h : G) (1 : ℤ)))
+            (fun h : H => MonoidAlgebra.single (h : G) (1 : R)))
       rw [hs, sub_self]
 
 /-- The augmentation difference at an element of `H` has zero `H`-norm in the restricted ambient
 augmentation ideal. -/
 private theorem restrictedAugmentationCochainValue_norm (H : Subgroup G) [Fintype H]
     (k : H) :
-    (Rep.norm (Rep.res H.subtype (groupRingAugmentationIdeal G))).hom
+    (Rep.norm (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))).hom
       (augmentationCochainValue (k : G)) = 0 := by
-  let f : Rep.res H.subtype (groupRingAugmentationIdeal G) ⟶
-      Rep.res H.subtype (Rep.leftRegular ℤ G) :=
-    (Rep.resFunctor H.subtype).map (groupRingAugmentationIdealι G)
-  letI : Mono (groupRingAugmentationIdealι G) := by
-    change Mono (kernel.ι (groupRingAugmentation G))
+  let f : Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G) ⟶
+      Rep.res H.subtype (Rep.leftRegular R G) :=
+    (Rep.resFunctor H.subtype).map (groupRingAugmentationIdealι (R := R) G)
+  letI : Mono (groupRingAugmentationIdealι (R := R) G) := by
+    change Mono (kernel.ι (groupRingAugmentation (R := R) G))
     infer_instance
-  apply (Rep.mono_iff_injective (groupRingAugmentationIdealι G)).1 inferInstance
+  apply (Rep.mono_iff_injective (groupRingAugmentationIdealι (R := R) G)).1 inferInstance
   rw [map_zero]
   change f.hom
-      ((Rep.norm (Rep.res H.subtype (groupRingAugmentationIdeal G))).hom
+      ((Rep.norm (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))).hom
         (augmentationCochainValue (k : G))) = 0
   calc
-    f.hom ((Rep.norm (Rep.res H.subtype (groupRingAugmentationIdeal G))).hom
+    f.hom ((Rep.norm (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))).hom
         (augmentationCochainValue (k : G))) =
-        (Rep.norm (Rep.res H.subtype (Rep.leftRegular ℤ G))).hom
+        (Rep.norm (Rep.res H.subtype (Rep.leftRegular R G))).hom
           (f.hom (augmentationCochainValue (k : G))) :=
       congrArg
-        (fun q : Rep.res H.subtype (groupRingAugmentationIdeal G) ⟶
-            Rep.res H.subtype (Rep.leftRegular ℤ G) =>
+        (fun q : Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G) ⟶
+            Rep.res H.subtype (Rep.leftRegular R G) =>
           q.hom (augmentationCochainValue (k : G)))
         (Rep.norm_comm f).symm
-    _ = (Rep.norm (Rep.res H.subtype (Rep.leftRegular ℤ G))).hom
+    _ = (Rep.norm (Rep.res H.subtype (Rep.leftRegular R G))).hom
         (augmentationDifference (k : G)) := by
       rw [show f.hom (augmentationCochainValue (k : G)) =
           augmentationDifference (k : G) from augmentationCochainValue_spec (k : G)]
@@ -2501,45 +2610,45 @@ private theorem restrictedAugmentationCochainValue_norm (H : Subgroup G) [Fintyp
       rw [Representation.norm]
       simp only [LinearMap.coe_sum, Finset.sum_apply]
       have hs : (∑ h : H,
-          (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ h
+          (Rep.res H.subtype (Rep.leftRegular R G)).ρ h
             (MonoidAlgebra.single (k : G) 1)) =
           ∑ h : H,
-            (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ h
+            (Rep.res H.subtype (Rep.leftRegular R G)).ρ h
               (MonoidAlgebra.single 1 1) := by
         simpa [Representation.ofMulAction_single] using
           (Equiv.sum_comp (Equiv.mulRight k)
-            (fun h : H => MonoidAlgebra.single (h : G) (1 : ℤ)))
+            (fun h : H => MonoidAlgebra.single (h : G) (1 : R)))
       rw [hs, sub_self]
 
 /-- The raw degree `-2` class at `k` for the ambient trivial representation restricted to `H`. -/
 private noncomputable def restrictedAugmentationRawHm2Generator
     (H : Subgroup G) [Fintype H] (k : H) :
-    ↥(tateCohomology (Rep.res H.subtype (Rep.trivial ℤ G ℤ)) (-2)) :=
-  (tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).homologyπ (-2)
-    ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).cyclesMk
+    ↥(tateCohomology (Rep.res H.subtype (Rep.trivial R G R)) (-2)) :=
+  (tateComplex (Rep.res H.subtype (Rep.trivial R G R))).homologyπ (-2)
+    ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).cyclesMk
       (i := -2)
       ((groupHomology.chainsIso₁
-        (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-          (Finsupp.single k (-1 : ℤ))) (-1) (by simp)
+        (Rep.res H.subtype (Rep.trivial R G R))).inv
+          (Finsupp.single k (-1 : R))) (-1) (by simp)
       (by
-        change ((forget₂ (ModuleCat ℤ) Ab).map
-          ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d (-2) (-1)))
+        change ((forget₂ (ModuleCat R) Ab).map
+          ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).d (-2) (-1)))
             ((groupHomology.chainsIso₁
-              (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-                (Finsupp.single k (-1 : ℤ))) = 0
+              (Rep.res H.subtype (Rep.trivial R G R))).inv
+                (Finsupp.single k (-1 : R))) = 0
         change (groupHomology.inhomogeneousChains
-            (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d 1 0
+            (Rep.res H.subtype (Rep.trivial R G R))).d 1 0
             ((groupHomology.chainsIso₁
-              (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-                (Finsupp.single k (-1 : ℤ))) = 0
+              (Rep.res H.subtype (Rep.trivial R G R))).inv
+                (Finsupp.single k (-1 : R))) = 0
         rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
           groupHomology.eq_d₁₀_comp_inv]
         rw [ModuleCat.hom_comp, LinearMap.comp_apply]
         rw [show (ModuleCat.Hom.hom (groupHomology.d₁₀
-            (Rep.res H.subtype (Rep.trivial ℤ G ℤ))))
-            (Finsupp.single k (-1 : ℤ)) = 0 from by
+            (Rep.res H.subtype (Rep.trivial R G R))))
+            (Finsupp.single k (-1 : R)) = 0 from by
           rw [groupHomology.d₁₀_single]
-          show (-1 : ℤ) - (-1) = 0
+          show (-1 : R) - (-1) = 0
           simp]
         simp))
 
@@ -2547,9 +2656,9 @@ private noncomputable def restrictedAugmentationRawHm2Generator
 augmentation ideal by `[k] - [1]`. -/
 noncomputable def restrictedAugmentationHm1Generator (H : Subgroup G) [Fintype H]
     (k : H) :
-    ↥(tateCohomology (Rep.res H.subtype (groupRingAugmentationIdeal G)) (-1)) :=
+    ↥(tateCohomology (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) (-1)) :=
   TateCohomology.δ
-      ((Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact G)) (-2)
+      ((Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact (R := R) G)) (-2)
     (restrictedAugmentationRawHm2Generator H k)
 
 /-- The restricted categorical augmentation connecting map represents its raw generator by the
@@ -2558,45 +2667,45 @@ theorem restrictedAugmentationHm1Generator_eq_π
     (H : Subgroup G) [Fintype H] (k : H) :
     restrictedAugmentationHm1Generator H k =
       Rep.TateLowDegree.tateHm1π
-        (Rep.res H.subtype (groupRingAugmentationIdeal G))
+        (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
           ⟨augmentationCochainValue (k : G),
             restrictedAugmentationCochainValue_norm H k⟩ := by
   let z₃ := (groupHomology.chainsIso₁
-    (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-      (Finsupp.single k (-1 : ℤ))
+    (Rep.res H.subtype (Rep.trivial R G R))).inv
+      (Finsupp.single k (-1 : R))
   let z₂ := (groupHomology.chainsIso₁
-    (Rep.res H.subtype (Rep.leftRegular ℤ G))).inv
+    (Rep.res H.subtype (Rep.leftRegular R G))).inv
       (Finsupp.single k (-MonoidAlgebra.single (k : G) 1))
   have hz₃ : ConcreteCategory.hom
-      ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d (-2) (-1)) z₃ = 0 := by
+      ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).d (-2) (-1)) z₃ = 0 := by
     change (groupHomology.inhomogeneousChains
-        (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d 1 0
+        (Rep.res H.subtype (Rep.trivial R G R))).d 1 0
         ((groupHomology.chainsIso₁
-          (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-            (Finsupp.single k (-1 : ℤ))) = 0
+          (Rep.res H.subtype (Rep.trivial R G R))).inv
+            (Finsupp.single k (-1 : R))) = 0
     rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
       groupHomology.eq_d₁₀_comp_inv]
     rw [ModuleCat.hom_comp, LinearMap.comp_apply]
     rw [show (ModuleCat.Hom.hom (groupHomology.d₁₀
-        (Rep.res H.subtype (Rep.trivial ℤ G ℤ))))
-        (Finsupp.single k (-1 : ℤ)) = 0 from by
+        (Rep.res H.subtype (Rep.trivial R G R))))
+        (Finsupp.single k (-1 : R)) = 0 from by
       rw [groupHomology.d₁₀_single]
-      show (-1 : ℤ) - (-1) = 0
+      show (-1 : R) - (-1) = 0
       simp]
     simp
   have hz₂ : ConcreteCategory.hom
       ((tateComplex.map
-        ((groupRingAugmentationShortComplex G).map
+        ((groupRingAugmentationShortComplex (R := R) G).map
           (Rep.resFunctor H.subtype)).g).f (-2)) z₂ = z₃ := by
     change (groupHomology.chainsMap (MonoidHom.id H)
         ((Rep.resFunctor H.subtype).map
-          (groupRingAugmentationShortComplex G).g)).f 1
+          (groupRingAugmentationShortComplex (R := R) G).g)).f 1
           ((groupHomology.chainsIso₁
-            (Rep.res H.subtype (Rep.leftRegular ℤ G))).inv
+            (Rep.res H.subtype (Rep.leftRegular R G))).inv
               (Finsupp.single k (-MonoidAlgebra.single (k : G) 1))) =
       (groupHomology.chainsIso₁
-        (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-          (Finsupp.single k (-1 : ℤ))
+        (Rep.res H.subtype (Rep.trivial R G R))).inv
+          (Finsupp.single k (-1 : R))
     exact Finsupp.ext fun x => by
       by_cases hx : x 0 = k
       · simp [groupHomology.chainsIso₁, groupRingAugmentationShortComplex,
@@ -2605,41 +2714,41 @@ theorem restrictedAugmentationHm1Generator_eq_π
         simp
       · simp [groupHomology.chainsIso₁, groupRingAugmentationShortComplex,
           groupRingAugmentation, hx]
-  have hd : (groupRingAugmentationIdealι G).hom
+  have hd : (groupRingAugmentationIdealι (R := R) G).hom
         (augmentationCochainValue (k : G)) =
-      -(groupHomology.d₁₀ (Rep.res H.subtype (Rep.leftRegular ℤ G))
+      -(groupHomology.d₁₀ (Rep.res H.subtype (Rep.leftRegular R G))
         (Finsupp.single k (MonoidAlgebra.single (k : G) 1))) := by
     rw [augmentationCochainValue_spec, augmentationDifference,
       groupHomology.d₁₀_single]
-    rw [show (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ k⁻¹
+    rw [show (Rep.res H.subtype (Rep.leftRegular R G)).ρ k⁻¹
         (MonoidAlgebra.single (k : G) 1) =
-        MonoidAlgebra.single 1 (1 : ℤ) from by
-      show Representation.ofMulAction ℤ G G (((k⁻¹ : H) : G))
+        MonoidAlgebra.single 1 (1 : R) from by
+      show Representation.ofMulAction R G G (((k⁻¹ : H) : G))
         (MonoidAlgebra.single (k : G) 1) = _
       rw [Representation.ofMulAction_single]
       simp]
-    show MonoidAlgebra.single (k : G) (1 : ℤ) - MonoidAlgebra.single 1 1 = _
+    show MonoidAlgebra.single (k : G) (1 : R) - MonoidAlgebra.single 1 1 = _
     abel
   have hz₁ : ConcreteCategory.hom
       ((tateComplex.map
         ((Rep.resFunctor H.subtype).map
-          (groupRingAugmentationShortComplex G).f)).f (-1))
+          (groupRingAugmentationShortComplex (R := R) G).f)).f (-1))
         (ConcreteCategory.hom
           (groupHomology.chainsIso₀
-            (Rep.res H.subtype (groupRingAugmentationIdeal G))).inv
+            (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))).inv
           (augmentationCochainValue (k : G))) =
       ConcreteCategory.hom
-        ((tateComplex (Rep.res H.subtype (Rep.leftRegular ℤ G))).d (-2) (-1)) z₂ := by
+        ((tateComplex (Rep.res H.subtype (Rep.leftRegular R G))).d (-2) (-1)) z₂ := by
     change (groupHomology.chainsMap (MonoidHom.id H)
         ((Rep.resFunctor H.subtype).map
-          (groupRingAugmentationShortComplex G).f)).f 0
+          (groupRingAugmentationShortComplex (R := R) G).f)).f 0
           ((groupHomology.chainsIso₀
-            (Rep.res H.subtype (groupRingAugmentationIdeal G))).inv
+            (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))).inv
               (augmentationCochainValue (k : G))) =
       (groupHomology.inhomogeneousChains
-        (Rep.res H.subtype (Rep.leftRegular ℤ G))).d 1 0
+        (Rep.res H.subtype (Rep.leftRegular R G))).d 1 0
           ((groupHomology.chainsIso₁
-            (Rep.res H.subtype (Rep.leftRegular ℤ G))).inv
+            (Rep.res H.subtype (Rep.leftRegular R G))).inv
               (Finsupp.single k (-MonoidAlgebra.single (k : G) 1)))
     refine Finsupp.ext fun _ => ?_
     conv_rhs =>
@@ -2647,51 +2756,51 @@ theorem restrictedAugmentationHm1Generator_eq_π
         groupHomology.eq_d₁₀_comp_inv]
     simp [groupHomology.chainsIso₀]
     change (Finsupp.single default
-        ((groupRingAugmentationIdealι G).hom
+        ((groupRingAugmentationIdealι (R := R) G).hom
           (augmentationCochainValue (k : G)))) _ = _
     rw [hd]
     simp
   unfold restrictedAugmentationHm1Generator restrictedAugmentationRawHm2Generator
   exact Rep.TateLowDegree.tateDeltaHm2Hm1_raw_apply_stable
-    ((Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact G))
+    ((Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact (R := R) G))
       z₃ hz₃ z₂ hz₂ (augmentationCochainValue (k : G)) hz₁
         (restrictedAugmentationCochainValue_norm H k)
 
 /-- The augmentation connecting map sends the raw degree `-2` generator at `g` to the
 augmentation-ideal class represented by `[g] - [1]`. -/
 theorem augmentation_delta_raw_generator (g : G) :
-    TateCohomology.δ (groupRingAugmentationShortExact G) (-2)
-        ((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-          ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-            ((groupHomology.chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+    TateCohomology.δ (groupRingAugmentationShortExact (R := R) G) (-2)
+        ((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+          ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+            ((groupHomology.chainsIso₁ (Rep.trivial R G R)).inv
               (Finsupp.single g (-1))) (-1) (by simp)
             (by
-              change (groupHomology.inhomogeneousChains (Rep.trivial ℤ G ℤ)).d 1 0
-                  ((groupHomology.chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+              change (groupHomology.inhomogeneousChains (Rep.trivial R G R)).d 1 0
+                  ((groupHomology.chainsIso₁ (Rep.trivial R G R)).inv
                     (Finsupp.single g (-1))) = 0
               rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
                 groupHomology.eq_d₁₀_comp_inv]
               simp))) =
       augmentationHm1Generator g := by
-  let z₃ := (groupHomology.chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+  let z₃ := (groupHomology.chainsIso₁ (Rep.trivial R G R)).inv
     (Finsupp.single g (-1))
-  let z₂ := (groupHomology.chainsIso₁ (Rep.leftRegular ℤ G)).inv
+  let z₂ := (groupHomology.chainsIso₁ (Rep.leftRegular R G)).inv
     (Finsupp.single g (-MonoidAlgebra.single g 1))
   have hz₃ : ConcreteCategory.hom
-      ((tateComplex (Rep.trivial ℤ G ℤ)).d (-2) (-1)) z₃ = 0 := by
-    change (groupHomology.inhomogeneousChains (Rep.trivial ℤ G ℤ)).d 1 0
-        ((groupHomology.chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+      ((tateComplex (Rep.trivial R G R)).d (-2) (-1)) z₃ = 0 := by
+    change (groupHomology.inhomogeneousChains (Rep.trivial R G R)).d 1 0
+        ((groupHomology.chainsIso₁ (Rep.trivial R G R)).inv
           (Finsupp.single g (-1))) = 0
     rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp,
       groupHomology.eq_d₁₀_comp_inv]
     simp
   have hz₂ : ConcreteCategory.hom
-      ((tateComplex.map (groupRingAugmentationShortComplex G).g).f (-2)) z₂ = z₃ := by
+      ((tateComplex.map (groupRingAugmentationShortComplex (R := R) G).g).f (-2)) z₂ = z₃ := by
     change (groupHomology.chainsMap (MonoidHom.id G)
-        (groupRingAugmentationShortComplex G).g).f 1
-          ((groupHomology.chainsIso₁ (Rep.leftRegular ℤ G)).inv
+        (groupRingAugmentationShortComplex (R := R) G).g).f 1
+          ((groupHomology.chainsIso₁ (Rep.leftRegular R G)).inv
             (Finsupp.single g (-MonoidAlgebra.single g 1))) =
-      (groupHomology.chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
+      (groupHomology.chainsIso₁ (Rep.trivial R G R)).inv
         (Finsupp.single g (-1))
     exact Finsupp.ext fun x => by
       by_cases hx : x 0 = g
@@ -2701,26 +2810,26 @@ theorem augmentation_delta_raw_generator (g : G) :
         simp
       · simp [groupHomology.chainsIso₁, groupRingAugmentationShortComplex,
           groupRingAugmentation, hx]
-  have hraw : (groupRingAugmentationIdealι G).hom (augmentationCochainValue g) =
-        groupHomology.d₁₀ (Rep.leftRegular ℤ G)
+  have hraw : (groupRingAugmentationIdealι (R := R) G).hom (augmentationCochainValue g) =
+        groupHomology.d₁₀ (Rep.leftRegular R G)
           (Finsupp.single g (-MonoidAlgebra.single g 1)) := by
     rw [augmentationCochainValue_spec, augmentationDifference,
       groupHomology.d₁₀_single]
     simp [Representation.ofMulAction_single]
     abel
   have hz₁ : ConcreteCategory.hom
-      ((tateComplex.map (groupRingAugmentationShortComplex G).f).f (-1))
+      ((tateComplex.map (groupRingAugmentationShortComplex (R := R) G).f).f (-1))
         (ConcreteCategory.hom
-          (groupHomology.chainsIso₀ (groupRingAugmentationIdeal G)).inv
+          (groupHomology.chainsIso₀ (groupRingAugmentationIdeal (R := R) G)).inv
           (augmentationCochainValue g)) =
       ConcreteCategory.hom
-        ((tateComplex (Rep.leftRegular ℤ G)).d (-2) (-1)) z₂ := by
+        ((tateComplex (Rep.leftRegular R G)).d (-2) (-1)) z₂ := by
     change (groupHomology.chainsMap (MonoidHom.id G)
-        (groupRingAugmentationShortComplex G).f).f 0
-          ((groupHomology.chainsIso₀ (groupRingAugmentationIdeal G)).inv
+        (groupRingAugmentationShortComplex (R := R) G).f).f 0
+          ((groupHomology.chainsIso₀ (groupRingAugmentationIdeal (R := R) G)).inv
             (augmentationCochainValue g)) =
-      (groupHomology.inhomogeneousChains (Rep.leftRegular ℤ G)).d 1 0
-        ((groupHomology.chainsIso₁ (Rep.leftRegular ℤ G)).inv
+      (groupHomology.inhomogeneousChains (Rep.leftRegular R G)).d 1 0
+        ((groupHomology.chainsIso₁ (Rep.leftRegular R G)).inv
           (Finsupp.single g (-MonoidAlgebra.single g 1)))
     exact Finsupp.ext fun _ => by
       conv_rhs =>
@@ -2728,39 +2837,39 @@ theorem augmentation_delta_raw_generator (g : G) :
           groupHomology.eq_d₁₀_comp_inv]
       simp [groupHomology.chainsIso₀, groupRingAugmentationShortComplex, hraw]
   have hnorm : ModuleCat.Hom.hom
-      (Rep.TateLowDegree.shortComplexHm1 (groupRingAugmentationIdeal G)).g
+      (Rep.TateLowDegree.shortComplexHm1 (groupRingAugmentationIdeal (R := R) G)).g
         (augmentationCochainValue g) = 0 := by
-    let f := groupRingAugmentationIdealι G
+    let f := groupRingAugmentationIdealι (R := R) G
     letI : Mono f := by
-      change Mono (kernel.ι (groupRingAugmentation G))
+      change Mono (kernel.ι (groupRingAugmentation (R := R) G))
       infer_instance
     apply (Rep.mono_iff_injective f).1 inferInstance
     rw [map_zero]
     calc
-      f.hom ((Rep.norm (groupRingAugmentationIdeal G)).hom
+      f.hom ((Rep.norm (groupRingAugmentationIdeal (R := R) G)).hom
           (augmentationCochainValue g)) =
-          (Rep.norm (Rep.leftRegular ℤ G)).hom
+          (Rep.norm (Rep.leftRegular R G)).hom
             (f.hom (augmentationCochainValue g)) :=
-        congrArg (fun q : groupRingAugmentationIdeal G ⟶ Rep.leftRegular ℤ G =>
+        congrArg (fun q : groupRingAugmentationIdeal (R := R) G ⟶ Rep.leftRegular R G =>
           q.hom (augmentationCochainValue g)) (Rep.norm_comm f).symm
-      _ = (Rep.norm (Rep.leftRegular ℤ G)).hom (augmentationDifference g) := by
+      _ = (Rep.norm (Rep.leftRegular R G)).hom (augmentationDifference g) := by
         rw [augmentationCochainValue_spec]
       _ = 0 := by
         rw [Rep.norm_apply, augmentationDifference, map_sub]
-        have hs : MonoidAlgebra.single g (1 : ℤ) =
-            (Rep.leftRegular ℤ G).ρ g (MonoidAlgebra.single 1 1) := by
+        have hs : MonoidAlgebra.single g (1 : R) =
+            (Rep.leftRegular R G).ρ g (MonoidAlgebra.single 1 1) := by
           simp [Representation.ofMulAction_single]
         rw [hs, Representation.norm_self_apply, sub_self]
-  change _ = Rep.TateLowDegree.tateHm1π (groupRingAugmentationIdeal G)
+  change _ = Rep.TateLowDegree.tateHm1π (groupRingAugmentationIdeal (R := R) G)
     ⟨augmentationCochainValue g, hnorm⟩
   exact Rep.TateLowDegree.tateDeltaHm2Hm1_raw_apply_stable
-    (groupRingAugmentationShortExact G) z₃ hz₃ z₂ hz₂
+    (groupRingAugmentationShortExact (R := R) G) z₃ hz₃ z₂ hz₂
       (augmentationCochainValue g) hz₁ hnorm
 
 /-- The class-module connecting map sends the augmentation generator to the invariant raw
 Nakayama cocycle sum. -/
 theorem classModule_delta_augmentationHm1Generator
-    (A : Rep ℤ G) (c : groupCohomology.cocycles₂ A) (g : G)
+    (A : Rep R G) (c : groupCohomology.cocycles₂ A) (g : G)
     (hinv : ∀ x : G,
       A.ρ x (∑ h : G, c (h, g)) = ∑ h : G, c (h, g)) :
     TateCohomology.δ (tateClassModuleShortExact A c) (-1)
@@ -2770,27 +2879,27 @@ theorem classModule_delta_augmentationHm1Generator
           rw [Rep.TateLowDegree.tateH0_ker_eq_invariants]
           exact hinv⟩ := by
   have hnorm : ModuleCat.Hom.hom
-      (Rep.TateLowDegree.shortComplexHm1 (groupRingAugmentationIdeal G)).g
+      (Rep.TateLowDegree.shortComplexHm1 (groupRingAugmentationIdeal (R := R) G)).g
         (augmentationCochainValue g) = 0 := by
-    let f := groupRingAugmentationIdealι G
+    let f := groupRingAugmentationIdealι (R := R) G
     letI : Mono f := by
-      change Mono (kernel.ι (groupRingAugmentation G))
+      change Mono (kernel.ι (groupRingAugmentation (R := R) G))
       infer_instance
     apply (Rep.mono_iff_injective f).1 inferInstance
     rw [map_zero]
     calc
-      f.hom ((Rep.norm (groupRingAugmentationIdeal G)).hom
+      f.hom ((Rep.norm (groupRingAugmentationIdeal (R := R) G)).hom
           (augmentationCochainValue g)) =
-          (Rep.norm (Rep.leftRegular ℤ G)).hom
+          (Rep.norm (Rep.leftRegular R G)).hom
             (f.hom (augmentationCochainValue g)) :=
-        congrArg (fun q : groupRingAugmentationIdeal G ⟶ Rep.leftRegular ℤ G =>
+        congrArg (fun q : groupRingAugmentationIdeal (R := R) G ⟶ Rep.leftRegular R G =>
           q.hom (augmentationCochainValue g)) (Rep.norm_comm f).symm
-      _ = (Rep.norm (Rep.leftRegular ℤ G)).hom (augmentationDifference g) := by
+      _ = (Rep.norm (Rep.leftRegular R G)).hom (augmentationDifference g) := by
         rw [augmentationCochainValue_spec]
       _ = 0 := by
         rw [Rep.norm_apply, augmentationDifference, map_sub]
-        have hs : MonoidAlgebra.single g (1 : ℤ) =
-            (Rep.leftRegular ℤ G).ρ g (MonoidAlgebra.single 1 1) := by
+        have hs : MonoidAlgebra.single g (1 : R) =
+            (Rep.leftRegular R G).ρ g (MonoidAlgebra.single 1 1) := by
           simp [Representation.ofMulAction_single]
         rw [hs, Representation.norm_self_apply, sub_self]
   let x₂ : tateClassModule A c :=
@@ -2816,18 +2925,18 @@ theorem classModule_delta_augmentationHm1Generator
           abel
         · simp only [Prod.snd_sum]
           change 0 = ∑ h : G,
-            (groupRingAugmentationIdeal G).ρ h (augmentationCochainValue g)
-          let f := groupRingAugmentationIdealι G
+            (groupRingAugmentationIdeal (R := R) G).ρ h (augmentationCochainValue g)
+          let f := groupRingAugmentationIdealι (R := R) G
           letI : Mono f := by
-            change Mono (kernel.ι (groupRingAugmentation G))
+            change Mono (kernel.ι (groupRingAugmentation (R := R) G))
             infer_instance
           apply (Rep.mono_iff_injective f).1 inferInstance
           rw [map_zero, map_sum]
           symm
           calc
             ∑ h : G, f.hom
-                ((groupRingAugmentationIdeal G).ρ h (augmentationCochainValue g)) =
-                ∑ h : G, (Rep.leftRegular ℤ G).ρ h (augmentationDifference g) := by
+                ((groupRingAugmentationIdeal (R := R) G).ρ h (augmentationCochainValue g)) =
+                ∑ h : G, (Rep.leftRegular R G).ρ h (augmentationDifference g) := by
               apply Finset.sum_congr rfl
               intro h _
               rw [Rep.hom_comm_apply f h, augmentationCochainValue_spec]
@@ -2836,12 +2945,12 @@ theorem classModule_delta_augmentationHm1Generator
               simp_rw [map_sub]
               rw [Finset.sum_sub_distrib]
               have hs : (∑ h : G,
-                  (Rep.leftRegular ℤ G).ρ h (MonoidAlgebra.single g 1)) =
+                  (Rep.leftRegular R G).ρ h (MonoidAlgebra.single g 1)) =
                   ∑ h : G,
-                    (Rep.leftRegular ℤ G).ρ h (MonoidAlgebra.single 1 1) := by
+                    (Rep.leftRegular R G).ρ h (MonoidAlgebra.single 1 1) := by
                 simpa [Representation.ofMulAction_single] using
                   (Equiv.sum_comp (Equiv.mulRight g)
-                    (fun h : G => MonoidAlgebra.single h (1 : ℤ)))
+                    (fun h : G => MonoidAlgebra.single h (1 : R)))
               rw [hs, sub_self]
       _ = _ := by
         change (∑ h : G, classModuleAction A c h x₂) =
@@ -2865,7 +2974,7 @@ theorem classModule_delta_augmentationHm1Generator
     rw [hinv]
     simp [x₁]
   change TateCohomology.δ (tateClassModuleShortExact A c) (-1)
-      (Rep.TateLowDegree.tateHm1π (groupRingAugmentationIdeal G)
+      (Rep.TateLowDegree.tateHm1π (groupRingAugmentationIdeal (R := R) G)
         ⟨augmentationCochainValue g, hnorm⟩) =
     Rep.TateLowDegree.tateH0π A ⟨x₁, hx₁cycle⟩
   exact Rep.TateLowDegree.tateDeltaHm1H0_apply_stable
@@ -2875,7 +2984,7 @@ theorem classModule_delta_augmentationHm1Generator
 /-- After restriction to `H`, the class-module connecting map sends the augmentation generator at
 `k` to the invariant subgroup sum of the defining two-cocycle. -/
 theorem restrictedClassModule_delta_augmentationHm1Generator
-    (A : Rep ℤ G) (c : groupCohomology.cocycles₂ A)
+    (A : Rep R G) (c : groupCohomology.cocycles₂ A)
     (H : Subgroup G) [Fintype H] (k : H)
     (hinv : ∀ x : H,
       A.ρ (x : G) (∑ h : H, c ((h : G), (k : G))) =
@@ -2914,7 +3023,7 @@ theorem restrictedClassModule_delta_augmentationHm1Generator
           abel
         · simp only [Prod.snd_sum]
           change 0 = ∑ h : H,
-            (groupRingAugmentationIdeal G).ρ (h : G)
+            (groupRingAugmentationIdeal (R := R) G).ρ (h : G)
               (augmentationCochainValue (k : G))
           exact (restrictedAugmentationCochainValue_sum_eq_zero H k).symm
       _ = _ := by
@@ -2941,7 +3050,7 @@ theorem restrictedClassModule_delta_augmentationHm1Generator
   change TateCohomology.δ
       ((Rep.shortExact_res H.subtype).2 (tateClassModuleShortExact A c)) (-1)
       (Rep.TateLowDegree.tateHm1π
-        (Rep.res H.subtype (groupRingAugmentationIdeal G))
+        (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
           ⟨augmentationCochainValue (k : G),
             restrictedAugmentationCochainValue_norm H k⟩) =
     Rep.TateLowDegree.tateH0π (Rep.res H.subtype A) ⟨x₁, hx₁cycle⟩
@@ -2954,46 +3063,46 @@ theorem restrictedClassModule_delta_augmentationHm1Generator
 /-- The canonical class in `Ĥ¹(H, Res I_G)`, represented by the augmentation connecting
 one-cocycle `h ↦ [h]-[1]`. -/
 noncomputable def augmentationConnectingGenerator (H : Subgroup G) [Fintype H] :
-    ↥(tateCohomology (Rep.res H.subtype (groupRingAugmentationIdeal G)) 1) :=
-  (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).inv.app
-    (Rep.res H.subtype (groupRingAugmentationIdeal G))
+    ↥(tateCohomology (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) 1) :=
+  (TateCohomology.isoGroupCohomology (R := R) (G := H) 1).inv.app
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
       (groupCohomology.H1π _ (augmentationCocycle H))
 
 /-- The class-module extension restricted to a subgroup. -/
-private noncomputable abbrev restrictedClassModuleShortComplex (A : Rep ℤ G)
-    (c : groupCohomology.cocycles₂ A) (H : Subgroup G) : ShortComplex (Rep ℤ H) :=
+private noncomputable abbrev restrictedClassModuleShortComplex (A : Rep R G)
+    (c : groupCohomology.cocycles₂ A) (H : Subgroup G) : ShortComplex (Rep R H) :=
   (tateClassModuleShortComplex A c).map (Rep.resFunctor H.subtype)
 
 /-- Restriction preserves short exactness of the class-module extension. -/
-private theorem restrictedClassModuleShortExact (A : Rep ℤ G)
+private theorem restrictedClassModuleShortExact (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (H : Subgroup G) :
     (restrictedClassModuleShortComplex A c H).ShortExact :=
   (Rep.shortExact_res H.subtype).2 (tateClassModuleShortExact A c)
 
 /-- The degree-one connecting morphism for the class-module extension after restriction to a
 finite subgroup `H`. -/
-noncomputable def classModuleConnecting (A : Rep ℤ G)
+noncomputable def classModuleConnecting (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (H : Subgroup G) [Fintype H] :
-    tateCohomology (Rep.res H.subtype (groupRingAugmentationIdeal G)) 1 ⟶
+    tateCohomology (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) 1 ⟶
       tateCohomology (Rep.res H.subtype A) 2 := by
-  exact (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).hom.app
-      (Rep.res H.subtype (groupRingAugmentationIdeal G)) ≫
+  exact (TateCohomology.isoGroupCohomology (R := R) (G := H) 1).hom.app
+      (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) ≫
     groupCohomology.δ (restrictedClassModuleShortExact A c H) 1 2 rfl ≫
-      (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).inv.app
+      (TateCohomology.isoGroupCohomology (R := R) (G := H) 2).inv.app
         (Rep.res H.subtype A)
 
 /-- Restrict a two-cocycle to a subgroup, retaining the concrete cocycle representative. -/
-private noncomputable def restrictedClassCocycle (A : Rep ℤ G)
+private noncomputable def restrictedClassCocycle (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (H : Subgroup G) :
     groupCohomology.cocycles₂ (Rep.res H.subtype A) :=
   groupCohomology.mapCocycles₂ H.subtype (𝟙 _) c
 
 /-- The class-module connecting map sends the augmentation cocycle to the restriction of the
 two-cocycle defining the extension. -/
-private theorem classModuleConnecting_augmentation (A : Rep ℤ G)
+private theorem classModuleConnecting_augmentation (A : Rep R G)
     (c : groupCohomology.cocycles₂ A) (H : Subgroup G) [Fintype H] :
     classModuleConnecting A c H (augmentationConnectingGenerator H) =
-      (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).inv.app
+      (TateCohomology.isoGroupCohomology (R := R) (G := H) 2).inv.app
         (Rep.res H.subtype A)
           (groupCohomology.H2π _ (restrictedClassCocycle A c H)) := by
   let S := restrictedClassModuleShortComplex A c H
@@ -3020,32 +3129,36 @@ private theorem classModuleConnecting_augmentation (A : Rep ℤ G)
         (add_right_cancel hc).symm
       rw [hc']
       abel
-    · change (0 : groupRingAugmentationIdeal G) =
-        (groupRingAugmentationIdeal G).ρ (g : G) (augmentationCochainValue (h : G)) -
-          augmentationCochainValue (((g * h : H) : G)) +
-            augmentationCochainValue (g : G)
-      have hz := (groupCohomology.mem_cocycles₁_iff (⇑(augmentationCocycle H))).1
-        (augmentationCocycle H).2 g h
-      change augmentationCochainValue (((g * h : H) : G)) =
-        (groupRingAugmentationIdeal G).ρ (g : G) (augmentationCochainValue (h : G)) +
-          augmentationCochainValue (g : G) at hz
-      rw [hz]
-      abel
+    · have hz0 := (groupCohomology.mem_cocycles₁_iff
+        (⇑(augmentationCocycle (R := R) H))).1
+        (augmentationCocycle (R := R) H).2 g h
+      have hz : augmentationCochainValue (((g * h : H) : G)) =
+          (groupRingAugmentationIdeal (R := R) G).ρ (g : G)
+              (augmentationCochainValue (h : G)) +
+            augmentationCochainValue (g : G) := hz0
+      have hgoal : (0 : groupRingAugmentationIdeal (R := R) G) =
+          (groupRingAugmentationIdeal (R := R) G).ρ (g : G)
+              (augmentationCochainValue (h : G)) -
+            augmentationCochainValue (((g * h : H) : G)) +
+              augmentationCochainValue (g : G) := by
+        rw [hz]
+        abel
+      exact hgoal
   have hδ := groupCohomology.δ₁_apply (restrictedClassModuleShortExact A c H)
     (augmentationCocycle H) y hy x hx
   have hcancel :
-      (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).hom.app
-          (Rep.res H.subtype (groupRingAugmentationIdeal G))
+      (TateCohomology.isoGroupCohomology (R := R) (G := H) 1).hom.app
+          (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
           (augmentationConnectingGenerator H) =
         groupCohomology.H1π S.X₃ (augmentationCocycle H) := by
     rw [augmentationConnectingGenerator]
     exact ((TateCohomology.isoGroupCohomology
-      (R := ℤ) (G := H) 1).app
-        (Rep.res H.subtype (groupRingAugmentationIdeal G))).inv_hom_id_apply _
+      (R := R) (G := H) 1).app
+        (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))).inv_hom_id_apply _
   dsimp only [classModuleConnecting]
   simp only [ConcreteCategory.comp_apply]
   apply congrArg ((TateCohomology.isoGroupCohomology
-    (R := ℤ) (G := H) 2).inv.app (Rep.res H.subtype A))
+    (R := R) (G := H) 2).inv.app (Rep.res H.subtype A))
   rw [hcancel]
   calc
     _ = groupCohomology.H2π S.X₁
@@ -3062,23 +3175,23 @@ private theorem classModuleConnecting_augmentation (A : Rep ℤ G)
 
 /-- The class-module connecting map sends the canonical augmentation generator to the restriction
 of the Tate class defining the extension. -/
-theorem classModule_connecting_generator (A : Rep ℤ G)
+theorem classModule_connecting_generator (A : Rep R G)
     (u : ↥(tateCohomology A 2)) (H : Subgroup G) [Fintype H] :
     classModuleConnecting A (tateH2Representative A u) H
         (augmentationConnectingGenerator H) =
       tateRes2 A H u := by
   rw [classModuleConnecting_augmentation]
-  change (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).inv.app
+  change (TateCohomology.isoGroupCohomology (R := R) (G := H) 2).inv.app
       (Rep.res H.subtype A)
         (groupCohomology.H2π (Rep.res H.subtype A)
           (restrictedClassCocycle A (tateH2Representative A u) H)) =
-    (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).inv.app
+    (TateCohomology.isoGroupCohomology (R := R) (G := H) 2).inv.app
       (Rep.res H.subtype A)
-        ((groupCohomology.resNatTrans (k := ℤ) (f := H.subtype) 2).app A
+        ((groupCohomology.resNatTrans (k := R) (f := H.subtype) 2).app A
           ((TateCohomology.isoGroupCohomology
-            (R := ℤ) (G := G) 2).hom.app A u))
+            (R := R) (G := G) 2).hom.app A u))
   apply congrArg ((TateCohomology.isoGroupCohomology
-    (R := ℤ) (G := H) 2).inv.app (Rep.res H.subtype A))
+    (R := R) (G := H) 2).inv.app (Rep.res H.subtype A))
   calc
     _ = groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype A)) 2
         (groupCohomology.H2π A (tateH2Representative A u).1) := by
@@ -3086,21 +3199,21 @@ theorem classModule_connecting_generator (A : Rep ℤ G)
       simpa only [restrictedClassCocycle] using
         (groupCohomology.H2π_comp_map_apply (f := H.subtype)
           (φ := 𝟙 (Rep.res H.subtype A)) (tateH2Representative A u).1)
-    _ = (groupCohomology.resNatTrans (k := ℤ) (f := H.subtype) 2).app A
+    _ = (groupCohomology.resNatTrans (k := R) (f := H.subtype) 2).app A
         (groupCohomology.H2π A (tateH2Representative A u).1) := rfl
     _ = _ := congrArg
-      ((groupCohomology.resNatTrans (k := ℤ) (f := H.subtype) 2).app A)
+      ((groupCohomology.resNatTrans (k := R) (f := H.subtype) 2).app A)
       (tateH2Representative A u).property
 
 /-! ## Low-degree vanishing ingredients -/
 
 /-- A fixed representative of the right coset of `g` modulo `H`. -/
-private noncomputable def classModuleCosetRepresentative {K : Type} [Group K]
+private noncomputable def classModuleCosetRepresentative {K : Type u} [Group K]
     (H : Subgroup K) (g : K) : K :=
   Quotient.out (Quot.mk (QuotientGroup.rightRel H) g)
 
 /-- The chosen representative differs from `g` by left multiplication by an element of `H`. -/
-private theorem classModuleCosetRepresentative_mem {K : Type} [Group K]
+private theorem classModuleCosetRepresentative_mem {K : Type u} [Group K]
     (H : Subgroup K) (g : K) :
     classModuleCosetRepresentative H g * g⁻¹ ∈ H := by
   have hq : Quot.mk (QuotientGroup.rightRel H) (classModuleCosetRepresentative H g) =
@@ -3111,19 +3224,19 @@ private theorem classModuleCosetRepresentative_mem {K : Type} [Group K]
   simpa only [mul_inv_rev, inv_inv] using H.inv_mem hm
 
 /-- The subgroup coordinate of `g` relative to its chosen right-coset representative. -/
-private noncomputable def classModuleSubgroupCoordinate {K : Type} [Group K]
+private noncomputable def classModuleSubgroupCoordinate {K : Type u} [Group K]
     (H : Subgroup K) (g : K) : H :=
   ⟨classModuleCosetRepresentative H g * g⁻¹, classModuleCosetRepresentative_mem H g⟩
 
 /-- The subgroup coordinate reconstructs the original group element. -/
-private theorem classModuleSubgroupCoordinate_spec {K : Type} [Group K]
+private theorem classModuleSubgroupCoordinate_spec {K : Type u} [Group K]
     (H : Subgroup K) (g : K) :
     (classModuleSubgroupCoordinate H g : K)⁻¹ * classModuleCosetRepresentative H g = g := by
   simp [classModuleSubgroupCoordinate]
 
 /-- Left multiplication by a subgroup element does not change the chosen right-coset
 representative. -/
-private theorem classModuleCosetRepresentative_smul {K : Type} [Group K]
+private theorem classModuleCosetRepresentative_smul {K : Type u} [Group K]
     (H : Subgroup K) (h : H) (g : K) :
     classModuleCosetRepresentative H ((h : K)⁻¹ * g) =
       classModuleCosetRepresentative H g := by
@@ -3133,7 +3246,7 @@ private theorem classModuleCosetRepresentative_smul {K : Type} [Group K]
     simpa only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] using h.property)
 
 /-- Left multiplication updates the subgroup coordinate by right multiplication. -/
-private theorem classModuleSubgroupCoordinate_smul {K : Type} [Group K]
+private theorem classModuleSubgroupCoordinate_smul {K : Type u} [Group K]
     (H : Subgroup K) (h : H) (g : K) :
     classModuleSubgroupCoordinate H ((h : K)⁻¹ * g) =
       classModuleSubgroupCoordinate H g * h := by
@@ -3142,57 +3255,57 @@ private theorem classModuleSubgroupCoordinate_smul {K : Type} [Group K]
 
 /-- Contracting primitive for a one-cocycle with values in the restricted ambient group ring. -/
 private noncomputable def leftRegularH1Primitive (H : Subgroup G)
-    (z : groupCohomology.cocycles₁ (Rep.res H.subtype (Rep.leftRegular ℤ G))) :
-    Rep.res H.subtype (Rep.leftRegular ℤ G) :=
-  show MonoidAlgebra ℤ G from
+    (z : groupCohomology.cocycles₁ (Rep.res H.subtype (Rep.leftRegular R G))) :
+    Rep.res H.subtype (Rep.leftRegular R G) :=
+  show MonoidAlgebra R G from
     MonoidAlgebra.ofCoeff <| Finsupp.equivFunOnFinite.symm fun g =>
-      (z (classModuleSubgroupCoordinate H g) : MonoidAlgebra ℤ G).coeff
+      (z (classModuleSubgroupCoordinate H g) : MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H g)
 
 /-- The explicit one-cochain primitive has coboundary equal to the original one-cocycle. -/
 private theorem leftRegularH1Primitive_spec (H : Subgroup G)
-    (z : groupCohomology.cocycles₁ (Rep.res H.subtype (Rep.leftRegular ℤ G))) :
-    groupCohomology.d₀₁ (Rep.res H.subtype (Rep.leftRegular ℤ G))
+    (z : groupCohomology.cocycles₁ (Rep.res H.subtype (Rep.leftRegular R G))) :
+    groupCohomology.d₀₁ (Rep.res H.subtype (Rep.leftRegular R G))
       (leftRegularH1Primitive H z) = z := by
   funext h
   ext g
   rw [groupCohomology.d₀₁_hom_apply]
-  change ((Rep.leftRegular ℤ G).ρ (h : G) (leftRegularH1Primitive H z) :
-      MonoidAlgebra ℤ G).coeff g -
-    (leftRegularH1Primitive H z : MonoidAlgebra ℤ G).coeff g =
-      (z h : MonoidAlgebra ℤ G).coeff g
+  change ((Rep.leftRegular R G).ρ (h : G) (leftRegularH1Primitive H z) :
+      MonoidAlgebra R G).coeff g -
+    (leftRegularH1Primitive H z : MonoidAlgebra R G).coeff g =
+      (z h : MonoidAlgebra R G).coeff g
   rw [Representation.coeff_ofMulAction]
   simp only [leftRegularH1Primitive, MonoidAlgebra.coeff_ofCoeff, smul_eq_mul]
   change (z (classModuleSubgroupCoordinate H ((h : G)⁻¹ * g)) :
-      MonoidAlgebra ℤ G).coeff
+      MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H ((h : G)⁻¹ * g)) -
-    (z (classModuleSubgroupCoordinate H g) : MonoidAlgebra ℤ G).coeff
-        (classModuleCosetRepresentative H g) = (z h : MonoidAlgebra ℤ G).coeff g
+    (z (classModuleSubgroupCoordinate H g) : MonoidAlgebra R G).coeff
+        (classModuleCosetRepresentative H g) = (z h : MonoidAlgebra R G).coeff g
   rw [classModuleCosetRepresentative_smul, classModuleSubgroupCoordinate_smul]
   have hz := (groupCohomology.mem_cocycles₁_iff (⇑z)).1 z.2
     (classModuleSubgroupCoordinate H g) h
-  have hz' := congrArg (fun q : MonoidAlgebra ℤ G =>
+  have hz' := congrArg (fun q : MonoidAlgebra R G =>
     q.coeff (classModuleCosetRepresentative H g)) hz
-  change (z (classModuleSubgroupCoordinate H g * h) : MonoidAlgebra ℤ G).coeff
+  change (z (classModuleSubgroupCoordinate H g * h) : MonoidAlgebra R G).coeff
       (classModuleCosetRepresentative H g) =
-    (((Rep.leftRegular ℤ G).ρ (classModuleSubgroupCoordinate H g : G) (z h) :
-      MonoidAlgebra ℤ G) + z (classModuleSubgroupCoordinate H g)).coeff
+    (((Rep.leftRegular R G).ρ (classModuleSubgroupCoordinate H g : G) (z h) :
+      MonoidAlgebra R G) + z (classModuleSubgroupCoordinate H g)).coeff
         (classModuleCosetRepresentative H g) at hz'
   rw [MonoidAlgebra.coeff_add] at hz'
-  change (z (classModuleSubgroupCoordinate H g * h) : MonoidAlgebra ℤ G).coeff
+  change (z (classModuleSubgroupCoordinate H g * h) : MonoidAlgebra R G).coeff
       (classModuleCosetRepresentative H g) =
-    ((Rep.leftRegular ℤ G).ρ (classModuleSubgroupCoordinate H g : G) (z h) :
-      MonoidAlgebra ℤ G).coeff (classModuleCosetRepresentative H g) +
-        (z (classModuleSubgroupCoordinate H g) : MonoidAlgebra ℤ G).coeff
+    ((Rep.leftRegular R G).ρ (classModuleSubgroupCoordinate H g : G) (z h) :
+      MonoidAlgebra R G).coeff (classModuleCosetRepresentative H g) +
+        (z (classModuleSubgroupCoordinate H g) : MonoidAlgebra R G).coeff
           (classModuleCosetRepresentative H g) at hz'
   rw [Representation.coeff_ofMulAction] at hz'
   simp only [smul_eq_mul] at hz'
   rw [classModuleSubgroupCoordinate_spec] at hz'
-  omega
+  linear_combination hz'
 
 /-- The first ordinary cohomology of the restricted ambient group ring vanishes. -/
 private theorem groupCohomologyH1_leftRegular_isZero (H : Subgroup G) [Fintype H] :
-    IsZero (groupCohomology (Rep.res H.subtype (Rep.leftRegular ℤ G)) 1) := by
+    IsZero (groupCohomology (Rep.res H.subtype (Rep.leftRegular R G)) 1) := by
   rw [ModuleCat.isZero_iff_subsingleton]
   constructor
   intro q r
@@ -3210,64 +3323,64 @@ private theorem groupCohomologyH1_leftRegular_isZero (H : Subgroup G) [Fintype H
 
 /-- Contracting primitive for a two-cocycle with values in the restricted ambient group ring. -/
 private noncomputable def leftRegularH2Primitive (H : Subgroup G)
-    (c : groupCohomology.cocycles₂ (Rep.res H.subtype (Rep.leftRegular ℤ G))) :
-    H → Rep.res H.subtype (Rep.leftRegular ℤ G) := fun h =>
-  show MonoidAlgebra ℤ G from
+    (c : groupCohomology.cocycles₂ (Rep.res H.subtype (Rep.leftRegular R G))) :
+    H → Rep.res H.subtype (Rep.leftRegular R G) := fun h =>
+  show MonoidAlgebra R G from
     MonoidAlgebra.ofCoeff <| Finsupp.equivFunOnFinite.symm fun g =>
-      (c (classModuleSubgroupCoordinate H g, h) : MonoidAlgebra ℤ G).coeff
+      (c (classModuleSubgroupCoordinate H g, h) : MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H g)
 
 /-- The explicit one-cochain primitive has coboundary equal to the original two-cocycle. -/
 private theorem leftRegularH2Primitive_spec (H : Subgroup G)
-    (c : groupCohomology.cocycles₂ (Rep.res H.subtype (Rep.leftRegular ℤ G))) :
-    groupCohomology.d₁₂ (Rep.res H.subtype (Rep.leftRegular ℤ G))
+    (c : groupCohomology.cocycles₂ (Rep.res H.subtype (Rep.leftRegular R G))) :
+    groupCohomology.d₁₂ (Rep.res H.subtype (Rep.leftRegular R G))
       (leftRegularH2Primitive H c) = c := by
   funext gh
   rcases gh with ⟨g, h⟩
   ext j
   rw [groupCohomology.d₁₂_hom_apply]
-  change ((Rep.leftRegular ℤ G).ρ (g : G) (leftRegularH2Primitive H c h) :
-      MonoidAlgebra ℤ G).coeff j -
-      (leftRegularH2Primitive H c (g * h) : MonoidAlgebra ℤ G).coeff j +
-        (leftRegularH2Primitive H c g : MonoidAlgebra ℤ G).coeff j =
-          (c (g, h) : MonoidAlgebra ℤ G).coeff j
+  change ((Rep.leftRegular R G).ρ (g : G) (leftRegularH2Primitive H c h) :
+      MonoidAlgebra R G).coeff j -
+      (leftRegularH2Primitive H c (g * h) : MonoidAlgebra R G).coeff j +
+        (leftRegularH2Primitive H c g : MonoidAlgebra R G).coeff j =
+          (c (g, h) : MonoidAlgebra R G).coeff j
   rw [Representation.coeff_ofMulAction]
   simp only [leftRegularH2Primitive, MonoidAlgebra.coeff_ofCoeff, smul_eq_mul]
   change (c (classModuleSubgroupCoordinate H ((g : G)⁻¹ * j), h) :
-      MonoidAlgebra ℤ G).coeff
+      MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H ((g : G)⁻¹ * j)) -
-    (c (classModuleSubgroupCoordinate H j, g * h) : MonoidAlgebra ℤ G).coeff
+    (c (classModuleSubgroupCoordinate H j, g * h) : MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H j) +
-      (c (classModuleSubgroupCoordinate H j, g) : MonoidAlgebra ℤ G).coeff
-          (classModuleCosetRepresentative H j) = (c (g, h) : MonoidAlgebra ℤ G).coeff j
+      (c (classModuleSubgroupCoordinate H j, g) : MonoidAlgebra R G).coeff
+          (classModuleCosetRepresentative H j) = (c (g, h) : MonoidAlgebra R G).coeff j
   rw [classModuleCosetRepresentative_smul, classModuleSubgroupCoordinate_smul]
   have hc := (groupCohomology.mem_cocycles₂_iff (⇑c)).1 c.2
     (classModuleSubgroupCoordinate H j) g h
-  have hc' := congrArg (fun q : MonoidAlgebra ℤ G =>
+  have hc' := congrArg (fun q : MonoidAlgebra R G =>
     q.coeff (classModuleCosetRepresentative H j)) hc
-  change ((c (classModuleSubgroupCoordinate H j * g, h) : MonoidAlgebra ℤ G) +
+  change ((c (classModuleSubgroupCoordinate H j * g, h) : MonoidAlgebra R G) +
       c (classModuleSubgroupCoordinate H j, g)).coeff
         (classModuleCosetRepresentative H j) =
-    (((Rep.leftRegular ℤ G).ρ (classModuleSubgroupCoordinate H j : G) (c (g, h)) :
-      MonoidAlgebra ℤ G) + c (classModuleSubgroupCoordinate H j, g * h)).coeff
+    (((Rep.leftRegular R G).ρ (classModuleSubgroupCoordinate H j : G) (c (g, h)) :
+      MonoidAlgebra R G) + c (classModuleSubgroupCoordinate H j, g * h)).coeff
         (classModuleCosetRepresentative H j) at hc'
   rw [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add] at hc'
-  change (c (classModuleSubgroupCoordinate H j * g, h) : MonoidAlgebra ℤ G).coeff
+  change (c (classModuleSubgroupCoordinate H j * g, h) : MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H j) +
-      (c (classModuleSubgroupCoordinate H j, g) : MonoidAlgebra ℤ G).coeff
+      (c (classModuleSubgroupCoordinate H j, g) : MonoidAlgebra R G).coeff
         (classModuleCosetRepresentative H j) =
-    ((Rep.leftRegular ℤ G).ρ (classModuleSubgroupCoordinate H j : G) (c (g, h)) :
-      MonoidAlgebra ℤ G).coeff (classModuleCosetRepresentative H j) +
-        (c (classModuleSubgroupCoordinate H j, g * h) : MonoidAlgebra ℤ G).coeff
+    ((Rep.leftRegular R G).ρ (classModuleSubgroupCoordinate H j : G) (c (g, h)) :
+      MonoidAlgebra R G).coeff (classModuleCosetRepresentative H j) +
+        (c (classModuleSubgroupCoordinate H j, g * h) : MonoidAlgebra R G).coeff
           (classModuleCosetRepresentative H j) at hc'
   rw [Representation.coeff_ofMulAction] at hc'
   simp only [smul_eq_mul] at hc'
   rw [classModuleSubgroupCoordinate_spec] at hc'
-  omega
+  linear_combination hc'
 
 /-- The second ordinary cohomology of the restricted ambient group ring vanishes. -/
 private theorem groupCohomologyH2_leftRegular_isZero (H : Subgroup G) [Fintype H] :
-    IsZero (groupCohomology (Rep.res H.subtype (Rep.leftRegular ℤ G)) 2) := by
+    IsZero (groupCohomology (Rep.res H.subtype (Rep.leftRegular R G)) 2) := by
   rw [ModuleCat.isZero_iff_subsingleton]
   constructor
   intro q r
@@ -3282,6 +3395,19 @@ private theorem groupCohomologyH2_leftRegular_isZero (H : Subgroup G) [Fintype H
         rw [groupCohomology.H2π_eq_zero_iff]
         exact ⟨leftRegularH2Primitive H c, leftRegularH2Primitive_spec H c⟩
   rw [hq, hr]
+
+section IntegralClassModuleTail
+
+/-!
+The remainder of this section is genuinely integral and stays at `Type 0` with `R := ℤ`:
+`additiveHomToInt_eq_zero` (finite groups have no nonzero additive maps to the coefficients),
+the resulting vanishing of `H¹(K, ℤ)`, and the `ZMod`-divisibility criterion
+`card_dvd_of_generator` all use `ℤ`-arithmetic that has no analogue over an arbitrary
+commutative coefficient ring.  Every declaration above is stated over a general `R` in an
+arbitrary universe and specializes here at `R := ℤ`, `u := 0`.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
 
 /-- Every additive homomorphism from a finite group to the integers is zero. -/
 private theorem additiveHomToInt_eq_zero {K : Type} [Group K] [Fintype K]
@@ -3311,16 +3437,16 @@ private theorem groupCohomologyH1_trivialInt_isZero {K : Type} [Group K] [Fintyp
 /-- The group-ring augmentation extension restricted to `H`. -/
 private noncomputable abbrev restrictedAugmentationShortComplex (H : Subgroup G) :
     ShortComplex (Rep ℤ H) :=
-  (groupRingAugmentationShortComplex G).map (Rep.resFunctor H.subtype)
+  (groupRingAugmentationShortComplex (R := ℤ) G).map (Rep.resFunctor H.subtype)
 
 /-- The restricted group-ring augmentation extension remains short exact. -/
 private theorem restrictedAugmentationShortExact (H : Subgroup G) :
     (restrictedAugmentationShortComplex H).ShortExact :=
-  (Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact G)
+  (Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact (R := ℤ) G)
 
 /-- The second cohomology of the restricted augmentation ideal vanishes. -/
 private theorem groupCohomologyH2_augmentationIdeal_isZero (H : Subgroup G) [Fintype H] :
-    IsZero (groupCohomology (Rep.res H.subtype (groupRingAugmentationIdeal G)) 2) := by
+    IsZero (groupCohomology (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G)) 2) := by
   let S := restrictedAugmentationShortComplex H
   exact (groupCohomology.mapShortComplex₁_exact (restrictedAugmentationShortExact H) rfl).isZero_X₂
     (groupCohomologyH1_trivialInt_isZero.eq_of_src _ _)
@@ -3337,35 +3463,35 @@ private theorem augmentationOrdinaryConnecting_generator (H : Subgroup G) [Finty
         ((groupCohomology.H0Iso
           (restrictedAugmentationShortComplex H).X₃).inv (augmentationInvariantOne H)) =
       groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-        (augmentationCocycle H) := by
+        (augmentationCocycle (R := ℤ) H) := by
   let S := restrictedAugmentationShortComplex H
   let z : S.X₃.ρ.invariants := augmentationInvariantOne H
   let y : S.X₂ := MonoidAlgebra.single (1 : G) 1
   have hy : S.g.hom y = z := by
-    change (groupRingAugmentation G).hom (MonoidAlgebra.single (1 : G) 1) = (1 : ℤ)
+    change (groupRingAugmentation (R := ℤ) G).hom (MonoidAlgebra.single (1 : G) 1) = (1 : ℤ)
     simp [groupRingAugmentation]
-  have hx : S.f.hom ∘ (⇑(augmentationCocycle H)) =
+  have hx : S.f.hom ∘ (⇑(augmentationCocycle (R := ℤ) H)) =
       groupCohomology.d₀₁ S.X₂ y := by
     funext h
     rw [groupCohomology.d₀₁_hom_apply]
-    change (groupRingAugmentationIdealι G).hom (augmentationCochainValue (h : G)) =
+    change (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationCochainValue (h : G)) =
       (Rep.leftRegular ℤ G).ρ (h : G) (MonoidAlgebra.single (1 : G) 1) -
         MonoidAlgebra.single (1 : G) 1
     rw [augmentationCochainValue_spec]
     simp [augmentationDifference]
     rfl
   have hδ := groupCohomology.δ₀_apply (restrictedAugmentationShortExact H)
-    z y hy (⇑(augmentationCocycle H)) hx
+    z y hy (⇑(augmentationCocycle (R := ℤ) H)) hx
   exact hδ
 
 /-- The canonical augmentation class spans degree-one Tate cohomology of the augmentation ideal. -/
 private theorem augmentationConnectingGenerator_spans (H : Subgroup G) [Fintype H]
     (x : ↥(tateCohomology
-      (Rep.res H.subtype (groupRingAugmentationIdeal G)) 1)) :
-    ∃ n : ℤ, n • augmentationConnectingGenerator H = x := by
+      (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G)) 1)) :
+    ∃ n : ℤ, n • augmentationConnectingGenerator (R := ℤ) H = x := by
   let S := restrictedAugmentationShortComplex H
   let e := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
-    (Rep.res H.subtype (groupRingAugmentationIdeal G))
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
   let d := groupCohomology.δ (restrictedAugmentationShortExact H) 0 1 rfl
   letI : Epi d := groupCohomology.epi_δ_of_isZero
     (restrictedAugmentationShortExact H) 0 (groupCohomologyH1_leftRegular_isZero H)
@@ -3378,15 +3504,15 @@ private theorem augmentationConnectingGenerator_spans (H : Subgroup G) [Fintype 
         change (z.1 : ℤ) = (n : ℤ) • (1 : ℤ)
         rw [zsmul_eq_mul, mul_one]
         rfl
-      have hgen : e.hom (augmentationConnectingGenerator H) =
-          groupCohomology.H1π S.X₁ (augmentationCocycle H) := by
+      have hgen : e.hom (augmentationConnectingGenerator (R := ℤ) H) =
+          groupCohomology.H1π S.X₁ (augmentationCocycle (R := ℤ) H) := by
         rw [augmentationConnectingGenerator]
         exact e.inv_hom_id_apply _
       refine ⟨n, ?_⟩
       apply (ModuleCat.mono_iff_injective e.hom).1 inferInstance
       rw [map_zsmul, hgen]
       calc
-        n • groupCohomology.H1π S.X₁ (augmentationCocycle H) =
+        n • groupCohomology.H1π S.X₁ (augmentationCocycle (R := ℤ) H) =
             n • d ((groupCohomology.H0Iso S.X₃).inv (augmentationInvariantOne H)) := by
               rw [augmentationOrdinaryConnecting_generator]
         _ = d ((groupCohomology.H0Iso S.X₃).inv
@@ -3397,7 +3523,7 @@ private theorem augmentationConnectingGenerator_spans (H : Subgroup G) [Fintype 
 
 /-- A primitive witnessing that the order of the canonical augmentation class divides `|H|`. -/
 private noncomputable def augmentationNormPrimitive (H : Subgroup G) [Fintype H] :
-    Rep.res H.subtype (groupRingAugmentationIdeal G) :=
+    Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G) :=
   augmentationIdealLift
     ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
       (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
@@ -3408,35 +3534,35 @@ private noncomputable def augmentationNormPrimitive (H : Subgroup G) [Fintype H]
 
 /-- The norm primitive has coboundary `|H|` times the canonical augmentation cocycle. -/
 private theorem augmentationNormPrimitive_spec (H : Subgroup G) [Fintype H] :
-    groupCohomology.d₀₁ (Rep.res H.subtype (groupRingAugmentationIdeal G))
+    groupCohomology.d₀₁ (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
       (augmentationNormPrimitive H) =
-        (Fintype.card H : ℤ) • augmentationCocycle H := by
+        (Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H := by
   funext h
   rw [groupCohomology.d₀₁_hom_apply]
-  change ((Rep.res H.subtype (groupRingAugmentationIdeal G)).ρ h)
+  change ((Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G)).ρ h)
       (augmentationNormPrimitive H) - augmentationNormPrimitive H =
-    (Fintype.card H : ℤ) • augmentationCocycle H h
-  apply ((Rep.mono_iff_injective (kernel.ι (groupRingAugmentation G))).1 inferInstance)
-  change (groupRingAugmentationIdealι G).hom
-        (((groupRingAugmentationIdeal G).ρ (h : G))
+    (Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H h
+  apply ((Rep.mono_iff_injective (kernel.ι (groupRingAugmentation (R := ℤ) G))).1 inferInstance)
+  change (groupRingAugmentationIdealι (R := ℤ) G).hom
+        (((groupRingAugmentationIdeal (R := ℤ) G).ρ (h : G))
           (augmentationNormPrimitive H) - augmentationNormPrimitive H) =
-      (groupRingAugmentationIdealι G).hom
-        (((Fintype.card H : ℤ) • augmentationCocycle H) h)
+      (groupRingAugmentationIdealι (R := ℤ) G).hom
+        (((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H) h)
   rw [map_sub, Rep.hom_comm_apply]
   change (Rep.leftRegular ℤ G).ρ (h : G)
-        ((groupRingAugmentationIdealι G).hom (augmentationNormPrimitive H)) -
-      (groupRingAugmentationIdealι G).hom (augmentationNormPrimitive H) =
-    (groupRingAugmentationIdealι G).hom
-      ((Fintype.card H : ℤ) • augmentationCocycle H h)
+        ((groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationNormPrimitive H)) -
+      (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationNormPrimitive H) =
+    (groupRingAugmentationIdealι (R := ℤ) G).hom
+      ((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H h)
   rw [map_zsmul]
-  have hprim : (groupRingAugmentationIdealι G).hom (augmentationNormPrimitive H) =
+  have hprim : (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationNormPrimitive H) =
       (Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
         (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
           (MonoidAlgebra.single (1 : G) 1) := by
     apply augmentationIdealLift_spec
   rw [hprim]
   change _ = (Fintype.card H : ℤ) •
-    (groupRingAugmentationIdealι G).hom (augmentationCochainValue (h : G))
+    (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationCochainValue (h : G))
   rw [augmentationCochainValue_spec]
   change (Rep.leftRegular ℤ G).ρ (h : G)
         ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
@@ -3460,36 +3586,36 @@ private theorem augmentationNormPrimitive_spec (H : Subgroup G) [Fintype H] :
 /-- The order of the canonical augmentation class divides the subgroup cardinality. -/
 private theorem augmentationConnectingGenerator_card_smul_eq_zero
     (H : Subgroup G) [Fintype H] :
-    (Fintype.card H : ℤ) • augmentationConnectingGenerator H = 0 := by
+    (Fintype.card H : ℤ) • augmentationConnectingGenerator (R := ℤ) H = 0 := by
   let e := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
-    (Rep.res H.subtype (groupRingAugmentationIdeal G))
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
   apply (ModuleCat.mono_iff_injective e.hom).1 inferInstance
-  have hgen : e.hom (augmentationConnectingGenerator H) =
+  have hgen : e.hom (augmentationConnectingGenerator (R := ℤ) H) =
       groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-        (augmentationCocycle H) := by
+        (augmentationCocycle (R := ℤ) H) := by
     rw [augmentationConnectingGenerator]
     exact e.inv_hom_id_apply _
   have hπ : (Fintype.card H : ℤ) •
         groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-          (augmentationCocycle H) =
+          (augmentationCocycle (R := ℤ) H) =
       groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-        ((Fintype.card H : ℤ) • augmentationCocycle H) := by
+        ((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H) := by
     exact (map_zsmul (groupCohomology.H1π
       (restrictedAugmentationShortComplex H).X₁).hom
-        (Fintype.card H) (augmentationCocycle H)).symm
+        (Fintype.card H) (augmentationCocycle (R := ℤ) H)).symm
   rw [map_zsmul, map_zero]
   calc
-    (Fintype.card H : ℤ) • e.hom (augmentationConnectingGenerator H) =
+    (Fintype.card H : ℤ) • e.hom (augmentationConnectingGenerator (R := ℤ) H) =
         (Fintype.card H : ℤ) •
           groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-            (augmentationCocycle H) := congrArg _ hgen
+            (augmentationCocycle (R := ℤ) H) := congrArg _ hgen
     _ = groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-          ((Fintype.card H : ℤ) • augmentationCocycle H) := hπ
+          ((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H) := hπ
     _ = 0 := by
       rw [groupCohomology.H1π_eq_zero_iff]
       exact ⟨augmentationNormPrimitive H, augmentationNormPrimitive_spec H⟩
 
-/-- If a cyclic `ℤ`-module is identified with `ℤ/dℤ`, every integer annihilating a generator
+/-- If a cyclic `ℤ`-module is identified with `ℤ/dR`, every integer annihilating a generator
 is divisible by `d`. -/
 private theorem card_dvd_of_generator {M : ModuleCat ℤ} (d : ℕ)
     (e : M ≅ ModuleCat.of ℤ (ZMod d)) (r : M)
@@ -3568,12 +3694,12 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
   intro H _
   let c := tateH2Representative A u
   let conn := classModuleConnecting A c H
-  have hgen : conn (augmentationConnectingGenerator H) = tateRes2 A H u := by
+  have hgen : conn (augmentationConnectingGenerator (R := ℤ) H) = tateRes2 A H u := by
     simpa [conn, c] using classModule_connecting_generator A u H
   have hsurj : Function.Surjective conn := by
     intro y
     obtain ⟨n, hn⟩ := hu H y
-    refine ⟨n • augmentationConnectingGenerator H, ?_⟩
+    refine ⟨n • augmentationConnectingGenerator (R := ℤ) H, ?_⟩
     rw [map_zsmul, hgen, hn]
   have hinj : Function.Injective conn := by
     intro x y hxy
@@ -3581,21 +3707,21 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
     obtain ⟨n, hn⟩ := augmentationConnectingGenerator_spans H y
     have heq : m • tateRes2 A H u = n • tateRes2 A H u := by
       calc
-        m • tateRes2 A H u = conn (m • augmentationConnectingGenerator H) := by
+        m • tateRes2 A H u = conn (m • augmentationConnectingGenerator (R := ℤ) H) := by
           rw [map_zsmul, hgen]
         _ = conn x := congrArg conn hm
         _ = conn y := hxy
-        _ = conn (n • augmentationConnectingGenerator H) := congrArg conn hn.symm
+        _ = conn (n • augmentationConnectingGenerator (R := ℤ) H) := congrArg conn hn.symm
         _ = n • tateRes2 A H u := by rw [map_zsmul, hgen]
     have hzero : (m - n) • tateRes2 A H u = 0 := by
       rw [sub_zsmul]
       exact add_neg_eq_zero.mpr heq
     obtain ⟨k, hk⟩ := hdiv H hzero
-    have hsource : (m - n) • augmentationConnectingGenerator H = 0 := by
+    have hsource : (m - n) • augmentationConnectingGenerator (R := ℤ) H = 0 := by
       rw [hk, mul_comm, mul_zsmul,
         augmentationConnectingGenerator_card_smul_eq_zero, zsmul_zero]
-    have hmn : m • augmentationConnectingGenerator H =
-        n • augmentationConnectingGenerator H := by
+    have hmn : m • augmentationConnectingGenerator (R := ℤ) H =
+        n • augmentationConnectingGenerator (R := ℤ) H := by
       apply sub_eq_zero.mp
       rw [sub_eq_add_neg, ← sub_zsmul]
       exact hsource
@@ -3607,10 +3733,10 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
   let hS := restrictedClassModuleShortExact A c H
   have hSX1 : S.X₁ = Rep.res H.subtype A := rfl
   have hSX2 : S.X₂ = Rep.res H.subtype (tateClassModule A c) := rfl
-  have hSX3 : S.X₃ = Rep.res H.subtype (groupRingAugmentationIdeal G) := rfl
+  have hSX3 : S.X₃ = Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G) := rfl
   let δ := groupCohomology.δ hS 1 2 rfl
   let e1 := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
-    (Rep.res H.subtype (groupRingAugmentationIdeal G))
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
   let e2 := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).app
     (Rep.res H.subtype A)
   have hconn : conn = e1.hom ≫ δ ≫ e2.inv := by
@@ -3766,6 +3892,8 @@ theorem classModule_isTateAcyclic_of_solvable_of_restrictionOrder_of_card_le
     (tateClassModule A (tateH2Representative A u))
     (classModule_H1_H2_isZero_of_restrictionOrder_of_card_le
       A u h1 hfinite hcard hord)
+
+end IntegralClassModuleTail
 
 end ClassModuleConnecting
 

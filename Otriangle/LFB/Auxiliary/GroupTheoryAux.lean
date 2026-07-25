@@ -88,7 +88,7 @@ The commutator is proper by solvability. Extend it to a maximal proper subgroup 
 of the commutator makes `K` normal, and maximality forces every nontrivial cyclic subgroup of
 `G/K` to be the whole quotient. -/
 theorem exists_normal_cyclic_quotient_of_solvable
-    {G : Type} [Group G] [Fintype G] [Nontrivial G] [IsSolvable G] :
+    {G : Type*} [Group G] [Fintype G] [Nontrivial G] [IsSolvable G] :
     ∃ (K : Subgroup G) (hK : K.Normal),
       letI := hK
       Nontrivial (G ⧸ K) ∧ IsCyclic (G ⧸ K) := by

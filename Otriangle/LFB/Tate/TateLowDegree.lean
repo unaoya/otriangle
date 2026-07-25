@@ -629,8 +629,8 @@ degrees forces vanishing in every integral degree.
 The proof transports the two given zero objects by `tatePeriodicity_int` in both directions.
 Integer induction supplies all two-degree translates of either starting degree, and the
 even-or-odd decomposition of `n - r` selects the appropriate translate. -/
-theorem isZero_tate_of_two_periodic {H : Type} [CommGroup H] [Fintype H]
-    (A : Rep ℤ H) (g : H) (hg : ∀ x, x ∈ Subgroup.zpowers g) (r n : ℤ)
+theorem isZero_tate_of_two_periodic {H : Type u'} [CommGroup H] [Fintype H]
+    (A : Rep k H) (g : H) (hg : ∀ x, x ∈ Subgroup.zpowers g) (r n : ℤ)
     (hr : IsZero (tateCohomology A r))
     (hr1 : IsZero (tateCohomology A (r + 1))) :
     IsZero (tateCohomology A n) := by
