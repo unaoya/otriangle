@@ -21,6 +21,8 @@ Tate complex.
 
 ## Main results
 
+- `IsIntegerRing`: a coefficient ring equipped with a chosen isomorphism with `ℤ`, the setting
+  of the genuinely integral statements below (instances: `ℤ` and `ULift.{u} ℤ`).
 - `groupRingAugmentationShortExact`: the sequence `0 → I_G → ℤ[G] → ℤ → 0` is short exact.
 - `IsTateAcyclic`: every finite-subgroup restriction has zero Tate cohomology in every degree.
 - `invariants_shortExact_of_H1_isZero`: subgroup invariants preserve a short exact sequence when
@@ -51,17 +53,27 @@ Tate complex.
 Unless a section says otherwise, everything is stated for `{R G : Type u} [CommRing R]` with
 representations in `Rep R G`, so the machinery applies to groups in any universe (take
 `R := ULift.{u} ℤ`).  Instantiating `R := ℤ` at `u = 0` recovers the former integral statements
-verbatim.  Three blocks are genuinely integral and stay at `Type 0` with `R := ℤ`, each marked by
-its own section:
+verbatim.
+
+The genuinely integral statements are not stated over an arbitrary `R`, but over a coefficient
+ring carrying a chosen isomorphism with the integers, recorded by the class `IsIntegerRing`,
+whose instances are `ℤ` and `ULift.{u} ℤ`.  This concerns the section
+`IntegralClassModuleTail`: `additiveHomToInt_eq_zero`, the vanishing of `H¹(K, R)` it implies,
+the `ZMod`-divisibility criterion `card_dvd_of_generator`, and everything downstream of them
+(`augmentationConnectingGenerator_spans`, the `classModule_H1_H2_*` and
+`classModule_isTateAcyclic_*` family).  These statements are false over a general `R`.
+
+Two blocks stay at `Type 0` with `R := ℤ`, each marked by its own section:
 
 - `IntegerUntwist` / `IntegerRegularTensorIso`: exchanging the module structure carried by a
   representation for the canonical `Module ℤ` structure of its additive group
   (`leftRegularTensorUntwistIso`, `regularTensor_invariants_iso`).  The general-coefficient
   acyclicity chain uses `leftRegularTensorUntwistIsoLike` instead and is unaffected.
-- `IntegralClassModuleTail`: `additiveHomToInt_eq_zero`, the vanishing of `H¹(K, ℤ)` it implies,
-  the `ZMod`-divisibility criterion `card_dvd_of_generator`, and everything downstream of them
-  (`augmentationConnectingGenerator_spans`, `IsTateFundamentalClass`, the `classModule_H1_H2_*`
-  and `classModule_isTateAcyclic_*` family).  These statements are false over a general `R`.
+- `IntegralZModCoefficients`: `classModule_H1_H2_isZero` and
+  `classModule_isTateAcyclic_of_solvable`, whose degree-two hypothesis is an isomorphism of
+  `ℤ`-modules with `ZMod (Fintype.card H)`.  A general integer coefficient ring carries no
+  canonical module structure on `ZMod n`, so the `_of_addEquiv` variants state the same criteria
+  with an additive isomorphism instead; those hold over any `IsIntegerRing`.
 -/
 
 open CategoryTheory Rep Rep.TateLowDegree
@@ -72,6 +84,44 @@ noncomputable section
 namespace LocalFieldBasics
 
 universe u v w
+
+section IntegerCoefficientRing
+
+/-- A commutative ring equipped with a chosen ring isomorphism to `ℤ`.
+
+Mathlib's `Rep`, `groupCohomology` and `tateCohomology` are single-universe: the coefficient
+ring and the group must live in the same universe.  A statement about integral coefficients for
+a group `G : Type u` therefore has to be phrased over a coefficient ring in `Type u`, and this
+class records exactly the data making such a ring "the integers".  The two intended instances
+are `ℤ` itself (for `u = 0`) and `ULift.{u} ℤ`. -/
+class IsIntegerRing (R : Type u) [CommRing R] where
+  /-- The chosen ring isomorphism with the integers. -/
+  toIntRingEquiv : R ≃+* ℤ
+
+instance : IsIntegerRing ℤ := ⟨RingEquiv.refl ℤ⟩
+
+instance : IsIntegerRing (ULift.{u} ℤ) := ⟨ULift.ringEquiv⟩
+
+variable (R : Type u) [CommRing R] [IsIntegerRing R]
+
+/-- The chosen ring isomorphism of an integer coefficient ring with `ℤ`. -/
+abbrev intRingEquiv : R ≃+* ℤ := IsIntegerRing.toIntRingEquiv
+
+variable {R}
+
+/-- Every element of an integer coefficient ring is the integer cast of its image in `ℤ`. -/
+theorem intCast_intRingEquiv (r : R) : ((intRingEquiv R r : ℤ) : R) = r := by
+  apply (intRingEquiv R).injective
+  rw [map_intCast, Int.cast_id]
+
+/-- Scalar multiplication over an integer coefficient ring is the integral one, transported
+along the chosen isomorphism. -/
+theorem smul_eq_intRingEquiv_zsmul {M : Type v} [AddCommGroup M] [Module R M] (r : R) (x : M) :
+    r • x = intRingEquiv R r • x := by
+  conv_lhs => rw [← intCast_intRingEquiv r]
+  exact Int.cast_smul_eq_zsmul R _ x
+
+end IntegerCoefficientRing
 
 section TateDegreeTwo
 
@@ -3399,19 +3449,18 @@ private theorem groupCohomologyH2_leftRegular_isZero (H : Subgroup G) [Fintype H
 section IntegralClassModuleTail
 
 /-!
-The remainder of this section is genuinely integral and stays at `Type 0` with `R := ℤ`:
-`additiveHomToInt_eq_zero` (finite groups have no nonzero additive maps to the coefficients),
-the resulting vanishing of `H¹(K, ℤ)`, and the `ZMod`-divisibility criterion
-`card_dvd_of_generator` all use `ℤ`-arithmetic that has no analogue over an arbitrary
-commutative coefficient ring.  Every declaration above is stated over a general `R` in an
-arbitrary universe and specializes here at `R := ℤ`, `u := 0`.
+The remainder of this section is genuinely integral: `additiveHomToInt_eq_zero` (finite groups
+have no nonzero additive maps to the coefficients), the resulting vanishing of `H¹(K, R)`, and
+the `ZMod`-divisibility criterion `card_dvd_of_generator` all use `ℤ`-arithmetic that has no
+analogue over an arbitrary commutative coefficient ring.  They are therefore stated over a
+coefficient ring carrying a chosen isomorphism with the integers, i.e. an `IsIntegerRing`.
+Instantiating at `R := ℤ` recovers the former integral statements verbatim, and `R := ULift.{u} ℤ`
+makes them available for groups in an arbitrary universe.
 -/
 
-variable {G : Type} [Group G] [Fintype G]
-
-/-- Every additive homomorphism from a finite group to the integers is zero. -/
-private theorem additiveHomToInt_eq_zero {K : Type} [Group K] [Fintype K]
-    (f : Additive K →+ ℤ) : f = 0 := by
+/-- Every additive homomorphism from a finite group to an integer coefficient ring is zero. -/
+private theorem additiveHomToInt_eq_zero [IsIntegerRing R] {K : Type u} [Group K] [Fintype K]
+    (f : Additive K →+ R) : f = 0 := by
   apply AddMonoidHom.ext
   intro h
   have hh : Fintype.card K • h = 0 := by
@@ -3419,100 +3468,109 @@ private theorem additiveHomToInt_eq_zero {K : Type} [Group K] [Fintype K]
     exact pow_card_eq_one
   have hf := f.map_nsmul (Fintype.card K) h
   rw [hh, map_zero] at hf
-  simp only [nsmul_eq_mul] at hf
   have hcard : 0 < Fintype.card K := Fintype.card_pos
   change f h = 0
-  nlinarith
+  apply (intRingEquiv R).injective
+  rw [map_zero]
+  have hz : (Fintype.card K) • intRingEquiv R (f h) = 0 := by
+    rw [← map_nsmul, ← hf, map_zero]
+  rw [nsmul_eq_mul] at hz
+  rcases mul_eq_zero.1 hz with h3 | h3
+  · exact absurd (Nat.cast_eq_zero.1 h3) hcard.ne'
+  · exact h3
 
-/-- The first cohomology of a finite group with trivial integral coefficients vanishes. -/
-private theorem groupCohomologyH1_trivialInt_isZero {K : Type} [Group K] [Fintype K] :
-    IsZero (groupCohomology (Rep.trivial ℤ K ℤ) 1) := by
-  have hsub : Subsingleton (Additive K →+ ℤ) :=
+/-- The first cohomology of a finite group with trivial integer coefficients vanishes. -/
+private theorem groupCohomologyH1_trivialInt_isZero [IsIntegerRing R] {K : Type u} [Group K]
+    [Fintype K] : IsZero (groupCohomology (Rep.trivial R K R) 1) := by
+  have hsub : Subsingleton (Additive K →+ R) :=
     ⟨fun f g => by rw [additiveHomToInt_eq_zero f, additiveHomToInt_eq_zero g]⟩
-  have hzero : IsZero (ModuleCat.of ℤ (Additive K →+ ℤ)) := by
+  have hzero : IsZero (ModuleCat.of R (Additive K →+ R)) := by
     rw [ModuleCat.isZero_iff_subsingleton]
     exact hsub
-  exact hzero.of_iso (groupCohomology.H1IsoOfIsTrivial (Rep.trivial ℤ K ℤ))
+  exact hzero.of_iso (groupCohomology.H1IsoOfIsTrivial (Rep.trivial R K R))
 
 /-- The group-ring augmentation extension restricted to `H`. -/
 private noncomputable abbrev restrictedAugmentationShortComplex (H : Subgroup G) :
-    ShortComplex (Rep ℤ H) :=
-  (groupRingAugmentationShortComplex (R := ℤ) G).map (Rep.resFunctor H.subtype)
+    ShortComplex (Rep R H) :=
+  (groupRingAugmentationShortComplex (R := R) G).map (Rep.resFunctor H.subtype)
 
 /-- The restricted group-ring augmentation extension remains short exact. -/
 private theorem restrictedAugmentationShortExact (H : Subgroup G) :
-    (restrictedAugmentationShortComplex H).ShortExact :=
-  (Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact (R := ℤ) G)
+    (restrictedAugmentationShortComplex (R := R) H).ShortExact :=
+  (Rep.shortExact_res H.subtype).2 (groupRingAugmentationShortExact (R := R) G)
 
 /-- The second cohomology of the restricted augmentation ideal vanishes. -/
-private theorem groupCohomologyH2_augmentationIdeal_isZero (H : Subgroup G) [Fintype H] :
-    IsZero (groupCohomology (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G)) 2) := by
-  let S := restrictedAugmentationShortComplex H
-  exact (groupCohomology.mapShortComplex₁_exact (restrictedAugmentationShortExact H) rfl).isZero_X₂
+private theorem groupCohomologyH2_augmentationIdeal_isZero [IsIntegerRing R] (H : Subgroup G)
+    [Fintype H] :
+    IsZero (groupCohomology (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) 2) :=
+  (groupCohomology.mapShortComplex₁_exact
+      (restrictedAugmentationShortExact (R := R) H) rfl).isZero_X₂
     (groupCohomologyH1_trivialInt_isZero.eq_of_src _ _)
     ((groupCohomologyH2_leftRegular_isZero H).eq_of_tgt _ _)
 
 /-- The invariant element `1` in the trivial quotient of the augmentation sequence. -/
 private noncomputable def augmentationInvariantOne (H : Subgroup G) :
-    (restrictedAugmentationShortComplex H).X₃.ρ.invariants :=
-  ⟨(1 : ℤ), by intro h; rfl⟩
+    (restrictedAugmentationShortComplex (R := R) H).X₃.ρ.invariants :=
+  ⟨(1 : R), by intro h; rfl⟩
 
 /-- The ordinary augmentation connecting map sends `1` to the cocycle `h ↦ [h]-[1]`. -/
 private theorem augmentationOrdinaryConnecting_generator (H : Subgroup G) [Fintype H] :
-    groupCohomology.δ (restrictedAugmentationShortExact H) 0 1 rfl
+    groupCohomology.δ (restrictedAugmentationShortExact (R := R) H) 0 1 rfl
         ((groupCohomology.H0Iso
-          (restrictedAugmentationShortComplex H).X₃).inv (augmentationInvariantOne H)) =
-      groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-        (augmentationCocycle (R := ℤ) H) := by
-  let S := restrictedAugmentationShortComplex H
+          (restrictedAugmentationShortComplex (R := R) H).X₃).inv
+            (augmentationInvariantOne H)) =
+      groupCohomology.H1π (restrictedAugmentationShortComplex (R := R) H).X₁
+        (augmentationCocycle (R := R) H) := by
+  let S := restrictedAugmentationShortComplex (R := R) H
   let z : S.X₃.ρ.invariants := augmentationInvariantOne H
   let y : S.X₂ := MonoidAlgebra.single (1 : G) 1
   have hy : S.g.hom y = z := by
-    change (groupRingAugmentation (R := ℤ) G).hom (MonoidAlgebra.single (1 : G) 1) = (1 : ℤ)
+    change (groupRingAugmentation (R := R) G).hom (MonoidAlgebra.single (1 : G) 1) = (1 : R)
     simp [groupRingAugmentation]
-  have hx : S.f.hom ∘ (⇑(augmentationCocycle (R := ℤ) H)) =
+  have hx : S.f.hom ∘ (⇑(augmentationCocycle (R := R) H)) =
       groupCohomology.d₀₁ S.X₂ y := by
     funext h
     rw [groupCohomology.d₀₁_hom_apply]
-    change (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationCochainValue (h : G)) =
-      (Rep.leftRegular ℤ G).ρ (h : G) (MonoidAlgebra.single (1 : G) 1) -
+    change (groupRingAugmentationIdealι (R := R) G).hom (augmentationCochainValue (h : G)) =
+      (Rep.leftRegular R G).ρ (h : G) (MonoidAlgebra.single (1 : G) 1) -
         MonoidAlgebra.single (1 : G) 1
     rw [augmentationCochainValue_spec]
     simp [augmentationDifference]
     rfl
-  have hδ := groupCohomology.δ₀_apply (restrictedAugmentationShortExact H)
-    z y hy (⇑(augmentationCocycle (R := ℤ) H)) hx
+  have hδ := groupCohomology.δ₀_apply (restrictedAugmentationShortExact (R := R) H)
+    z y hy (⇑(augmentationCocycle (R := R) H)) hx
   exact hδ
 
 /-- The canonical augmentation class spans degree-one Tate cohomology of the augmentation ideal. -/
-private theorem augmentationConnectingGenerator_spans (H : Subgroup G) [Fintype H]
+private theorem augmentationConnectingGenerator_spans [IsIntegerRing R] (H : Subgroup G)
+    [Fintype H]
     (x : ↥(tateCohomology
-      (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G)) 1)) :
-    ∃ n : ℤ, n • augmentationConnectingGenerator (R := ℤ) H = x := by
-  let S := restrictedAugmentationShortComplex H
-  let e := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
-    (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
-  let d := groupCohomology.δ (restrictedAugmentationShortExact H) 0 1 rfl
+      (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)) 1)) :
+    ∃ n : ℤ, n • augmentationConnectingGenerator (R := R) H = x := by
+  let S := restrictedAugmentationShortComplex (R := R) H
+  let e := (TateCohomology.isoGroupCohomology (R := R) (G := H) 1).app
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
+  let d := groupCohomology.δ (restrictedAugmentationShortExact (R := R) H) 0 1 rfl
   letI : Epi d := groupCohomology.epi_δ_of_isZero
-    (restrictedAugmentationShortExact H) 0 (groupCohomologyH1_leftRegular_isZero H)
+    (restrictedAugmentationShortExact (R := R) H) 0 (groupCohomologyH1_leftRegular_isZero H)
   obtain ⟨q, hq⟩ := (ModuleCat.epi_iff_surjective d).1 inferInstance (e.hom x)
   induction q using groupCohomology.H0_induction_on with
   | h z =>
-      let n : ℤ := z.1
-      have hz : z = n • augmentationInvariantOne H := by
+      let n : ℤ := intRingEquiv R z.1
+      have hz : z = n • augmentationInvariantOne (R := R) H := by
         apply Subtype.ext
-        change (z.1 : ℤ) = (n : ℤ) • (1 : ℤ)
+        change (z.1 : R) = (n : ℤ) • (1 : R)
         rw [zsmul_eq_mul, mul_one]
-        rfl
-      have hgen : e.hom (augmentationConnectingGenerator (R := ℤ) H) =
-          groupCohomology.H1π S.X₁ (augmentationCocycle (R := ℤ) H) := by
+        exact (intCast_intRingEquiv (R := R) z.1).symm
+      have hgen : e.hom (augmentationConnectingGenerator (R := R) H) =
+          groupCohomology.H1π S.X₁ (augmentationCocycle (R := R) H) := by
         rw [augmentationConnectingGenerator]
         exact e.inv_hom_id_apply _
       refine ⟨n, ?_⟩
       apply (ModuleCat.mono_iff_injective e.hom).1 inferInstance
       rw [map_zsmul, hgen]
       calc
-        n • groupCohomology.H1π S.X₁ (augmentationCocycle (R := ℤ) H) =
+        n • groupCohomology.H1π S.X₁ (augmentationCocycle (R := R) H) =
             n • d ((groupCohomology.H0Iso S.X₃).inv (augmentationInvariantOne H)) := by
               rw [augmentationOrdinaryConnecting_generator]
         _ = d ((groupCohomology.H0Iso S.X₃).inv
@@ -3523,10 +3581,10 @@ private theorem augmentationConnectingGenerator_spans (H : Subgroup G) [Fintype 
 
 /-- A primitive witnessing that the order of the canonical augmentation class divides `|H|`. -/
 private noncomputable def augmentationNormPrimitive (H : Subgroup G) [Fintype H] :
-    Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G) :=
+    Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G) :=
   augmentationIdealLift
-    ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
-      (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
+    ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) (1 : R) -
+      (Rep.res H.subtype (Rep.leftRegular R G)).ρ.norm
         (MonoidAlgebra.single (1 : G) 1)) (by
       rw [map_sub, map_zsmul]
       simp only [Representation.norm, LinearMap.sum_apply, map_sum]
@@ -3534,109 +3592,109 @@ private noncomputable def augmentationNormPrimitive (H : Subgroup G) [Fintype H]
 
 /-- The norm primitive has coboundary `|H|` times the canonical augmentation cocycle. -/
 private theorem augmentationNormPrimitive_spec (H : Subgroup G) [Fintype H] :
-    groupCohomology.d₀₁ (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
+    groupCohomology.d₀₁ (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
       (augmentationNormPrimitive H) =
-        (Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H := by
+        (Fintype.card H : ℤ) • augmentationCocycle (R := R) H := by
   funext h
   rw [groupCohomology.d₀₁_hom_apply]
-  change ((Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G)).ρ h)
+  change ((Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G)).ρ h)
       (augmentationNormPrimitive H) - augmentationNormPrimitive H =
-    (Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H h
-  apply ((Rep.mono_iff_injective (kernel.ι (groupRingAugmentation (R := ℤ) G))).1 inferInstance)
-  change (groupRingAugmentationIdealι (R := ℤ) G).hom
-        (((groupRingAugmentationIdeal (R := ℤ) G).ρ (h : G))
+    (Fintype.card H : ℤ) • augmentationCocycle (R := R) H h
+  apply ((Rep.mono_iff_injective (kernel.ι (groupRingAugmentation (R := R) G))).1 inferInstance)
+  change (groupRingAugmentationIdealι (R := R) G).hom
+        (((groupRingAugmentationIdeal (R := R) G).ρ (h : G))
           (augmentationNormPrimitive H) - augmentationNormPrimitive H) =
-      (groupRingAugmentationIdealι (R := ℤ) G).hom
-        (((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H) h)
+      (groupRingAugmentationIdealι (R := R) G).hom
+        (((Fintype.card H : ℤ) • augmentationCocycle (R := R) H) h)
   rw [map_sub, Rep.hom_comm_apply]
-  change (Rep.leftRegular ℤ G).ρ (h : G)
-        ((groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationNormPrimitive H)) -
-      (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationNormPrimitive H) =
-    (groupRingAugmentationIdealι (R := ℤ) G).hom
-      ((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H h)
+  change (Rep.leftRegular R G).ρ (h : G)
+        ((groupRingAugmentationIdealι (R := R) G).hom (augmentationNormPrimitive H)) -
+      (groupRingAugmentationIdealι (R := R) G).hom (augmentationNormPrimitive H) =
+    (groupRingAugmentationIdealι (R := R) G).hom
+      ((Fintype.card H : ℤ) • augmentationCocycle (R := R) H h)
   rw [map_zsmul]
-  have hprim : (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationNormPrimitive H) =
-      (Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
-        (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
+  have hprim : (groupRingAugmentationIdealι (R := R) G).hom (augmentationNormPrimitive H) =
+      (Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) (1 : R) -
+        (Rep.res H.subtype (Rep.leftRegular R G)).ρ.norm
           (MonoidAlgebra.single (1 : G) 1) := by
     apply augmentationIdealLift_spec
   rw [hprim]
   change _ = (Fintype.card H : ℤ) •
-    (groupRingAugmentationIdealι (R := ℤ) G).hom (augmentationCochainValue (h : G))
+    (groupRingAugmentationIdealι (R := R) G).hom (augmentationCochainValue (h : G))
   rw [augmentationCochainValue_spec]
-  change (Rep.leftRegular ℤ G).ρ (h : G)
-        ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
-          (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
+  change (Rep.leftRegular R G).ρ (h : G)
+        ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) (1 : R) -
+          (Rep.res H.subtype (Rep.leftRegular R G)).ρ.norm
             (MonoidAlgebra.single (1 : G) 1)) -
-      ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) 1 -
-        (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
+      ((Fintype.card H : ℤ) • MonoidAlgebra.single (1 : G) (1 : R) -
+        (Rep.res H.subtype (Rep.leftRegular R G)).ρ.norm
           (MonoidAlgebra.single (1 : G) 1)) =
         (Fintype.card H : ℤ) • augmentationDifference (h : G)
-  have hnorm := (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.self_norm_apply h
+  have hnorm := (Rep.res H.subtype (Rep.leftRegular R G)).ρ.self_norm_apply h
     (MonoidAlgebra.single (1 : G) 1)
-  change (Rep.leftRegular ℤ G).ρ (h : G)
-      ((Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
+  change (Rep.leftRegular R G).ρ (h : G)
+      ((Rep.res H.subtype (Rep.leftRegular R G)).ρ.norm
         (MonoidAlgebra.single (1 : G) 1)) =
-    (Rep.res H.subtype (Rep.leftRegular ℤ G)).ρ.norm
+    (Rep.res H.subtype (Rep.leftRegular R G)).ρ.norm
       (MonoidAlgebra.single (1 : G) 1) at hnorm
   rw [map_sub, map_zsmul, hnorm]
-  simp only [augmentationDifference, smul_sub, MonoidAlgebra.smul_single']
+  simp only [augmentationDifference, smul_sub]
   simp
 
 /-- The order of the canonical augmentation class divides the subgroup cardinality. -/
 private theorem augmentationConnectingGenerator_card_smul_eq_zero
     (H : Subgroup G) [Fintype H] :
-    (Fintype.card H : ℤ) • augmentationConnectingGenerator (R := ℤ) H = 0 := by
-  let e := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
-    (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
+    (Fintype.card H : ℤ) • augmentationConnectingGenerator (R := R) H = 0 := by
+  let e := (TateCohomology.isoGroupCohomology (R := R) (G := H) 1).app
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
   apply (ModuleCat.mono_iff_injective e.hom).1 inferInstance
-  have hgen : e.hom (augmentationConnectingGenerator (R := ℤ) H) =
-      groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-        (augmentationCocycle (R := ℤ) H) := by
+  have hgen : e.hom (augmentationConnectingGenerator (R := R) H) =
+      groupCohomology.H1π (restrictedAugmentationShortComplex (R := R) H).X₁
+        (augmentationCocycle (R := R) H) := by
     rw [augmentationConnectingGenerator]
     exact e.inv_hom_id_apply _
   have hπ : (Fintype.card H : ℤ) •
-        groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-          (augmentationCocycle (R := ℤ) H) =
-      groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-        ((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H) := by
+        groupCohomology.H1π (restrictedAugmentationShortComplex (R := R) H).X₁
+          (augmentationCocycle (R := R) H) =
+      groupCohomology.H1π (restrictedAugmentationShortComplex (R := R) H).X₁
+        ((Fintype.card H : ℤ) • augmentationCocycle (R := R) H) := by
     exact (map_zsmul (groupCohomology.H1π
-      (restrictedAugmentationShortComplex H).X₁).hom
-        (Fintype.card H) (augmentationCocycle (R := ℤ) H)).symm
+      (restrictedAugmentationShortComplex (R := R) H).X₁).hom
+        (Fintype.card H) (augmentationCocycle (R := R) H)).symm
   rw [map_zsmul, map_zero]
   calc
-    (Fintype.card H : ℤ) • e.hom (augmentationConnectingGenerator (R := ℤ) H) =
+    (Fintype.card H : ℤ) • e.hom (augmentationConnectingGenerator (R := R) H) =
         (Fintype.card H : ℤ) •
-          groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-            (augmentationCocycle (R := ℤ) H) := congrArg _ hgen
-    _ = groupCohomology.H1π (restrictedAugmentationShortComplex H).X₁
-          ((Fintype.card H : ℤ) • augmentationCocycle (R := ℤ) H) := hπ
+          groupCohomology.H1π (restrictedAugmentationShortComplex (R := R) H).X₁
+            (augmentationCocycle (R := R) H) := congrArg _ hgen
+    _ = groupCohomology.H1π (restrictedAugmentationShortComplex (R := R) H).X₁
+          ((Fintype.card H : ℤ) • augmentationCocycle (R := R) H) := hπ
     _ = 0 := by
       rw [groupCohomology.H1π_eq_zero_iff]
       exact ⟨augmentationNormPrimitive H, augmentationNormPrimitive_spec H⟩
 
-/-- If a cyclic `ℤ`-module is identified with `ℤ/dR`, every integer annihilating a generator
+/-- If a cyclic additive group is identified with `ℤ/dℤ`, every integer annihilating a generator
 is divisible by `d`. -/
-private theorem card_dvd_of_generator {M : ModuleCat ℤ} (d : ℕ)
-    (e : M ≅ ModuleCat.of ℤ (ZMod d)) (r : M)
+private theorem card_dvd_of_generator {M : Type v} [AddCommGroup M] (d : ℕ)
+    (e : M ≃+ ZMod d) (r : M)
     (hspan : ∀ x : M, ∃ m : ℤ, m • r = x) {n : ℤ} (hn : n • r = 0) :
     (d : ℤ) ∣ n := by
-  obtain ⟨m, hm⟩ := hspan (e.inv (1 : ZMod d))
-  have hm' : m • e.hom r = (1 : ZMod d) := by
+  obtain ⟨m, hm⟩ := hspan (e.symm (1 : ZMod d))
+  have hm' : m • e r = (1 : ZMod d) := by
     rw [← map_zsmul, hm]
-    exact e.inv_hom_id_apply _
-  have hn' : n • e.hom r = 0 := by
+    exact e.apply_symm_apply _
+  have hn' : n • e r = 0 := by
     rw [← map_zsmul, hn, map_zero]
   have hcast : (n : ZMod d) = 0 := by
     calc
       (n : ZMod d) = n • (1 : ZMod d) := by simp
-      _ = n • (m • e.hom r) := by rw [hm']
-      _ = m • (n • e.hom r) := by rw [smul_smul, smul_smul, mul_comm]
+      _ = n • (m • e r) := by rw [hm']
+      _ = m • (n • e r) := by rw [smul_smul, smul_smul, mul_comm]
       _ = 0 := by rw [hn', smul_zero]
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd n d).1 hcast
 
 /-- A Tate fundamental class restricts to a generator in degree two for every finite subgroup. -/
-def IsTateFundamentalClass (A : Rep ℤ G) (u : ↥(tateCohomology A 2)) : Prop :=
+def IsTateFundamentalClass (A : Rep R G) (u : ↥(tateCohomology A 2)) : Prop :=
   ∀ (H : Subgroup G) [Fintype H]
     (x : ↥(tateCohomology (Rep.res H.subtype A) 2)),
     ∃ n : ℤ, n • tateRes2 A H u = x
@@ -3646,7 +3704,7 @@ namespace IsTateFundamentalClass
 /-- Exact order equal to each subgroup cardinality implies the fundamental-class generator
 condition when the restricted degree-two Tate cohomology is finite and has no larger
 cardinality. -/
-theorem of_restrictionOrder_of_card_le (A : Rep ℤ G)
+theorem of_restrictionOrder_of_card_le (A : Rep R G)
     (u : ↥(tateCohomology A 2))
     (hfinite : ∀ (H : Subgroup G) [Fintype H],
       Finite ↥(tateCohomology (Rep.res H.subtype A) 2))
@@ -3679,8 +3737,8 @@ end IsTateFundamentalClass
 
 /-- The class module has vanishing subgroup Tate cohomology in degrees one and two when every
 integer annihilating the restricted class is divisible by the subgroup cardinality. -/
-private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ G)
-    (u : ↥(tateCohomology A 2))
+private theorem classModule_H1_H2_isZero_of_restrictionDivisibility [IsIntegerRing R]
+    (A : Rep R G) (u : ↥(tateCohomology A 2))
     (h1 : ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology (Rep.res H.subtype A) 1))
     (hdiv : ∀ (H : Subgroup G) [Fintype H] {n : ℤ},
@@ -3694,12 +3752,12 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
   intro H _
   let c := tateH2Representative A u
   let conn := classModuleConnecting A c H
-  have hgen : conn (augmentationConnectingGenerator (R := ℤ) H) = tateRes2 A H u := by
+  have hgen : conn (augmentationConnectingGenerator (R := R) H) = tateRes2 A H u := by
     simpa [conn, c] using classModule_connecting_generator A u H
   have hsurj : Function.Surjective conn := by
     intro y
     obtain ⟨n, hn⟩ := hu H y
-    refine ⟨n • augmentationConnectingGenerator (R := ℤ) H, ?_⟩
+    refine ⟨n • augmentationConnectingGenerator (R := R) H, ?_⟩
     rw [map_zsmul, hgen, hn]
   have hinj : Function.Injective conn := by
     intro x y hxy
@@ -3707,21 +3765,21 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
     obtain ⟨n, hn⟩ := augmentationConnectingGenerator_spans H y
     have heq : m • tateRes2 A H u = n • tateRes2 A H u := by
       calc
-        m • tateRes2 A H u = conn (m • augmentationConnectingGenerator (R := ℤ) H) := by
+        m • tateRes2 A H u = conn (m • augmentationConnectingGenerator (R := R) H) := by
           rw [map_zsmul, hgen]
         _ = conn x := congrArg conn hm
         _ = conn y := hxy
-        _ = conn (n • augmentationConnectingGenerator (R := ℤ) H) := congrArg conn hn.symm
+        _ = conn (n • augmentationConnectingGenerator (R := R) H) := congrArg conn hn.symm
         _ = n • tateRes2 A H u := by rw [map_zsmul, hgen]
     have hzero : (m - n) • tateRes2 A H u = 0 := by
       rw [sub_zsmul]
       exact add_neg_eq_zero.mpr heq
     obtain ⟨k, hk⟩ := hdiv H hzero
-    have hsource : (m - n) • augmentationConnectingGenerator (R := ℤ) H = 0 := by
+    have hsource : (m - n) • augmentationConnectingGenerator (R := R) H = 0 := by
       rw [hk, mul_comm, mul_zsmul,
         augmentationConnectingGenerator_card_smul_eq_zero, zsmul_zero]
-    have hmn : m • augmentationConnectingGenerator (R := ℤ) H =
-        n • augmentationConnectingGenerator (R := ℤ) H := by
+    have hmn : m • augmentationConnectingGenerator (R := R) H =
+        n • augmentationConnectingGenerator (R := R) H := by
       apply sub_eq_zero.mp
       rw [sub_eq_add_neg, ← sub_zsmul]
       exact hsource
@@ -3733,11 +3791,11 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
   let hS := restrictedClassModuleShortExact A c H
   have hSX1 : S.X₁ = Rep.res H.subtype A := rfl
   have hSX2 : S.X₂ = Rep.res H.subtype (tateClassModule A c) := rfl
-  have hSX3 : S.X₃ = Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G) := rfl
+  have hSX3 : S.X₃ = Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G) := rfl
   let δ := groupCohomology.δ hS 1 2 rfl
-  let e1 := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
-    (Rep.res H.subtype (groupRingAugmentationIdeal (R := ℤ) G))
-  let e2 := (TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).app
+  let e1 := (TateCohomology.isoGroupCohomology (R := R) (G := H) 1).app
+    (Rep.res H.subtype (groupRingAugmentationIdeal (R := R) G))
+  let e2 := (TateCohomology.isoGroupCohomology (R := R) (G := H) 2).app
     (Rep.res H.subtype A)
   have hconn : conn = e1.hom ≫ δ ≫ e2.inv := by
     rfl
@@ -3750,7 +3808,7 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
   have hA1 : IsZero (groupCohomology S.X₁ 1) := by
     rw [hSX1]
     have h := (h1 H).of_iso
-      ((TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app
+      ((TateCohomology.isoGroupCohomology (R := R) (G := H) 1).app
         (Rep.res H.subtype A)).symm
     exact h
   have hI2 : IsZero (groupCohomology S.X₃ 2) := by
@@ -3777,21 +3835,21 @@ private theorem classModule_H1_H2_isZero_of_restrictionDivisibility (A : Rep ℤ
   have hC2 : IsZero (groupCohomology S.X₂ 2) :=
     (groupCohomology.mapShortComplex₂_exact hS 2).isZero_X₂ hT2f hT2g
   have ht1 : IsZero (tateCohomology S.X₂ 1) :=
-    hC1.of_iso ((TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 1).app S.X₂)
+    hC1.of_iso ((TateCohomology.isoGroupCohomology (R := R) (G := H) 1).app S.X₂)
   have ht2 : IsZero (tateCohomology S.X₂ 2) :=
-    hC2.of_iso ((TateCohomology.isoGroupCohomology (R := ℤ) (G := H) 2).app S.X₂)
+    hC2.of_iso ((TateCohomology.isoGroupCohomology (R := R) (G := H) 2).app S.X₂)
   rw [hSX2] at ht1 ht2
   exact And.intro ht1 ht2
 
 /-- The class module has vanishing subgroup Tate cohomology in degrees one and two under the
-Hilbert-90, cyclic-order, and fundamental-class hypotheses. -/
-theorem classModule_H1_H2_isZero (A : Rep ℤ G)
+Hilbert-90 hypothesis together with additive cyclic-order identifications in degree two and the
+fundamental-class generator condition. -/
+theorem classModule_H1_H2_isZero_of_addEquiv [IsIntegerRing R] (A : Rep R G)
     (u : ↥(tateCohomology A 2))
     (h1 : ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology (Rep.res H.subtype A) 1))
     (h2 : ∀ (H : Subgroup G) [Fintype H],
-      Nonempty (tateCohomology (Rep.res H.subtype A) 2 ≅
-        ModuleCat.of ℤ (ZMod (Fintype.card H))))
+      Nonempty (↥(tateCohomology (Rep.res H.subtype A) 2) ≃+ ZMod (Fintype.card H)))
     (hu : IsTateFundamentalClass A u) :
     ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology
@@ -3807,7 +3865,7 @@ theorem classModule_H1_H2_isZero (A : Rep ℤ G)
 /-- The class module has vanishing subgroup Tate cohomology in degrees one and two when the
 restricted fundamental class has order equal to the subgroup cardinality and separately
 satisfies the generator condition. -/
-theorem classModule_H1_H2_isZero_of_restrictionOrder (A : Rep ℤ G)
+theorem classModule_H1_H2_isZero_of_restrictionOrder [IsIntegerRing R] (A : Rep R G)
     (u : ↥(tateCohomology A 2))
     (h1 : ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology (Rep.res H.subtype A) 1))
@@ -3827,7 +3885,7 @@ theorem classModule_H1_H2_isZero_of_restrictionOrder (A : Rep ℤ G)
 /-- The class module has vanishing subgroup Tate cohomology in degrees one and two when exact
 restricted orders meet finite degree-two cardinality upper bounds.  The generator condition is
 then automatic. -/
-theorem classModule_H1_H2_isZero_of_restrictionOrder_of_card_le (A : Rep ℤ G)
+theorem classModule_H1_H2_isZero_of_restrictionOrder_of_card_le [IsIntegerRing R] (A : Rep R G)
     (u : ↥(tateCohomology A 2))
     (h1 : ∀ (H : Subgroup G) [Fintype H],
       IsZero (tateCohomology (Rep.res H.subtype A) 1))
@@ -3845,6 +3903,84 @@ theorem classModule_H1_H2_isZero_of_restrictionOrder_of_card_le (A : Rep ℤ G)
   classModule_H1_H2_isZero_of_restrictionOrder A u h1 hord
     (IsTateFundamentalClass.of_restrictionOrder_of_card_le A u hfinite hcard hord)
 
+/-- Over a finite solvable group, the class module attached to a Tate fundamental class with
+additive cyclic-order identifications in degree two is Tate-acyclic. -/
+theorem classModule_isTateAcyclic_of_solvable_of_addEquiv [IsIntegerRing R] [IsSolvable G]
+    (A : Rep R G) (u : ↥(tateCohomology A 2))
+    (h1 : ∀ (H : Subgroup G) [Fintype H],
+      IsZero (tateCohomology (Rep.res H.subtype A) 1))
+    (h2 : ∀ (H : Subgroup G) [Fintype H],
+      Nonempty (↥(tateCohomology (Rep.res H.subtype A) 2) ≃+ ZMod (Fintype.card H)))
+    (hu : IsTateFundamentalClass A u) :
+    IsTateAcyclic (tateClassModule A (tateH2Representative A u)) :=
+  isTateAcyclic_of_H1_H2_of_solvable
+    (tateClassModule A (tateH2Representative A u))
+    (classModule_H1_H2_isZero_of_addEquiv A u h1 h2 hu)
+
+/-- Over a finite solvable group, the class module is Tate-acyclic when the restricted
+fundamental class has order equal to each subgroup cardinality and separately satisfies the
+generator condition. -/
+theorem classModule_isTateAcyclic_of_solvable_of_restrictionOrder [IsIntegerRing R] [IsSolvable G]
+    (A : Rep R G) (u : ↥(tateCohomology A 2))
+    (h1 : ∀ (H : Subgroup G) [Fintype H],
+      IsZero (tateCohomology (Rep.res H.subtype A) 1))
+    (hord : ∀ (H : Subgroup G) [Fintype H],
+      addOrderOf (tateRes2 A H u) = Fintype.card H)
+    (hu : IsTateFundamentalClass A u) :
+    IsTateAcyclic (tateClassModule A (tateH2Representative A u)) :=
+  isTateAcyclic_of_H1_H2_of_solvable
+    (tateClassModule A (tateH2Representative A u))
+    (classModule_H1_H2_isZero_of_restrictionOrder A u h1 hord hu)
+
+/-- Over a finite solvable group, exact restricted orders and finite degree-two cardinality
+upper bounds make the class module Tate-acyclic without a separate generator hypothesis. -/
+theorem classModule_isTateAcyclic_of_solvable_of_restrictionOrder_of_card_le
+    [IsIntegerRing R] [IsSolvable G] (A : Rep R G) (u : ↥(tateCohomology A 2))
+    (h1 : ∀ (H : Subgroup G) [Fintype H],
+      IsZero (tateCohomology (Rep.res H.subtype A) 1))
+    (hfinite : ∀ (H : Subgroup G) [Fintype H],
+      Finite ↥(tateCohomology (Rep.res H.subtype A) 2))
+    (hcard : ∀ (H : Subgroup G) [Fintype H],
+      Nat.card ↥(tateCohomology (Rep.res H.subtype A) 2) ≤ Fintype.card H)
+    (hord : ∀ (H : Subgroup G) [Fintype H],
+      addOrderOf (tateRes2 A H u) = Fintype.card H) :
+    IsTateAcyclic (tateClassModule A (tateH2Representative A u)) :=
+  isTateAcyclic_of_H1_H2_of_solvable
+    (tateClassModule A (tateH2Representative A u))
+    (classModule_H1_H2_isZero_of_restrictionOrder_of_card_le
+      A u h1 hfinite hcard hord)
+
+section IntegralZModCoefficients
+
+/-!
+The two `ZMod`-flavoured criteria below phrase their degree-two hypothesis as an isomorphism of
+`ℤ`-modules with `ZMod (Fintype.card H)`.  That form of the hypothesis only makes sense over `ℤ`
+itself -- a general integer coefficient ring carries no canonical module structure on `ZMod n` --
+so these two statements stay at `R := ℤ`, `u := 0`; they are the `ℤ`-shadows of
+`classModule_H1_H2_isZero_of_addEquiv` and
+`classModule_isTateAcyclic_of_solvable_of_addEquiv`.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
+
+/-- The class module has vanishing subgroup Tate cohomology in degrees one and two under the
+Hilbert-90, cyclic-order, and fundamental-class hypotheses. -/
+theorem classModule_H1_H2_isZero (A : Rep ℤ G)
+    (u : ↥(tateCohomology A 2))
+    (h1 : ∀ (H : Subgroup G) [Fintype H],
+      IsZero (tateCohomology (Rep.res H.subtype A) 1))
+    (h2 : ∀ (H : Subgroup G) [Fintype H],
+      Nonempty (tateCohomology (Rep.res H.subtype A) 2 ≅
+        ModuleCat.of ℤ (ZMod (Fintype.card H))))
+    (hu : IsTateFundamentalClass A u) :
+    ∀ (H : Subgroup G) [Fintype H],
+      IsZero (tateCohomology
+        (Rep.res H.subtype (tateClassModule A (tateH2Representative A u))) 1) ∧
+      IsZero (tateCohomology
+        (Rep.res H.subtype (tateClassModule A (tateH2Representative A u))) 2) :=
+  classModule_H1_H2_isZero_of_addEquiv A u h1
+    (fun H _ => (h2 H).map fun e => e.toLinearEquiv.toAddEquiv) hu
+
 /-- Over a finite solvable group, the class module attached to a Tate fundamental class is
 Tate-acyclic. -/
 theorem classModule_isTateAcyclic_of_solvable [IsSolvable G] (A : Rep ℤ G)
@@ -3860,38 +3996,7 @@ theorem classModule_isTateAcyclic_of_solvable [IsSolvable G] (A : Rep ℤ G)
     (tateClassModule A (tateH2Representative A u))
     (classModule_H1_H2_isZero A u h1 h2 hu)
 
-/-- Over a finite solvable group, the class module is Tate-acyclic when the restricted
-fundamental class has order equal to each subgroup cardinality and separately satisfies the
-generator condition. -/
-theorem classModule_isTateAcyclic_of_solvable_of_restrictionOrder [IsSolvable G]
-    (A : Rep ℤ G) (u : ↥(tateCohomology A 2))
-    (h1 : ∀ (H : Subgroup G) [Fintype H],
-      IsZero (tateCohomology (Rep.res H.subtype A) 1))
-    (hord : ∀ (H : Subgroup G) [Fintype H],
-      addOrderOf (tateRes2 A H u) = Fintype.card H)
-    (hu : IsTateFundamentalClass A u) :
-    IsTateAcyclic (tateClassModule A (tateH2Representative A u)) :=
-  isTateAcyclic_of_H1_H2_of_solvable
-    (tateClassModule A (tateH2Representative A u))
-    (classModule_H1_H2_isZero_of_restrictionOrder A u h1 hord hu)
-
-/-- Over a finite solvable group, exact restricted orders and finite degree-two cardinality
-upper bounds make the class module Tate-acyclic without a separate generator hypothesis. -/
-theorem classModule_isTateAcyclic_of_solvable_of_restrictionOrder_of_card_le
-    [IsSolvable G] (A : Rep ℤ G) (u : ↥(tateCohomology A 2))
-    (h1 : ∀ (H : Subgroup G) [Fintype H],
-      IsZero (tateCohomology (Rep.res H.subtype A) 1))
-    (hfinite : ∀ (H : Subgroup G) [Fintype H],
-      Finite ↥(tateCohomology (Rep.res H.subtype A) 2))
-    (hcard : ∀ (H : Subgroup G) [Fintype H],
-      Nat.card ↥(tateCohomology (Rep.res H.subtype A) 2) ≤ Fintype.card H)
-    (hord : ∀ (H : Subgroup G) [Fintype H],
-      addOrderOf (tateRes2 A H u) = Fintype.card H) :
-    IsTateAcyclic (tateClassModule A (tateH2Representative A u)) :=
-  isTateAcyclic_of_H1_H2_of_solvable
-    (tateClassModule A (tateH2Representative A u))
-    (classModule_H1_H2_isZero_of_restrictionOrder_of_card_le
-      A u h1 hfinite hcard hord)
+end IntegralZModCoefficients
 
 end IntegralClassModuleTail
 
