@@ -8,58 +8,68 @@ This file identifies the inverse image of an abelianization generator under
 The raw coefficient is `+ ULift.up 1`; the private coefficient change used by
 `nakayamaDimensionShift` subsequently sends it to `-1`.
 
-This file stays over `ℤ` at `Type 0`: every statement concerns the trivial *integral*
-representation and `tateMinusTwoTrivialIsoAbelianization`, which are fixed at integral
-coefficients.
+## Coefficients and universes
+
+Everything is proved for `{R G : Type u}` against
+`tateMinusTwoTrivialIsoAbelianizationGeneral`, the coefficient ring being required to be an
+`IsIntegerRing` only where the degree `-2` comparison itself is: the raw cycle, its image in
+degree-one group homology and the transport from `ULift R` to `R` are plain
+`CommRing` statements.  The integral form
+`tateMinusTwoTrivialIsoAbelianization_symm_of`, consumed by the naturality layers, is the
+instance `R := ℤ`, `u := 0` transported along `tateMinusTwoTrivialIsoAbelianizationGeneral_int`.
 -/
 
 open CategoryTheory groupCohomology groupHomology Rep Limits
 
+universe u
+
 namespace LocalFieldBasics
 
+section GeneralGenerator
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
+
 /-- The raw degree `-2` chain with coefficient `+ ULift.up 1` is a Tate cycle. -/
-private lemma tateMinusTwoGenerator_raw_cycle
-    {G : Type} [Group G] [Fintype G] (g : G) :
-    (tateComplex (Rep.trivial ℤ G (ULift.{0} ℤ))).d (-2) (-1)
-        ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+private lemma tateMinusTwoGenerator_raw_cycle (g : G) :
+    (tateComplex (Rep.trivial R G (ULift.{u} R))).d (-2) (-1)
+        ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
           (Finsupp.single g (ULift.up 1))) = 0 := by
-  change (inhomogeneousChains (Rep.trivial ℤ G (ULift.{0} ℤ))).d 1 0
-      ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+  change (inhomogeneousChains (Rep.trivial R G (ULift.{u} R))).d 1 0
+      ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
         (Finsupp.single g (ULift.up 1))) = 0
   rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, eq_d₁₀_comp_inv]
   simp
 
 /-- The raw Tate generator maps to the standard degree-one group-homology generator. -/
-private lemma tateMinusTwoGenerator_raw_to_H1
-    {G : Type} [Group G] [Fintype G] (g : G)
+private lemma tateMinusTwoGenerator_raw_to_H1 (g : G)
     (hmn : (-2 : ℤ) = -(1 + 1 : ℕ)) :
-    (TateCohomology.isoGroupHomology (-2) 1 hmn).hom.app
-        (Rep.trivial ℤ G (ULift.{0} ℤ))
-        ((tateComplex (Rep.trivial ℤ G (ULift.{0} ℤ))).homologyπ (-2)
-          ((tateComplex (Rep.trivial ℤ G (ULift.{0} ℤ))).cyclesMk (i := -2)
-            ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+    ((TateCohomology.isoGroupHomology (-2) 1 hmn).app
+        (Rep.trivial R G (ULift.{u} R))).toLinearEquiv.toAddEquiv
+        ((tateComplex (Rep.trivial R G (ULift.{u} R))).homologyπ (-2)
+          ((tateComplex (Rep.trivial R G (ULift.{u} R))).cyclesMk (i := -2)
+            ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
               (Finsupp.single g (ULift.up 1))) (-1) (by simp)
             (by
-              change ((forget₂ (ModuleCat ℤ) Ab).map
-                ((tateComplex (Rep.trivial ℤ G (ULift.{0} ℤ))).d (-2) (-1)))
-                  ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+              change ((forget₂ (ModuleCat R) Ab).map
+                ((tateComplex (Rep.trivial R G (ULift.{u} R))).d (-2) (-1)))
+                  ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
                     (Finsupp.single g (ULift.up 1))) = 0
               exact tateMinusTwoGenerator_raw_cycle g))) =
-      groupHomology.H1π (Rep.trivial ℤ G (ULift.{0} ℤ))
+      groupHomology.H1π (Rep.trivial R G (ULift.{u} R))
         ((groupHomology.cycles₁IsoOfIsTrivial
-          (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+          (Rep.trivial R G (ULift.{u} R))).inv
             (Finsupp.single g (ULift.up 1))) := by
-  let M : Rep ℤ G := Rep.trivial ℤ G (ULift.{0} ℤ)
+  let M : Rep R G := Rep.trivial R G (ULift.{u} R)
   let K := (tateComplexConnectData M).cochainComplex
   let q : K.cycles (-2) :=
     K.cyclesMk (i := -2)
       ((chainsIso₁ M).inv (Finsupp.single g (ULift.up 1))) (-1) (by simp)
       (by
-        change ((forget₂ (ModuleCat ℤ) Ab).map (K.d (-2) (-1)))
+        change ((forget₂ (ModuleCat R) Ab).map (K.d (-2) (-1)))
           ((chainsIso₁ M).inv (Finsupp.single g (ULift.up 1))) = 0
         exact tateMinusTwoGenerator_raw_cycle g)
   simp only [TateCohomology.isoGroupHomology]
-  change ((tateComplexConnectData (Rep.trivial ℤ G (ULift.{0} ℤ))).homologyIsoNeg
+  change ((tateComplexConnectData (Rep.trivial R G (ULift.{u} R))).homologyIsoNeg
       1 (-2) hmn).hom (K.homologyπ (-2) q) = _
   dsimp only [CochainComplex.ConnectData.homologyIsoNeg, Iso.trans_hom,
     ShortComplex.homologyMapIso_hom]
@@ -137,10 +147,119 @@ private lemma tateMinusTwoGenerator_raw_to_H1
       (Finsupp.single g (ULift.up 1))) (-1) (by simp) _) = _
   apply K.i_cyclesMk
 
+/-- Transporting the degree-one homology generator from `ULift R` coefficients to `R`
+coefficients keeps it the degree-one homology generator. -/
+private lemma tateMinusTwoGenerator_transport (g : G) :
+    (groupHomology.mapIso (A := Rep.trivial R G (ULift.{u} R)) (B := Rep.trivial R G R)
+        (MulEquiv.refl G) ULift.moduleEquiv
+        (by intro g; ext x; rfl) 1).toLinearEquiv.toAddEquiv
+      (groupHomology.H1π (Rep.trivial R G (ULift.{u} R))
+        ((groupHomology.cycles₁IsoOfIsTrivial
+          (Rep.trivial R G (ULift.{u} R))).inv (Finsupp.single g (ULift.up 1)))) =
+      groupHomology.H1π (Rep.trivial R G R)
+        ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial R G R)).inv
+          (Finsupp.single g 1)) := by
+  let e := groupHomology.mapIso
+    (A := Rep.trivial R G (ULift.{u} R)) (B := Rep.trivial R G R)
+    (MulEquiv.refl G) ULift.moduleEquiv
+    (by intro g; ext x; rfl) 1
+  change e.hom
+      (groupHomology.H1π (Rep.trivial R G (ULift.{u} R))
+        ((groupHomology.cycles₁IsoOfIsTrivial
+          (Rep.trivial R G (ULift.{u} R))).inv
+            (Finsupp.single g (ULift.up 1)))) = _
+  dsimp only [e, groupHomology.mapIso]
+  rw [← ConcreteCategory.comp_apply, groupHomology.H1π_comp_map]
+  rw [ConcreteCategory.comp_apply]
+  congr 1
+  apply Subtype.ext
+  let φ : Rep.trivial R G (ULift.{u} R) ⟶ Rep.trivial R G R :=
+    Rep.ofHom ⟨ULift.moduleEquiv.toLinearMap, by intro g; ext x; rfl⟩
+  change
+    ((groupHomology.mapCycles₁ (MonoidHom.id G) φ
+      ((groupHomology.cycles₁IsoOfIsTrivial
+        (Rep.trivial R G (ULift.{u} R))).inv
+          (Finsupp.single g (ULift.up 1)))).1) =
+      (((groupHomology.cycles₁IsoOfIsTrivial
+        (Rep.trivial R G R)).inv (Finsupp.single g 1)).1)
+  rw [groupHomology.coe_mapCycles₁]
+  simp [φ]
+  rw [groupHomology.cycles₁IsoOfIsTrivial_inv_apply,
+    groupHomology.cycles₁IsoOfIsTrivial_inv_apply]
+  simp
+
+variable [IsIntegerRing R]
+
+/-- The universe-polymorphic degree `-2` comparison sends the raw chain at `g` with
+coefficient `+ ULift.up 1` to the corresponding abelianization generator. -/
+private lemma tateMinusTwoTrivialIsoAbelianizationGeneral_raw (g : G) :
+    tateMinusTwoTrivialIsoAbelianizationGeneral
+      ((tateComplex (Rep.trivial R G (ULift.{u} R))).homologyπ (-2)
+        ((tateComplex (Rep.trivial R G (ULift.{u} R))).cyclesMk (i := -2)
+          ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
+            (Finsupp.single g (ULift.up 1))) (-1) (by simp)
+          (by
+            change ((forget₂ (ModuleCat R) Ab).map
+              ((tateComplex (Rep.trivial R G (ULift.{u} R))).d (-2) (-1)))
+                ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
+                  (Finsupp.single g (ULift.up 1))) = 0
+            exact tateMinusTwoGenerator_raw_cycle g))) =
+      Additive.ofMul (Abelianization.of g) := by
+  simp only [tateMinusTwoTrivialIsoAbelianizationGeneral, AddEquiv.trans_apply]
+  rw [tateMinusTwoGenerator_raw_to_H1 g (by norm_num)]
+  refine Eq.trans (congrArg (fun z =>
+    (TensorProduct.rid ℤ (Additive (Abelianization G))).toAddEquiv
+      ((TensorProduct.congr (LinearEquiv.refl ℤ (Additive (Abelianization G)))
+        (intRingEquiv R).toAddEquiv.toIntLinearEquiv).toAddEquiv
+        (groupHomology.H1AddEquivOfIsTrivial (Rep.trivial R G R) z)))
+      (tateMinusTwoGenerator_transport (R := R) g)) ?_
+  rw [groupHomology.H1AddEquivOfIsTrivial_single]
+  simp
+
+/-- The inverse image of an abelianization generator is represented in Tate degree `-2` by
+the raw chain at `g` with coefficient `+ ULift.up 1`, over any integer coefficient ring. -/
+theorem tateMinusTwoTrivialIsoAbelianizationGeneral_symm_of (g : G) :
+    tateMinusTwoTrivialIsoAbelianizationGeneral.symm
+        (Additive.ofMul (Abelianization.of g)) =
+      (tateComplex (Rep.trivial R G (ULift.{u} R))).homologyπ (-2)
+        ((tateComplex (Rep.trivial R G (ULift.{u} R))).cyclesMk (i := -2)
+          ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
+            (Finsupp.single g (ULift.up 1))) (-1) (by simp)
+          (by
+            change ((forget₂ (ModuleCat R) Ab).map
+              ((tateComplex (Rep.trivial R G (ULift.{u} R))).d (-2) (-1)))
+                ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
+                  (Finsupp.single g (ULift.up 1))) = 0
+            exact tateMinusTwoGenerator_raw_cycle g)) := by
+  rw [← tateMinusTwoTrivialIsoAbelianizationGeneral_raw (R := R) g]
+  exact tateMinusTwoTrivialIsoAbelianizationGeneral.symm_apply_apply _
+
+end GeneralGenerator
+
+section IntegralGenerator
+
+/-!
+At integral coefficients the general statements above specialize to the integral ones consumed
+by the naturality layers; the two degree `-2` comparisons agree by
+`tateMinusTwoTrivialIsoAbelianizationGeneral_int`, hence so do their inverses.
+-/
+
+variable {G : Type} [Group G] [Fintype G]
+
+/-- At integral coefficients the inverse of the universe-polymorphic degree `-2` comparison is
+the inverse of the integral one. -/
+theorem tateMinusTwoTrivialIsoAbelianizationGeneral_symm_int
+    (y : Additive (Abelianization G)) :
+    (tateMinusTwoTrivialIsoAbelianizationGeneral
+        (R := ℤ) (G := G)).symm y =
+      tateMinusTwoTrivialIsoAbelianization.symm y := by
+  apply tateMinusTwoTrivialIsoAbelianization.injective
+  rw [AddEquiv.apply_symm_apply, ← tateMinusTwoTrivialIsoAbelianizationGeneral_int,
+    AddEquiv.apply_symm_apply]
+
 /-- The inverse image of an abelianization generator is represented in Tate degree `-2` by
 the raw chain at `g` with coefficient `+ ULift.up 1`. -/
-theorem tateMinusTwoTrivialIsoAbelianization_symm_of
-    {G : Type} [Group G] [Fintype G] (g : G) :
+theorem tateMinusTwoTrivialIsoAbelianization_symm_of (g : G) :
     tateMinusTwoTrivialIsoAbelianization.symm
         (Additive.ofMul (Abelianization.of g)) =
       (tateComplex (Rep.trivial ℤ G (ULift.{0} ℤ))).homologyπ (-2)
@@ -153,48 +272,9 @@ theorem tateMinusTwoTrivialIsoAbelianization_symm_of
                 ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
                   (Finsupp.single g (ULift.up 1))) = 0
             exact tateMinusTwoGenerator_raw_cycle g)) := by
-  apply tateMinusTwoTrivialIsoAbelianization.injective
-  simp [tateMinusTwoTrivialIsoAbelianization]
-  rw [groupHomology.H1AddEquivOfIsTrivial_symm_tmul]
-  rw [tateMinusTwoGenerator_raw_to_H1 g (by norm_num)]
-  let e := groupHomology.mapIso
-    (A := Rep.trivial ℤ G (ULift.{0} ℤ)) (B := Rep.trivial ℤ G ℤ)
-    (MulEquiv.refl G) ULift.moduleEquiv
-    (by intro g; ext x; rfl) 1
-  change e.toLinearEquiv.symm
-      (groupHomology.H1π (Rep.trivial ℤ G ℤ)
-        ((groupHomology.cycles₁IsoOfIsTrivial
-          (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g 1))) =
-    groupHomology.H1π (Rep.trivial ℤ G (ULift.{0} ℤ))
-      ((groupHomology.cycles₁IsoOfIsTrivial
-        (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
-          (Finsupp.single g (ULift.up 1)))
-  apply e.toLinearEquiv.injective
-  rw [LinearEquiv.apply_symm_apply]
-  symm
-  change e.hom
-      (groupHomology.H1π (Rep.trivial ℤ G (ULift.{0} ℤ))
-        ((groupHomology.cycles₁IsoOfIsTrivial
-          (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
-            (Finsupp.single g (ULift.up 1)))) = _
-  dsimp only [e, groupHomology.mapIso]
-  rw [← ConcreteCategory.comp_apply, groupHomology.H1π_comp_map]
-  rw [ConcreteCategory.comp_apply]
-  congr 1
-  apply Subtype.ext
-  let φ : Rep.trivial ℤ G (ULift.{0} ℤ) ⟶ Rep.trivial ℤ G ℤ :=
-    Rep.ofHom ⟨ULift.moduleEquiv.toLinearMap, by intro g; ext x; rfl⟩
-  change
-    ((groupHomology.mapCycles₁ (MonoidHom.id G) φ
-      ((groupHomology.cycles₁IsoOfIsTrivial
-        (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
-          (Finsupp.single g (ULift.up 1)))).1) =
-      (((groupHomology.cycles₁IsoOfIsTrivial
-        (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g 1)).1)
-  rw [groupHomology.coe_mapCycles₁]
-  simp [φ]
-  rw [groupHomology.cycles₁IsoOfIsTrivial_inv_apply,
-    groupHomology.cycles₁IsoOfIsTrivial_inv_apply]
-  simp
+  rw [← tateMinusTwoTrivialIsoAbelianizationGeneral_symm_int]
+  exact tateMinusTwoTrivialIsoAbelianizationGeneral_symm_of g
+
+end IntegralGenerator
 
 end LocalFieldBasics
