@@ -206,7 +206,7 @@ theorem unramifiedBocksteinGroupClass_tower_inflation
     exact Module.finrank_mul_finrank k U V
   have hcocycle :
       groupCohomology.mapCocycles₁ (MonoidHom.id (V ≃ₐ[k] V))
-          (finiteBocksteinScaleMod (V ≃ₐ[k] V) n d)
+          (finiteBocksteinScaleMod (T := ZMod (n * d)) (V ≃ₐ[k] V) n d)
           (groupCohomology.mapCocycles₁ f
             (finiteBocksteinResModHom f n)
             (unramifiedExponentCocycle hU)) =
@@ -226,7 +226,7 @@ theorem unramifiedBocksteinGroupClass_tower_inflation
       (finiteBocksteinClass (U ≃ₐ[k] U) n
         (unramifiedExponentCocycle hU)) = _
   rw [finiteBocksteinClass_map]
-  rw [finiteBocksteinClass_scale (V ≃ₐ[k] V) n d]
+  rw [finiteBocksteinClass_scale (T := ZMod (n * d)) (V ≃ₐ[k] V) n d]
   rw [hcocycle, finiteBocksteinClass_zsmul]
   rw [finiteBocksteinClass_cast hdeg]
   rfl

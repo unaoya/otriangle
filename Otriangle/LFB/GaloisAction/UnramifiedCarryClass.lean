@@ -92,7 +92,8 @@ private noncomputable def unramifiedIntegerCarryCocycle
   letI : NeZero (Module.finrank k U) := ⟨Module.finrank_pos.ne'⟩
   exact ⟨unramifiedIntegerCarry hU,
     groupCohomology.mem_cocycles₂_of_comp_eq_d₁₂
-      (finiteBocksteinShortExact (U ≃ₐ[k] U) (Module.finrank k U))
+      (finiteBocksteinShortExact (S := ZMod (Module.finrank k U))
+        (U ≃ₐ[k] U) (Module.finrank k U))
       (finiteBocksteinMul_comp_unramifiedIntegerCarry hU)⟩
 
 /-- The integral Bockstein class is represented by the integer carry cocycle. -/

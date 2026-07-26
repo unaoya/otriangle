@@ -186,14 +186,14 @@ theorem unramifiedBocksteinGroupClass_compositum_restrict
           (unramifiedExponentCocycle hU) =
         cast (by rw [hd]) (groupCohomology.mapCocycles₁
           (MonoidHom.id (W ≃ₐ[L] W))
-          (finiteBocksteinScaleMod (W ≃ₐ[L] W) m d)
+          (finiteBocksteinScaleMod (T := ZMod (m * d)) (W ≃ₐ[L] W) m d)
           (unramifiedExponentCocycle hW)) := by
     apply Subtype.ext
     funext σ
     change unramifiedExponentCocycle hU (φ σ) =
       ((cast (by rw [hd]) (groupCohomology.mapCocycles₁
           (MonoidHom.id (W ≃ₐ[L] W))
-          (finiteBocksteinScaleMod (W ≃ₐ[L] W) m d)
+          (finiteBocksteinScaleMod (T := ZMod (m * d)) (W ≃ₐ[L] W) m d)
           (unramifiedExponentCocycle hW)) :
         groupCohomology.cocycles₁
           (Rep.trivial ℤ (W ≃ₐ[L] W) (ZMod n))) σ)
