@@ -695,16 +695,16 @@ lemma raw_minusTwo_neg (M : Rep R G)
 end DeltaEvaluation
 
 end GenericDeltaEvaluation
-
-section IntegralULiftBridge
+section GeneralULiftBridge
 
 /-!
-The `ULift` bridge stays over `ℤ` at `Type 0`: it transports the connecting-morphism values into
-the abelianization coordinates of `tateMinusTwoTrivialIsoAbelianization`, whose interface is
-genuinely integral.  It reuses the universe-polymorphic evaluations above at `R := ℤ`, `u := 0`.
+The `ULift` bridge transports the connecting-morphism values into the abelianization coordinates
+of `tateMinusTwoTrivialIsoAbelianizationGeneral`.  It is stated for `{R G : Type u}` over a
+coefficient ring which, where the abelianization coordinates are involved, is additionally an
+`IsIntegerRing`; instantiating `R := ℤ` at `u = 0` recovers the former integral statements.
 -/
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 section DeltaEvaluation
 
@@ -712,20 +712,19 @@ open groupHomology
 
 section ULiftBridge
 
-variable (G) in
-/-- ULift 橋: `trivial (ULift ℤ) → trivial ℤ`（符号なし）。 -/
-def trivULiftToIntHom :
-    Rep.trivial ℤ G (ULift.{0} ℤ) ⟶ Rep.trivial ℤ G ℤ :=
+/-- ULift 橋: `trivial (ULift R) → trivial R`（符号なし）。 -/
+def trivULiftToIntHom (R : Type u) [CommRing R] (G : Type u) [Group G] :
+    Rep.trivial R G (ULift.{u} R) ⟶ Rep.trivial R G R :=
   Rep.ofHom ⟨ULift.moduleEquiv.toLinearMap, by
     intro g
     rfl⟩
 
 variable (H : Subgroup G) [Fintype (G ⧸ H)] [Fintype H]
 
-/-- H 側 ULift 橋: `trivial ℤ ↥H (ULift ℤ) → res (trivial ℤ G ℤ)`。 -/
+/-- H 側 ULift 橋: `trivial R ↥H (ULift R) → res (trivial R G R)`。 -/
 def resTrivULiftToIntHom :
-    Rep.trivial ℤ ↥H (ULift.{0} ℤ) ⟶
-      Rep.res H.subtype (Rep.trivial ℤ G ℤ) :=
+    Rep.trivial R ↥H (ULift.{u} R) ⟶
+      Rep.res H.subtype (Rep.trivial R G R) :=
   Rep.ofHom ⟨ULift.moduleEquiv.toLinearMap, by
     intro k
     rfl⟩
@@ -733,42 +732,42 @@ def resTrivULiftToIntHom :
 omit [Fintype (G ⧸ H)] [Fintype H] in
 /-- G 側 ULift 橋の chains 評価。 -/
 lemma trivULiftToIntHom_chains (g : G) :
-    ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex.map (trivULiftToIntHom G)).f (-2)))
-      ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+    ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex.map (trivULiftToIntHom R G)).f (-2)))
+      ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
         (Finsupp.single g (ULift.up 1))) =
-    (chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (1 : ℤ)) := by
-  change (chainsMap (MonoidHom.id G) (trivULiftToIntHom G)).f 1
-      ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+    (chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (1 : R)) := by
+  change (chainsMap (MonoidHom.id G) (trivULiftToIntHom R G)).f 1
+      ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
         (Finsupp.single g (ULift.up 1))) =
-    (chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (1 : ℤ))
+    (chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (1 : R))
   refine Finsupp.ext fun x => ?_
   simp [chainsIso₁, trivULiftToIntHom]
 
 omit [Fintype G] [Fintype (G ⧸ H)] in
 /-- H 側 ULift 橋の chains 評価。 -/
 lemma resTrivULiftToIntHom_chains (k : ↥H) :
-    ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex.map (resTrivULiftToIntHom H)).f (-2)))
-      ((chainsIso₁ (Rep.trivial ℤ ↥H (ULift.{0} ℤ))).inv
+    ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex.map (resTrivULiftToIntHom (R := R) H)).f (-2)))
+      ((chainsIso₁ (Rep.trivial R ↥H (ULift.{u} R))).inv
         (Finsupp.single k (ULift.up 1))) =
-    (chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-      (Finsupp.single k (1 : ℤ)) := by
-  change (chainsMap (MonoidHom.id ↥H) (resTrivULiftToIntHom H)).f 1
-      ((chainsIso₁ (Rep.trivial ℤ ↥H (ULift.{0} ℤ))).inv
+    (chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+      (Finsupp.single k (1 : R)) := by
+  change (chainsMap (MonoidHom.id ↥H) (resTrivULiftToIntHom (R := R) H)).f 1
+      ((chainsIso₁ (Rep.trivial R ↥H (ULift.{u} R))).inv
         (Finsupp.single k (ULift.up 1))) =
-    (chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-      (Finsupp.single k (1 : ℤ))
+    (chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+      (Finsupp.single k (1 : R))
   refine Finsupp.ext fun x => ?_
   simp [chainsIso₁, resTrivULiftToIntHom]
 
 omit [Fintype (G ⧸ H)] [Fintype H] in
 /-- raw 類は chain 表示の等しさで一致する（proof-irrelevance 込みの congr）。 -/
-lemma raw_minusTwo_congr (M : Rep ℤ G)
-    (z z' : ↑((forget₂ (ModuleCat ℤ) Ab).obj ((tateComplex M).X (-2))))
+lemma raw_minusTwo_congr (M : Rep R G)
+    (z z' : ↑((forget₂ (ModuleCat R) Ab).obj ((tateComplex M).X (-2))))
     (h : z = z')
-    (hz : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).d (-2) (-1))) z = 0)
-    (hz' : ((forget₂ (ModuleCat ℤ) Ab).map
+    (hz : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).d (-2) (-1))) z = 0)
+    (hz' : ((forget₂ (ModuleCat R) Ab).map
       ((tateComplex M).d (-2) (-1))) z' = 0) :
     (tateComplex M).homologyπ (-2)
         ((tateComplex M).cyclesMk (i := -2) z (-1) (by simp) hz) =
@@ -779,40 +778,40 @@ lemma raw_minusTwo_congr (M : Rep ℤ G)
 
 omit [Fintype G] [Fintype (G ⧸ H)] [Fintype H] in
 /-- ULift trivial 係数の raw 生成元は度 −2 サイクル。 -/
-lemma trivULift_raw_cycle {K : Type} [Group K] [Fintype K] (k : K) :
-    ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.trivial ℤ K (ULift.{0} ℤ))).d (-2) (-1)))
-      ((chainsIso₁ (Rep.trivial ℤ K (ULift.{0} ℤ))).inv
+lemma trivULift_raw_cycle {K : Type u} [Group K] [Fintype K] (k : K) :
+    ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.trivial R K (ULift.{u} R))).d (-2) (-1)))
+      ((chainsIso₁ (Rep.trivial R K (ULift.{u} R))).inv
         (Finsupp.single k (ULift.up 1))) = 0 := by
-  change (inhomogeneousChains (Rep.trivial ℤ K (ULift.{0} ℤ))).d 1 0
-      ((chainsIso₁ (Rep.trivial ℤ K (ULift.{0} ℤ))).inv
+  change (inhomogeneousChains (Rep.trivial R K (ULift.{u} R))).d 1 0
+      ((chainsIso₁ (Rep.trivial R K (ULift.{u} R))).inv
         (Finsupp.single k (ULift.up 1))) = 0
   rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, eq_d₁₀_comp_inv]
   rw [ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [show (ModuleCat.Hom.hom (d₁₀ (Rep.trivial ℤ K (ULift.{0} ℤ))))
+  rw [show (ModuleCat.Hom.hom (d₁₀ (Rep.trivial R K (ULift.{u} R))))
       (Finsupp.single k (ULift.up 1)) = 0 from by
     rw [d₁₀_single]
-    show ULift.up (1 : ℤ) - ULift.up 1 = 0
+    show ULift.up (1 : R) - ULift.up 1 = 0
     simp]
   simp
 
 omit [Fintype (G ⧸ H)] [Fintype H] in
-/-- G 側接続: ULift 橋輸送で `isoAb⁻¹[g]` は ℤ 係数 raw 生成元（+1）になる。 -/
-lemma trivULift_transport_isoAb_symm (g : G)
-    (hcyc : ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.trivial ℤ G ℤ)).d (-2) (-1)))
-      ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (1 : ℤ))) = 0) :
+/-- G 側接続: ULift 橋輸送で `isoAb⁻¹[g]` は R 係数 raw 生成元（+1）になる。 -/
+lemma trivULift_transport_isoAb_symm [IsIntegerRing R] (g : G)
+    (hcyc : ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.trivial R G R)).d (-2) (-1)))
+      ((chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (1 : R))) = 0) :
     ConcreteCategory.hom
-      ((tateCohomologyFunctor (-2)).map (trivULiftToIntHom G))
-      (tateMinusTwoTrivialIsoAbelianization.symm
+      ((tateCohomologyFunctor (-2)).map (trivULiftToIntHom R G))
+      ((tateMinusTwoTrivialIsoAbelianizationGeneral (R := R) (G := G)).symm
         (Additive.ofMul (Abelianization.of g))) =
-    (tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-      ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-        ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (1 : ℤ)))
+    (tateComplex (Rep.trivial R G R)).homologyπ (-2)
+      ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+        ((chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (1 : R)))
         (-1) (by simp) hcyc) := by
-  rw [tateMinusTwoTrivialIsoAbelianization_symm_of g]
-  rw [tateMap_raw_minusTwo (trivULiftToIntHom G)
-    ((chainsIso₁ (Rep.trivial ℤ G (ULift.{0} ℤ))).inv
+  rw [tateMinusTwoTrivialIsoAbelianizationGeneral_symm_of (R := R) g]
+  rw [tateMap_raw_minusTwo (trivULiftToIntHom R G)
+    ((chainsIso₁ (Rep.trivial R G (ULift.{u} R))).inv
       (Finsupp.single g (ULift.up 1)))
     (by exact trivULift_raw_cycle g)
     (by rw [trivULiftToIntHom_chains]; exact hcyc)]
@@ -820,24 +819,24 @@ lemma trivULift_transport_isoAb_symm (g : G)
 
 omit [Fintype G] [Fintype (G ⧸ H)] in
 /-- H 側接続: ULift 橋輸送で `isoAb_H⁻¹[k]` は res 係数 raw 生成元（+1）になる。 -/
-lemma resTrivULift_transport_isoAb_symm (k : ↥H)
-    (hcyc : ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d (-2) (-1)))
-      ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-        (Finsupp.single k (1 : ℤ))) = 0) :
+lemma resTrivULift_transport_isoAb_symm [IsIntegerRing R] (k : ↥H)
+    (hcyc : ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).d (-2) (-1)))
+      ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+        (Finsupp.single k (1 : R))) = 0) :
     ConcreteCategory.hom
-      ((tateCohomologyFunctor (-2)).map (resTrivULiftToIntHom H))
-      (tateMinusTwoTrivialIsoAbelianization.symm
+      ((tateCohomologyFunctor (-2)).map (resTrivULiftToIntHom (R := R) H))
+      ((tateMinusTwoTrivialIsoAbelianizationGeneral (R := R) (G := ↥H)).symm
         (Additive.ofMul (Abelianization.of k))) =
-    (tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).homologyπ (-2)
-      ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).cyclesMk
+    (tateComplex (Rep.res H.subtype (Rep.trivial R G R))).homologyπ (-2)
+      ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).cyclesMk
         (i := -2)
-        ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-          (Finsupp.single k (1 : ℤ)))
+        ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+          (Finsupp.single k (1 : R)))
         (-1) (by simp) hcyc) := by
-  rw [tateMinusTwoTrivialIsoAbelianization_symm_of k]
-  rw [tateMap_raw_minusTwo (resTrivULiftToIntHom H)
-    ((chainsIso₁ (Rep.trivial ℤ ↥H (ULift.{0} ℤ))).inv
+  rw [tateMinusTwoTrivialIsoAbelianizationGeneral_symm_of (R := R) k]
+  rw [tateMap_raw_minusTwo (resTrivULiftToIntHom (R := R) H)
+    ((chainsIso₁ (Rep.trivial R ↥H (ULift.{u} R))).inv
       (Finsupp.single k (ULift.up 1)))
     (by exact trivULift_raw_cycle k)
     (by rw [resTrivULiftToIntHom_chains]; exact hcyc)]
@@ -845,11 +844,11 @@ lemma resTrivULift_transport_isoAb_symm (k : ↥H)
 
 omit [Fintype G] [Fintype (G ⧸ H)] [Fintype H] in
 /-- 係数 1 の raw 生成元は係数 −1 の raw 生成元の反数（chain レベルの符号反転）。 -/
-lemma raw_single_one_eq_neg {K : Type} [Group K] [Fintype K] (M : Rep ℤ K)
+lemma raw_single_one_eq_neg {K : Type u} [Group K] [Fintype K] (M : Rep R K)
     (γ : K) (v : ↑M)
-    (h1 : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).d (-2) (-1)))
+    (h1 : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).d (-2) (-1)))
       ((chainsIso₁ M).inv (Finsupp.single γ v)) = 0)
-    (h2 : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).d (-2) (-1)))
+    (h2 : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).d (-2) (-1)))
       ((chainsIso₁ M).inv (Finsupp.single γ (-v))) = 0) :
     (tateComplex M).homologyπ (-2)
         ((tateComplex M).cyclesMk (i := -2)
@@ -861,12 +860,12 @@ lemma raw_single_one_eq_neg {K : Type} [Group K] [Fintype K] (M : Rep ℤ K)
   congr 1
   apply (Preadditive.mono_iff_injective
     ((tateComplex M).iCycles (-2))).1 inferInstance
-  have hL : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).iCycles (-2)))
+  have hL : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).iCycles (-2)))
       ((tateComplex M).cyclesMk (i := -2)
         ((chainsIso₁ M).inv (Finsupp.single γ v)) (-1) (by simp) h1) =
       (chainsIso₁ M).inv (Finsupp.single γ v) :=
     (tateComplex M).i_cyclesMk _ _ _ _
-  have hR : ((forget₂ (ModuleCat ℤ) Ab).map ((tateComplex M).iCycles (-2)))
+  have hR : ((forget₂ (ModuleCat R) Ab).map ((tateComplex M).iCycles (-2)))
       ((tateComplex M).cyclesMk (i := -2)
         ((chainsIso₁ M).inv (Finsupp.single γ (-v))) (-1) (by simp) h2) =
       (chainsIso₁ M).inv (Finsupp.single γ (-v)) :=
@@ -881,78 +880,78 @@ lemma raw_single_one_eq_neg {K : Type} [Group K] [Fintype K] (M : Rep ℤ K)
 
 /-- **Ver 同定（最終形）**: `isoAb` 座標で、δ-共役した度 −1 restriction は
 群論的 transfer（Verlagerung）に一致する。 -/
-theorem tateHm1Res_delta_transfer [H.FiniteIndex] (g : G)
-    (hcycG : ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.trivial ℤ G ℤ)).d (-2) (-1)))
-      ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g (1 : ℤ))) = 0)
-    (hcycG' : ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.trivial ℤ G ℤ)).d (-2) (-1)))
-      ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
-        (Finsupp.single g (-(1 : ℤ)))) = 0)
-    (hcycH : ∀ k : ↥H, ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d (-2) (-1)))
-      ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-        (Finsupp.single k (1 : ℤ))) = 0)
-    (hcycH' : ∀ k : ↥H, ((forget₂ (ModuleCat ℤ) Ab).map
-      ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).d (-2) (-1)))
-      ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-        (Finsupp.single k (-(1 : ℤ)))) = 0) :
-    tateHm1Res (augmentationIdealRep ℤ G) H
-      (TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2)
+theorem tateHm1Res_delta_transfer [IsIntegerRing R] [H.FiniteIndex] (g : G)
+    (hcycG : ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.trivial R G R)).d (-2) (-1)))
+      ((chainsIso₁ (Rep.trivial R G R)).inv (Finsupp.single g (1 : R))) = 0)
+    (hcycG' : ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.trivial R G R)).d (-2) (-1)))
+      ((chainsIso₁ (Rep.trivial R G R)).inv
+        (Finsupp.single g (-(1 : R)))) = 0)
+    (hcycH : ∀ k : ↥H, ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).d (-2) (-1)))
+      ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+        (Finsupp.single k (1 : R))) = 0)
+    (hcycH' : ∀ k : ↥H, ((forget₂ (ModuleCat R) Ab).map
+      ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).d (-2) (-1)))
+      ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+        (Finsupp.single k (-(1 : R)))) = 0) :
+    tateHm1Res (augmentationIdealRep R G) H
+      (TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2)
         (ConcreteCategory.hom
-          ((tateCohomologyFunctor (-2)).map (trivULiftToIntHom G))
-          (tateMinusTwoTrivialIsoAbelianization.symm
+          ((tateCohomologyFunctor (-2)).map (trivULiftToIntHom R G))
+          ((tateMinusTwoTrivialIsoAbelianizationGeneral (R := R) (G := G)).symm
             (Additive.ofMul (Abelianization.of g))))) =
     TateCohomology.δ
-      (resAugmentationShortComplex_shortExact (H := H) (R := ℤ)) (-2)
+      (resAugmentationShortComplex_shortExact (H := H) (R := R)) (-2)
       (ConcreteCategory.hom
-        ((tateCohomologyFunctor (-2)).map (resTrivULiftToIntHom H))
-        (tateMinusTwoTrivialIsoAbelianization.symm
+        ((tateCohomologyFunctor (-2)).map (resTrivULiftToIntHom (R := R) H))
+        ((tateMinusTwoTrivialIsoAbelianizationGeneral (R := R) (G := ↥H)).symm
           (Additive.ofMul
             (MonoidHom.transfer (Abelianization.of (G := ↥H)) g)))) := by
   classical
   -- 左辺: 接続 → 符号反転 → neg 押し出し → (♦)
   rw [trivULift_transport_isoAb_symm g hcycG]
-  rw [raw_single_one_eq_neg (Rep.trivial ℤ G ℤ) g (1 : ℤ) hcycG hcycG']
+  rw [raw_single_one_eq_neg (Rep.trivial R G R) g (1 : R) hcycG hcycG']
   rw [show ConcreteCategory.hom
-      (TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2))
-      (-((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-        ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-          ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
-            (Finsupp.single g (-(1 : ℤ)))) (-1) (by simp) hcycG'))) =
+      (TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2))
+      (-((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+        ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+          ((chainsIso₁ (Rep.trivial R G R)).inv
+            (Finsupp.single g (-(1 : R)))) (-1) (by simp) hcycG'))) =
       -(ConcreteCategory.hom
-        (TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2))
-        ((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-          ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-            ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
-              (Finsupp.single g (-(1 : ℤ)))) (-1) (by simp) hcycG')))
+        (TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2))
+        ((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+          ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+            ((chainsIso₁ (Rep.trivial R G R)).inv
+              (Finsupp.single g (-(1 : R)))) (-1) (by simp) hcycG')))
     from map_neg _ _]
-  rw [show ConcreteCategory.hom (tateHm1Res (augmentationIdealRep ℤ G) H)
+  rw [show ConcreteCategory.hom (tateHm1Res (augmentationIdealRep R G) H)
       (-(ConcreteCategory.hom
-        (TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2))
-        ((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-          ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-            ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
-              (Finsupp.single g (-(1 : ℤ)))) (-1) (by simp) hcycG')))) =
-      -(ConcreteCategory.hom (tateHm1Res (augmentationIdealRep ℤ G) H)
+        (TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2))
+        ((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+          ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+            ((chainsIso₁ (Rep.trivial R G R)).inv
+              (Finsupp.single g (-(1 : R)))) (-1) (by simp) hcycG')))) =
+      -(ConcreteCategory.hom (tateHm1Res (augmentationIdealRep R G) H)
         (ConcreteCategory.hom
-          (TateCohomology.δ (augmentationShortComplex_shortExact ℤ G) (-2))
-          ((tateComplex (Rep.trivial ℤ G ℤ)).homologyπ (-2)
-            ((tateComplex (Rep.trivial ℤ G ℤ)).cyclesMk (i := -2)
-              ((chainsIso₁ (Rep.trivial ℤ G ℤ)).inv
-                (Finsupp.single g (-(1 : ℤ)))) (-1) (by simp) hcycG'))))
+          (TateCohomology.δ (augmentationShortComplex_shortExact R G) (-2))
+          ((tateComplex (Rep.trivial R G R)).homologyπ (-2)
+            ((tateComplex (Rep.trivial R G R)).cyclesMk (i := -2)
+              ((chainsIso₁ (Rep.trivial R G R)).inv
+                (Finsupp.single g (-(1 : R)))) (-1) (by simp) hcycG'))))
     from map_neg _ _]
   rw [tateHm1Res_delta_generator H g]
   -- 右辺: 合成 AddMonoidHom O に束ねて transfer 積公式 → 和 → 項別評価
   set O : Additive (Abelianization ↥H) →+
-      ↑(tateCohomology ((augmentationShortComplex ℤ G).map
+      ↑(tateCohomology ((augmentationShortComplex R G).map
         (Rep.resFunctor H.subtype)).X₁ (-1)) :=
     ((ConcreteCategory.hom (TateCohomology.δ
-        (resAugmentationShortComplex_shortExact (H := H) (R := ℤ))
+        (resAugmentationShortComplex_shortExact (H := H) (R := R))
         (-2))).toAddMonoidHom.comp
       (ConcreteCategory.hom ((tateCohomologyFunctor (-2)).map
-        (resTrivULiftToIntHom H))).toAddMonoidHom).comp
-      (tateMinusTwoTrivialIsoAbelianization (G := ↥H)).symm.toAddMonoidHom
+        (resTrivULiftToIntHom (R := R) H))).toAddMonoidHom).comp
+      (tateMinusTwoTrivialIsoAbelianizationGeneral (R := R) (G := ↥H)).symm.toAddMonoidHom
     with hO
   show _ = O (Additive.ofMul
     (MonoidHom.transfer (Abelianization.of (G := ↥H)) g))
@@ -961,25 +960,25 @@ theorem tateHm1Res_delta_transfer [H.FiniteIndex] (g : G)
   have hterm : ∀ q : G ⧸ H,
       O (Additive.ofMul (Abelianization.of ((tateHm1ResFactor H g q)⁻¹))) =
       -(ConcreteCategory.hom (TateCohomology.δ
-          (resAugmentationShortComplex_shortExact (H := H) (R := ℤ)) (-2))
-        ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).homologyπ (-2)
-          ((tateComplex (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).cyclesMk
+          (resAugmentationShortComplex_shortExact (H := H) (R := R)) (-2))
+        ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).homologyπ (-2)
+          ((tateComplex (Rep.res H.subtype (Rep.trivial R G R))).cyclesMk
             (i := -2)
-            ((chainsIso₁ (Rep.res H.subtype (Rep.trivial ℤ G ℤ))).inv
-              (Finsupp.single ((tateHm1ResFactor H g q)⁻¹) (-(1 : ℤ))))
+            ((chainsIso₁ (Rep.res H.subtype (Rep.trivial R G R))).inv
+              (Finsupp.single ((tateHm1ResFactor H g q)⁻¹) (-(1 : R))))
             (-1) (by simp) (hcycH' _)))) := by
     intro q
     show ConcreteCategory.hom (TateCohomology.δ
-        (resAugmentationShortComplex_shortExact (H := H) (R := ℤ)) (-2))
+        (resAugmentationShortComplex_shortExact (H := H) (R := R)) (-2))
       (ConcreteCategory.hom ((tateCohomologyFunctor (-2)).map
-        (resTrivULiftToIntHom H))
-        ((tateMinusTwoTrivialIsoAbelianization (G := ↥H)).symm
+        (resTrivULiftToIntHom (R := R) H))
+        ((tateMinusTwoTrivialIsoAbelianizationGeneral (R := R) (G := ↥H)).symm
           (Additive.ofMul
             (Abelianization.of ((tateHm1ResFactor H g q)⁻¹))))) = _
     rw [resTrivULift_transport_isoAb_symm H ((tateHm1ResFactor H g q)⁻¹)
       (hcycH _)]
-    rw [raw_single_one_eq_neg (Rep.res H.subtype (Rep.trivial ℤ G ℤ))
-      ((tateHm1ResFactor H g q)⁻¹) (1 : ℤ) (hcycH _) (hcycH' _)]
+    rw [raw_single_one_eq_neg (Rep.res H.subtype (Rep.trivial R G R))
+      ((tateHm1ResFactor H g q)⁻¹) (1 : R) (hcycH _) (hcycH' _)]
     exact map_neg _ _
   simp_rw [hterm]
   exact (Finset.sum_neg_distrib _).symm
@@ -988,6 +987,6 @@ end ULiftBridge
 
 end DeltaEvaluation
 
-end IntegralULiftBridge
+end GeneralULiftBridge
 
 end LocalFieldBasics
