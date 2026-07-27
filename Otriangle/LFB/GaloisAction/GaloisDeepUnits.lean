@@ -65,6 +65,13 @@ CP-4-E/後続で合流）。〔手計算：`c^(p−1)·p < 1 ⟺ n > e/(p−1)` 
   arithmetic Frobenius 保存。
 - `fundamentalClass` / `inv_fundamentalClass_eq_one`: 不分岐拡大の基本類と、
   不変量同型の下で `1` に対応することによる特徴付け。
+
+## 宇宙
+
+加法 ball・乗法 ball・同変性の層は任意宇宙で成り立つ（`Type u`）。`towerAutHom` は体三つの宇宙が
+完全に独立でよい。それ以外の層は `tateCohomology`（係数環・群・台加群を同一宇宙に強制）または
+mathlib の `groupCohomology.norm_ofAlgebraAutOnUnits_eq`（`Type 0` 固定）を経由するので、
+`ℤ` 係数のまま `Type 0` に留まる。
 -/
 
 open scoped NNReal Nat
@@ -76,7 +83,7 @@ namespace LocalFieldBasics
 
 noncomputable section
 
-universe u
+universe u v w
 
 section NormIdentification
 
@@ -1117,7 +1124,7 @@ end IntegerUnits
 The field range of the embedding is used to express restriction as a normal-subextension map,
 then transported back to the original middle field. -/
 noncomputable def towerAutHom
-    {k U V : Type} [Field k] [Field U] [Field V]
+    {k : Type u} {U : Type v} {V : Type w} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [FiniteDimensional k U] [IsGalois k U]
     (i : U →ₐ[k] V) : (V ≃ₐ[k] V) →* (U ≃ₐ[k] U) := by
   let E := i.fieldRange
@@ -1135,7 +1142,7 @@ Proved by comparing both automorphisms through the injective residue Galois homo
 residue fields both sides are the same `Fintype.card 𝓀[k]`-power Frobenius, and scalar extension
 commutes with this power map. -/
 theorem towerAutHom_arithFrobenius
-    {k U V : Type}
+    {k U V : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
     [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]

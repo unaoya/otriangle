@@ -18,6 +18,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Two embeddings of a finite Galois extension into the same normal overfield have equal field
 ranges. -/
 private theorem fieldRange_eq_of_isGalois
@@ -40,7 +42,7 @@ private theorem fieldRange_eq_of_isGalois
         exact ⟨e.symm y, rfl⟩
     _ = j.fieldRange := hσ
 
-variable {k L₁ L₂ U₁ U₂ : Type}
+variable {k L₁ L₂ U₁ U₂ : Type u}
   [Field k]
   [Field L₁] [Algebra k L₁] [FiniteDimensional k L₁] [IsGalois k L₁]
   [Field L₂] [Algebra k L₂] [FiniteDimensional k L₂]
@@ -50,8 +52,8 @@ variable {k L₁ L₂ U₁ U₂ : Type}
 /-- A raw transition between two common composita.  Both leg maps are used only to prove that the
 source compositum has image in the target compositum. -/
 private noncomputable def compositumTransitionRaw
-    (D₁ : SameDegreeUnramifiedCompositumData k L₁ U₁)
-    (D₂ : SameDegreeUnramifiedCompositumData k L₂ U₂)
+    (D₁ : SameDegreeUnramifiedCompositumFieldData k L₁ U₁)
+    (D₂ : SameDegreeUnramifiedCompositumFieldData k L₂ U₂)
     (fL : L₁ →ₐ[k] L₂) (fU : U₁ →ₐ[k] U₂) :
     letI : Field D₁.M := D₁.fieldM
     letI : Algebra k D₁.M := D₁.algebraKM
@@ -150,8 +152,8 @@ private noncomputable def alignAlgHomToNormalTarget
 /-- A transition between common composita whose triangle with the two general-extension legs
 commutes. -/
 noncomputable def compositumTransitionGeneral
-    (D₁ : SameDegreeUnramifiedCompositumData k L₁ U₁)
-    (D₂ : SameDegreeUnramifiedCompositumData k L₂ U₂)
+    (D₁ : SameDegreeUnramifiedCompositumFieldData k L₁ U₁)
+    (D₂ : SameDegreeUnramifiedCompositumFieldData k L₂ U₂)
     (fL : L₁ →ₐ[k] L₂) (fU : U₁ →ₐ[k] U₂) :
     letI : Field D₁.M := D₁.fieldM
     letI : Algebra k D₁.M := D₁.algebraKM
@@ -188,8 +190,8 @@ noncomputable def compositumTransitionGeneral
 /-- A transition between common composita whose triangle with the two comparison legs commutes.
 It is constructed independently of `compositumTransitionGeneral`. -/
 noncomputable def compositumTransitionUnramified
-    (D₁ : SameDegreeUnramifiedCompositumData k L₁ U₁)
-    (D₂ : SameDegreeUnramifiedCompositumData k L₂ U₂)
+    (D₁ : SameDegreeUnramifiedCompositumFieldData k L₁ U₁)
+    (D₂ : SameDegreeUnramifiedCompositumFieldData k L₂ U₂)
     (fL : L₁ →ₐ[k] L₂) (fU : U₁ →ₐ[k] U₂) :
     letI : Field D₁.M := D₁.fieldM
     letI : Algebra k D₁.M := D₁.algebraKM

@@ -17,6 +17,10 @@ kernel; this gives the functorial half of the comparison diagram.
 
 ## Main definitions
 
+* `LocalFieldBasics.SameDegreeUnramifiedCompositumFieldData`: the field-theoretic half of a common
+  finite Galois overfield, available in any universe.
+* `LocalFieldBasics.sameDegreeUnramifiedCompositumFieldData`: that overfield constructed inside an
+  algebraic closure.
 * `LocalFieldBasics.SameDegreeUnramifiedCompositumData`: a common finite Galois overfield and its
   two inflation legs.
 * `LocalFieldBasics.sameDegreeUnramifiedCompositum`: the compositum constructed inside an
@@ -29,6 +33,17 @@ kernel; this gives the functorial half of the comparison diagram.
   common compositum.
 * `LocalFieldBasics.tateTwo_inf_range_eq_ker_res`: the unramified inflation image as a restriction
   kernel.
+
+## 宇宙
+
+`Rep R G` は係数環と群を別々の宇宙に置けるが、`tateCohomology`/`groupCohomology` は係数環・群・
+台加群を同一宇宙に強制する。したがって `tateCohomology (galUnits k U) 2` を含む言明は係数環
+`ℤ : Type 0` により基礎体まで `Type 0` に固定される。
+
+そこで共通合成体のデータを二段に分け、体論的な内容（上体・塔インスタンス・生成条件）は任意宇宙の
+`SameDegreeUnramifiedCompositumFieldData` に置き、`SameDegreeUnramifiedCompositumData` はそれを
+`extends` して二本の Tate inflation 脚だけを追加する。既存の射影 `D.M`・`D.fieldM` などは
+そのまま使えるので、下流の消費側に変更は要らない。
 -/
 
 open CategoryTheory Rep Rep.TateLowDegree
@@ -1418,15 +1433,18 @@ private theorem tateResInfBaseChange_commutes
     (((TateCohomology.isoGroupCohomology 2).app
       (A.quotientToInvariants N)).hom x)
 
-/-- A common finite Galois compositum of `L/k` and `U/k`, together with the two degree-two Tate
-inflation maps into the cohomology of the compositum.  Generation is recorded by algebraic adjoin,
-so the package does not identify the separately presented fields with literal intermediate
-subfields. -/
-structure SameDegreeUnramifiedCompositumData (k L U : Type)
+/-- The purely field-theoretic half of a common finite Galois compositum of `L/k` and `U/k`:
+the overfield together with its tower instances and the generation condition.  Generation is
+recorded by algebraic adjoin, so the package does not identify the separately presented fields
+with literal intermediate subfields.
+
+No Tate cohomology occurs here, so the three base fields and the compositum live in an arbitrary
+common universe. -/
+structure SameDegreeUnramifiedCompositumFieldData (k L U : Type u)
     [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
     [Field U] [Algebra k U] [FiniteDimensional k U] where
   /-- A common finite Galois overfield. -/
-  M : Type
+  M : Type u
   /-- The field structure on the compositum. -/
   [fieldM : Field M]
   /-- The base-field algebra structure on the compositum. -/
@@ -1450,6 +1468,20 @@ structure SameDegreeUnramifiedCompositumData (k L U : Type)
   /-- The images of `L` and `U` generate the compositum over `k`. -/
   compositum : Algebra.adjoin k
     (Set.range (algebraMap L M) ∪ Set.range (algebraMap U M)) = ⊤
+
+/-- A common finite Galois compositum of `L/k` and `U/k`, together with the two degree-two Tate
+inflation maps into the cohomology of the compositum.  Generation is recorded by algebraic adjoin,
+so the package does not identify the separately presented fields with literal intermediate
+subfields.
+
+The two inflation legs pass through `tateCohomology (galUnits _ _) 2`, which ties the coefficient
+ring `ℤ : Type 0`, the Galois group and the unit module into a single universe; the base fields
+therefore stay at `Type 0` here.  The universe-free field-theoretic content is the parent
+structure `SameDegreeUnramifiedCompositumFieldData`. -/
+structure SameDegreeUnramifiedCompositumData (k L U : Type)
+    [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
+    [Field U] [Algebra k U] [FiniteDimensional k U]
+    extends SameDegreeUnramifiedCompositumFieldData k L U where
   /-- Inflation from the unramified leg. -/
   infU : ↥(tateCohomology (galUnits k U) 2) →+
     ↥(tateCohomology (galUnits k M) 2)
@@ -1457,20 +1489,22 @@ structure SameDegreeUnramifiedCompositumData (k L U : Type)
   infL : ↥(tateCohomology (galUnits k L) 2) →+
     ↥(tateCohomology (galUnits k M) 2)
 
-variable {k L U : Type}
+section CompositumFieldData
+
+variable {k L U : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
   [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
   [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
 
-/-- Construct the common compositum inside `AlgebraicClosure k` and equip it with the two genuine
-inflation maps.  The construction works for arbitrary finite Galois `L/k` and `U/k`; the
-unramifiedness and equal-degree hypotheses specify the downstream comparison situation. -/
-noncomputable def sameDegreeUnramifiedCompositum
+/-- Construct the common compositum inside `AlgebraicClosure k`.  The construction works for
+arbitrary finite Galois `L/k` and `U/k` over a base field in any universe; the unramifiedness and
+equal-degree hypotheses only specify the downstream comparison situation. -/
+noncomputable def sameDegreeUnramifiedCompositumFieldData
     (_hU : IsUnramifiedLocalExt k U)
     (_hdegree : Module.finrank k U = Module.finrank k L) :
-    SameDegreeUnramifiedCompositumData k L U := by
+    SameDegreeUnramifiedCompositumFieldData k L U := by
   let iL : L →ₐ[k] AlgebraicClosure k := IsAlgClosed.lift
   let iU : U →ₐ[k] AlgebraicClosure k := IsAlgClosed.lift
   let EL : IntermediateField k (AlgebraicClosure k) := iL.fieldRange
@@ -1523,6 +1557,39 @@ noncomputable def sameDegreeUnramifiedCompositum
       simpa [EU'] using Algebra.adjoin_eq EU'.toSubalgebra,
       ← IntermediateField.sup_toSubalgebra_of_left EL' EU', hEL']
     rfl
+  exact
+    { M := M
+      compositum := hcomp }
+
+end CompositumFieldData
+
+variable {k L U : Type}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+
+/-- Construct the common compositum inside `AlgebraicClosure k` and equip it with the two genuine
+inflation maps.  The construction works for arbitrary finite Galois `L/k` and `U/k`; the
+unramifiedness and equal-degree hypotheses specify the downstream comparison situation. -/
+noncomputable def sameDegreeUnramifiedCompositum
+    (_hU : IsUnramifiedLocalExt k U)
+    (_hdegree : Module.finrank k U = Module.finrank k L) :
+    SameDegreeUnramifiedCompositumData k L U := by
+  let F := sameDegreeUnramifiedCompositumFieldData _hU _hdegree
+  letI : Field F.M := F.fieldM
+  letI : Algebra k F.M := F.algebraKM
+  letI : Algebra L F.M := F.algebraLM
+  letI : Algebra U F.M := F.algebraUM
+  letI : FiniteDimensional k F.M := F.finiteDimensionalKM
+  letI : IsScalarTower k L F.M := F.scalarTowerKLM
+  letI : IsScalarTower k U F.M := F.scalarTowerKUM
+  letI : IsGalois k F.M := F.isGaloisKM
+  let embL : L →ₐ[k] F.M := IsScalarTower.toAlgHom k L F.M
+  let embU : U →ₐ[k] F.M := IsScalarTower.toAlgHom k U F.M
+  let EL' : IntermediateField k F.M := embL.fieldRange
+  let EU' : IntermediateField k F.M := embU.fieldRange
   letI : IsGalois k EL' := IsGalois.of_algEquiv embL.equivFieldRange
   letI : IsGalois k EU' := IsGalois.of_algEquiv embU.equivFieldRange
   let infL' := tateInfH2IntermediateField EL'
@@ -1530,8 +1597,7 @@ noncomputable def sameDegreeUnramifiedCompositum
   let eHL := tateTwoUnitsCongr embL.equivFieldRange
   let eHU := tateTwoUnitsCongr embU.equivFieldRange
   exact
-    { M := M
-      compositum := hcomp
+    { toSameDegreeUnramifiedCompositumFieldData := F
       infU := infU'.comp eHU.hom.hom.toAddMonoidHom
       infL := infL'.comp eHL.hom.hom.toAddMonoidHom }
 

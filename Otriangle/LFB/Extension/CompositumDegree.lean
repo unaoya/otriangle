@@ -284,11 +284,77 @@ theorem compositum_finrank_eq_finrank_div_inertiaDeg
   exact heq.trans (Nat.mul_div_left e
     (Module.finrank_pos (R := 𝓀[k]) (M := 𝓀[L]))).symm
 
-/- Universe note: the two specializations below stay at `Type 0` because they consume
-`SameDegreeUnramifiedCompositumData` from `GaloisAction/InvGeneral.lean`, whose fields
-`tateCohomology (galUnits k U) 2` force the coefficient ring `ℤ : Type 0` and the Galois group into
-a single universe.  The general statement `compositum_finrank_eq_finrank_div_inertiaDeg` above is
-already available in every universe. -/
+/- 宇宙について: `…General` 版は体論的データ `sameDegreeUnramifiedCompositumFieldData` だけを
+消費するので任意宇宙で成り立つ。接尾辞のない二つは `sameDegreeUnramifiedCompositum`（Tate の脚を
+持つため `Type 0` 固定）についての言明で、語句をそのまま保ち証明を `…General` に委譲する。 -/
+
+variable {k L U : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+
+/-- The relative degree of the same-degree common compositum is the general degree divided by its
+inertia degree.  Universe-polymorphic form, stated for the field-theoretic compositum data. -/
+theorem sameDegreeUnramifiedCompositum_finrank_eq_finrank_div_inertiaDegGeneral
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra L D.M := D.algebraLM
+    letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+    Module.finrank L D.M =
+      Module.finrank k L / Ideal.inertiaDeg' 𝓂[k] 𝓂[L] := by
+  let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+  letI : FiniteDimensional U D.M := D.finiteDimensionalUM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let P := sameDegreeCompositumLocalFieldPackageGeneral hU hdegree
+  letI : ValuativeRel D.M := P.valuativeRelM
+  letI : TopologicalSpace D.M := P.topologicalSpaceM
+  letI : IsNonarchimedeanLocalField D.M := P.localFieldM
+  letI : ValuativeExtension L D.M := P.valuativeExtensionLM
+  letI : ValuativeExtension k D.M := P.valuativeExtensionKM
+  letI : IsGalois L D.M := P.isGaloisLM
+  apply compositum_finrank_eq_finrank_div_inertiaDeg hU
+  · exact sameDegreeUnramifiedCompositum_isUnramifiedGeneral hU hdegree
+  · exact hdegree
+  · exact D.compositum
+
+/-- The relative degree of the same-degree common compositum is the ramification index of the
+general leg.  Universe-polymorphic form, stated for the field-theoretic compositum data. -/
+theorem sameDegreeUnramifiedCompositum_finrank_eq_ramificationIdxGeneral
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra L D.M := D.algebraLM
+    letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+    Module.finrank L D.M = Ideal.ramificationIdx' 𝓂[k] 𝓂[L] := by
+  let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra L D.M := D.algebraLM
+  letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+  calc
+    Module.finrank L D.M =
+        Module.finrank k L / Ideal.inertiaDeg' 𝓂[k] 𝓂[L] :=
+      sameDegreeUnramifiedCompositum_finrank_eq_finrank_div_inertiaDegGeneral
+        hU hdegree
+    _ = Ideal.ramificationIdx' 𝓂[k] 𝓂[L] := by
+      have hfund := finrank_eq_ramificationIdx_mul_inertiaDeg_ext k L
+      have hfpos : 0 < Ideal.inertiaDeg' 𝓂[k] 𝓂[L] := by
+        rw [Ideal.inertiaDeg'_algebraMap]
+        exact Module.finrank_pos
+      rw [hfund]
+      exact Nat.mul_div_left _ hfpos
 
 variable {k L U : Type}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
@@ -307,29 +373,8 @@ theorem sameDegreeUnramifiedCompositum_finrank_eq_finrank_div_inertiaDeg
     letI : Algebra L D.M := D.algebraLM
     letI : FiniteDimensional L D.M := D.finiteDimensionalLM
     Module.finrank L D.M =
-      Module.finrank k L / Ideal.inertiaDeg' 𝓂[k] 𝓂[L] := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : FiniteDimensional L D.M := D.finiteDimensionalLM
-  letI : FiniteDimensional U D.M := D.finiteDimensionalUM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let P := sameDegreeCompositumLocalFieldPackage hU hdegree
-  letI : ValuativeRel D.M := P.valuativeRelM
-  letI : TopologicalSpace D.M := P.topologicalSpaceM
-  letI : IsNonarchimedeanLocalField D.M := P.localFieldM
-  letI : ValuativeExtension L D.M := P.valuativeExtensionLM
-  letI : ValuativeExtension k D.M := P.valuativeExtensionKM
-  letI : IsGalois L D.M := P.isGaloisLM
-  apply compositum_finrank_eq_finrank_div_inertiaDeg hU
-  · exact sameDegreeUnramifiedCompositum_isUnramified hU hdegree
-  · exact hdegree
-  · exact D.compositum
+      Module.finrank k L / Ideal.inertiaDeg' 𝓂[k] 𝓂[L] :=
+  sameDegreeUnramifiedCompositum_finrank_eq_finrank_div_inertiaDegGeneral hU hdegree
 
 /-- The relative degree of the same-degree common compositum is the ramification index of the
 general leg. -/
@@ -340,22 +385,7 @@ theorem sameDegreeUnramifiedCompositum_finrank_eq_ramificationIdx
     letI : Field D.M := D.fieldM
     letI : Algebra L D.M := D.algebraLM
     letI : FiniteDimensional L D.M := D.finiteDimensionalLM
-    Module.finrank L D.M = Ideal.ramificationIdx' 𝓂[k] 𝓂[L] := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra L D.M := D.algebraLM
-  letI : FiniteDimensional L D.M := D.finiteDimensionalLM
-  calc
-    Module.finrank L D.M =
-        Module.finrank k L / Ideal.inertiaDeg' 𝓂[k] 𝓂[L] :=
-      sameDegreeUnramifiedCompositum_finrank_eq_finrank_div_inertiaDeg
-        hU hdegree
-    _ = Ideal.ramificationIdx' 𝓂[k] 𝓂[L] := by
-      have hfund := finrank_eq_ramificationIdx_mul_inertiaDeg_ext k L
-      have hfpos : 0 < Ideal.inertiaDeg' 𝓂[k] 𝓂[L] := by
-        rw [Ideal.inertiaDeg'_algebraMap]
-        exact Module.finrank_pos
-      rw [hfund]
-      exact Nat.mul_div_left _ hfpos
+    Module.finrank L D.M = Ideal.ramificationIdx' 𝓂[k] 𝓂[L] :=
+  sameDegreeUnramifiedCompositum_finrank_eq_ramificationIdxGeneral hU hdegree
 
 end LocalFieldBasics

@@ -83,16 +83,16 @@ structure CompositumLocalFieldPackage
   /-- The compositum is Galois over the general leg. -/
   [isGaloisLM : IsGalois L M]
 
-/- Universe note: everything below stays at `Type 0` because it consumes
-`SameDegreeUnramifiedCompositumData` from `GaloisAction/InvGeneral.lean`, whose fields
-`tateCohomology (galUnits k U) 2` force the coefficient ring `ℤ : Type 0` and the Galois group into
-a single universe.  Generalizing these declarations waits on integral-coefficient generality
-(`IsIntegerRing`) reaching `galUnits`/`InvGeneral`. -/
+/- 宇宙について: 各主張の `…General` 版は `GaloisAction/InvGeneral.lean` の体論的データ
+`sameDegreeUnramifiedCompositumFieldData` だけを消費するので、任意宇宙の基礎体で成り立つ。
+接尾辞のない版は `sameDegreeUnramifiedCompositum`（Tate コホモロジーの脚が係数環 `ℤ : Type 0`・
+Galois 群・単数加群を同一宇宙に縛るため `Type 0` 固定）についての言明で、下流がその定義を
+定義的に展開して使うため語句をそのまま保ち、証明を `…General` 版へ委譲する。 -/
 
 /-- Equip the same-degree common compositum with characteristic-neutral local-field tower
-structures. -/
-noncomputable def sameDegreeCompositumLocalFieldPackage
-    {k L U : Type}
+structures.  Universe-polymorphic form, stated for the field-theoretic compositum data. -/
+noncomputable def sameDegreeCompositumLocalFieldPackageGeneral
+    {k L U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -100,7 +100,7 @@ noncomputable def sameDegreeCompositumLocalFieldPackage
     [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
     (hU : IsUnramifiedLocalExt k U)
     (hdegree : Module.finrank k U = Module.finrank k L) :
-    let D := sameDegreeUnramifiedCompositum hU hdegree
+    let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
     letI : Field D.M := D.fieldM
     letI : Algebra k D.M := D.algebraKM
     letI : Algebra L D.M := D.algebraLM
@@ -109,7 +109,7 @@ noncomputable def sameDegreeCompositumLocalFieldPackage
     letI : IsScalarTower k L D.M := D.scalarTowerKLM
     letI : IsGalois k D.M := D.isGaloisKM
     CompositumLocalFieldPackage k L D.M := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
+  let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
   letI : Field D.M := D.fieldM
   letI : Algebra k D.M := D.algebraKM
   letI : Algebra L D.M := D.algebraLM
@@ -132,6 +132,28 @@ noncomputable def sameDegreeCompositumLocalFieldPackage
       valuativeExtensionLM := inferInstance
       valuativeExtensionKM := inferInstance
       isGaloisLM := inferInstance }
+
+/-- Equip the same-degree common compositum with characteristic-neutral local-field tower
+structures. -/
+noncomputable def sameDegreeCompositumLocalFieldPackage
+    {k L U : Type}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositum hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsGalois k D.M := D.isGaloisKM
+    CompositumLocalFieldPackage k L D.M :=
+  sameDegreeCompositumLocalFieldPackageGeneral hU hdegree
 
 /-- Local-field and p-adic tower data for a finite Galois compositum over the general leg. -/
 structure CompositumLocalPackage
@@ -167,21 +189,22 @@ structure CompositumLocalPackage
   /-- The compositum valuation extends the p-adic valuation. -/
   [valuativeExtensionQpM : ValuativeExtension ℚ_[p] M]
 
-variable {k L U : Type}
+variable {k L U : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
   [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
   [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
 
-/-- Equip the same-degree common compositum with local-field and p-adic tower structures. -/
-noncomputable def sameDegreeCompositumLocalPackage
+/-- Equip the same-degree common compositum with local-field and p-adic tower structures.
+Universe-polymorphic form, stated for the field-theoretic compositum data. -/
+noncomputable def sameDegreeCompositumLocalPackageGeneral
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
     [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
     (hU : IsUnramifiedLocalExt k U)
     (hdegree : Module.finrank k U = Module.finrank k L) :
-    let D := sameDegreeUnramifiedCompositum hU hdegree
+    let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
     letI : Field D.M := D.fieldM
     letI : Algebra k D.M := D.algebraKM
     letI : Algebra L D.M := D.algebraLM
@@ -190,7 +213,7 @@ noncomputable def sameDegreeCompositumLocalPackage
     letI : IsScalarTower k L D.M := D.scalarTowerKLM
     letI : IsGalois k D.M := D.isGaloisKM
     CompositumLocalPackage p k L D.M := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
+  let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
   letI : Field D.M := D.fieldM
   letI : Algebra k D.M := D.algebraKM
   letI : Algebra L D.M := D.algebraLM
@@ -198,7 +221,7 @@ noncomputable def sameDegreeCompositumLocalPackage
   letI : FiniteDimensional L D.M := D.finiteDimensionalLM
   letI : IsScalarTower k L D.M := D.scalarTowerKLM
   letI : IsGalois k D.M := D.isGaloisKM
-  let P := sameDegreeCompositumLocalFieldPackage hU hdegree
+  let P := sameDegreeCompositumLocalFieldPackageGeneral hU hdegree
   letI : ValuativeRel D.M := P.valuativeRelM
   letI : TopologicalSpace D.M := P.topologicalSpaceM
   letI : IsNonarchimedeanLocalField D.M := P.localFieldM
@@ -230,5 +253,30 @@ noncomputable def sameDegreeCompositumLocalPackage
       scalarTowerQpKM := inferInstance
       finiteDimensionalQpM := inferInstance
       valuativeExtensionQpM := inferInstance }
+
+variable {k L U : Type}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+
+/-- Equip the same-degree common compositum with local-field and p-adic tower structures. -/
+noncomputable def sameDegreeCompositumLocalPackage
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositum hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsGalois k D.M := D.isGaloisKM
+    CompositumLocalPackage p k L D.M :=
+  sameDegreeCompositumLocalPackageGeneral p hU hdegree
 
 end LocalFieldBasics

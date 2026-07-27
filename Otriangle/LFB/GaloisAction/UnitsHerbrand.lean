@@ -10,6 +10,13 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 This module develops the arithmetic input for the mixed-characteristic unit branch of the
 Herbrand-quotient argument.  It compares sufficiently deep higher units with powers of the
 maximal ideal and constructs the finite higher-unit quotient sequence.
+
+## 宇宙
+
+`Rep R G` は係数環と群を別々の宇宙に置けるので、深部単数の表現・短完全列と正規基底の整格子
+（`NormalBasisIntegralLatticeData` とその構成まで）は任意宇宙の基礎体で成り立つ。一方
+`tateCohomology`/`Rep.herbrandQuotient` は係数環・群・台加群を同一宇宙に強制するため、
+`ℤ` 係数の Tate 有限性・Herbrand 商・`Ĥ²` の言明は `Type 0` に留まる。
 -/
 
 open scoped NNReal Nat
@@ -19,11 +26,13 @@ open IsLocalRing Rep Rep.TateLowDegree
 
 namespace LocalFieldBasics
 
+universe u
+
 noncomputable section
 
 /-- The additive integral representation on the `n`-th maximal-ideal power, with scalars
 restricted from `𝒪[k]` to `ℤ`. -/
-abbrev maximalIdealPowIntRep (k L : Type)
+abbrev maximalIdealPowIntRep (k L : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -33,7 +42,7 @@ abbrev maximalIdealPowIntRep (k L : Type)
 /-- At a sufficiently deep level, the logarithm identifies higher units with the corresponding
 power of the maximal ideal as integral Galois representations. -/
 theorem deepHigherUnitRepIsoMaximalIdealPow
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -97,7 +106,7 @@ theorem deepHigherUnitRepIsoMaximalIdealPow
 
 /-- Every higher-unit subgroup is open in the compact group of integer units. -/
 theorem higherUnitGroup_isOpen
-    {L : Type}
+    {L : Type u}
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     (n : ℕ) : IsOpen (higherUnitGroup L n : Set 𝒪[L]ˣ) := by
   change IsOpen ((fun u : 𝒪[L]ˣ => (u : 𝒪[L]) - 1) ⁻¹'
@@ -106,7 +115,7 @@ theorem higherUnitGroup_isOpen
 
 /-- The quotient of integer units by any positive-depth higher-unit subgroup is finite. -/
 theorem finite_integerUnits_quotient_higherUnit
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -118,14 +127,14 @@ theorem finite_integerUnits_quotient_higherUnit
 
 /-- The `ℤ`-submodule of integer units underlying the `n`-th higher-unit subgroup. -/
 abbrev integerUnitsHigherUnitSubmodule
-    {L : Type}
+    {L : Type u}
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     (n : ℕ) : Submodule ℤ (Additive 𝒪[L]ˣ) :=
   (higherUnitGroup L n).toAddSubgroup.toIntSubmodule
 
 /-- The submodule underlying the `n`-th higher-unit subgroup is Galois-stable. -/
 theorem integerUnitsHigherUnitSubmodule_stable
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -138,7 +147,7 @@ theorem integerUnitsHigherUnitSubmodule_stable
 
 /-- The quotient representation `𝒪[L]ˣ/U⁽ⁿ⁾`. -/
 abbrev integerUnitsHigherUnitQuotientRep
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -148,14 +157,14 @@ abbrev integerUnitsHigherUnitQuotientRep
 
 /-- Inclusion of the `n`-th higher-unit subgroup into integer units as a `ℤ`-linear map. -/
 def higherUnitInclUnitsLinearMap
-    {L : Type}
+    {L : Type u}
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     (n : ℕ) : Additive ↥(higherUnitGroup L n) →ₗ[ℤ] Additive 𝒪[L]ˣ :=
   (higherUnitGroup L n).subtype.toAdditive.toIntLinearMap
 
 /-- Galois-equivariant inclusion of the `n`-th higher-unit representation into integer units. -/
 def higherUnitInclUnitsRepHom
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -168,7 +177,7 @@ def higherUnitInclUnitsRepHom
 
 /-- Canonical projection from integer units to the `n`-th higher-unit quotient representation. -/
 def integerUnitsHigherUnitProjRepHom
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -178,7 +187,7 @@ def integerUnitsHigherUnitProjRepHom
 
 /-- The higher-unit inclusion is killed by the canonical quotient projection. -/
 theorem integerUnitsHigherUnitCanonical_zero
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -190,7 +199,7 @@ theorem integerUnitsHigherUnitCanonical_zero
 /-- The canonical representation-level complex
 `0 → U⁽ⁿ⁾ → 𝒪[L]ˣ → 𝒪[L]ˣ/U⁽ⁿ⁾ → 0`. -/
 def integerUnitsHigherUnitCanonicalShortComplex
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -201,7 +210,7 @@ def integerUnitsHigherUnitCanonicalShortComplex
 
 /-- Every element in the kernel of the higher-unit quotient projection lifts from `U⁽ⁿ⁾`. -/
 theorem integerUnitsHigherUnitCanonicalShortComplex_exact_hyp
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -216,7 +225,7 @@ theorem integerUnitsHigherUnitCanonicalShortComplex_exact_hyp
 
 /-- The canonical higher-unit quotient complex is short exact. -/
 theorem integerUnitsHigherUnitCanonicalShortComplex_shortExact
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -240,7 +249,7 @@ theorem integerUnitsHigherUnitCanonicalShortComplex_shortExact
 
 The exactness and finiteness fields make explicit the invariants needed by downstream consumers;
 without them, arbitrary unrelated maps with zero composite would inhabit this structure. -/
-structure IntegerUnitsHigherUnitShortComplexData (k L : Type)
+structure IntegerUnitsHigherUnitShortComplexData (k L : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -262,7 +271,7 @@ structure IntegerUnitsHigherUnitShortComplexData (k L : Type)
 
 /-- The short complex carried by `IntegerUnitsHigherUnitShortComplexData`. -/
 def IntegerUnitsHigherUnitShortComplexData.toShortComplex
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -272,7 +281,7 @@ def IntegerUnitsHigherUnitShortComplexData.toShortComplex
 
 /-- Construct the finite representation-level higher-unit quotient sequence. -/
 theorem integerUnitsHigherUnitShortComplex
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -298,7 +307,7 @@ theorem integerUnitsHigherUnitShortComplex
 
 /-- Exactness of every packaged higher-unit quotient complex. -/
 theorem integerUnitsHigherUnitShortComplex_shortExact
-    {k L : Type}
+    {k L : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -311,7 +320,7 @@ theorem integerUnitsHigherUnitShortComplex_shortExact
 
 section PadicHerbrand
 
-variable {k L : Type}
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -495,7 +504,7 @@ private theorem scaledNormalBasis_range_isOpen
 
 /-- model of the left-regular action after restricting coefficients to integers. -/
 private abbrev restrictedLeftRegularRepresentation
-    (R G : Type) [CommRing R] [Group G] :
+    (R G : Type u) [CommRing R] [Group G] :
     Representation ℤ G (MonoidAlgebra R G) where
   toFun g := ((Representation.leftRegular R G) g).restrictScalars ℤ
   map_one' := by
@@ -506,19 +515,19 @@ private abbrev restrictedLeftRegularRepresentation
     simp
 
 /-- model of the left-regular representation after restricting coefficients to integers. -/
-private abbrev restrictedLeftRegular (R G : Type) [CommRing R] [Group G] : Rep ℤ G :=
+private abbrev restrictedLeftRegular (R G : Type u) [CommRing R] [Group G] : Rep ℤ G :=
   Rep.of (restrictedLeftRegularRepresentation R G)
 
 /-- The coefficient-restricted regular action is the usual left-regular action pointwise. -/
 @[simp] private theorem restrictedLeftRegular_ρ_apply
-    {R G : Type} [CommRing R] [Group G] (g : G) (x : MonoidAlgebra R G) :
+    {R G : Type u} [CommRing R] [Group G] (g : G) (x : MonoidAlgebra R G) :
     (restrictedLeftRegular R G).ρ g x = (Rep.leftRegular R G).ρ g x := rfl
 
 section RestrictedRegular
 
 /-- The norm-image calculation is unchanged after restricting the coefficient ring to `ℤ`. -/
 private theorem restrictedLeftRegular_range_norm_eq_ker_sub
-    {R G : Type} [CommRing R] [CommGroup G] [Fintype G]
+    {R G : Type u} [CommRing R] [CommGroup G] [Fintype G]
     (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g) :
     LinearMap.range (restrictedLeftRegular R G).norm.hom.toLinearMap =
       LinearMap.ker (Rep.applyAsHom (restrictedLeftRegular R G) g - 𝟙 _).hom.toLinearMap := by
@@ -545,7 +554,7 @@ private theorem restrictedLeftRegular_range_norm_eq_ker_sub
 
 /-- The generator-minus-one image calculation is unchanged after coefficient restriction. -/
 private theorem restrictedLeftRegular_range_sub_eq_ker_norm
-    {R G : Type} [CommRing R] [CommGroup G] [Fintype G]
+    {R G : Type u} [CommRing R] [CommGroup G] [Fintype G]
     (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g) :
     LinearMap.range (Rep.applyAsHom (restrictedLeftRegular R G) g - 𝟙 _).hom.toLinearMap =
       LinearMap.ker (restrictedLeftRegular R G).norm.hom.toLinearMap := by
@@ -645,7 +654,7 @@ end RestrictedRegular
 
 /-- Restriction of the scalar ring of a representation to `ℤ`. -/
 private abbrev restrictRepresentationToInt
-    {R G : Type} [CommRing R] [Group G] (A : Rep R G) :
+    {R G : Type u} [CommRing R] [Group G] (A : Rep R G) :
     Representation ℤ G A where
   toFun g := (A.ρ g).restrictScalars ℤ
   map_one' := by
@@ -657,12 +666,12 @@ private abbrev restrictRepresentationToInt
 
 /-- Restriction of the scalar ring of a representation to `ℤ`. -/
 private abbrev restrictRepToInt
-    {R G : Type} [CommRing R] [Group G] (A : Rep R G) : Rep ℤ G :=
+    {R G : Type u} [CommRing R] [Group G] (A : Rep R G) : Rep ℤ G :=
   Rep.of (restrictRepresentationToInt A)
 
 /-- Restriction of an equivariant morphism to integer scalars. -/
 private def restrictRepHomToInt
-    {R G : Type} [CommRing R] [Group G] {A B : Rep R G} (f : A ⟶ B) :
+    {R G : Type u} [CommRing R] [Group G] {A B : Rep R G} (f : A ⟶ B) :
     restrictRepToInt A ⟶ restrictRepToInt B :=
   Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap
     (restrictRepToInt A).ρ (restrictRepToInt B).ρ
@@ -672,12 +681,12 @@ private def restrictRepHomToInt
 
 /-- Restricting a morphism to integer scalars does not change its underlying function. -/
 @[simp] private theorem restrictRepHomToInt_apply
-    {R G : Type} [CommRing R] [Group G] {A B : Rep R G}
+    {R G : Type u} [CommRing R] [Group G] {A B : Rep R G}
     (f : A ⟶ B) (x : A) : restrictRepHomToInt f x = f x := rfl
 
 /-- Restriction of an equivariant isomorphism to integer scalars. -/
 private def restrictRepIsoToInt
-    {R G : Type} [CommRing R] [Group G] {A B : Rep R G} (e : A ≅ B) :
+    {R G : Type u} [CommRing R] [Group G] {A B : Rep R G} (e : A ≅ B) :
     restrictRepToInt A ≅ restrictRepToInt B where
   hom := restrictRepHomToInt e.hom
   inv := restrictRepHomToInt e.inv
@@ -715,7 +724,7 @@ private theorem herbrandQuotient_eq_of_iso
 
 /-- Restriction of a short complex to integer scalars. -/
 private def restrictShortComplexToInt
-    {R G : Type} [CommRing R] [Group G] (S : ShortComplex (Rep R G)) :
+    {R G : Type u} [CommRing R] [Group G] (S : ShortComplex (Rep R G)) :
     ShortComplex (Rep ℤ G) :=
   ShortComplex.mk (restrictRepHomToInt S.f) (restrictRepHomToInt S.g) (by
     ext x
@@ -724,7 +733,7 @@ private def restrictShortComplexToInt
 
 /-- Scalar restriction preserves short exactness. -/
 private theorem restrictShortComplexToInt_shortExact
-    {R G : Type} [CommRing R] [Group G] (S : ShortComplex (Rep R G))
+    {R G : Type u} [CommRing R] [Group G] (S : ShortComplex (Rep R G))
     (hS : S.ShortExact) : (restrictShortComplexToInt S).ShortExact := by
   have hSM := hS.map_of_exact (forget₂ (Rep R G) (ModuleCat R))
   have hfun :=
@@ -758,7 +767,7 @@ private theorem restrictShortComplexToInt_shortExact
 
 /-- Restriction of the regular representation agrees with the explicit restricted model. -/
 private def restrictLeftRegularIso
-    {R G : Type} [CommRing R] [Group G] :
+    {R G : Type u} [CommRing R] [Group G] :
     restrictRepToInt (Rep.leftRegular R G) ≅ restrictedLeftRegular R G :=
   Rep.mkIso <| Representation.Equiv.mk (LinearEquiv.refl ℤ _) (by
     intro g
@@ -776,7 +785,7 @@ private def maximalIdealPowIntIsoRestrict
     rfl)
 
 /-- copy of the Blueprint lattice package. -/
-structure NormalBasisIntegralLatticeData {R G : Type} [CommRing R] [Group G]
+structure NormalBasisIntegralLatticeData {R G : Type u} [CommRing R] [Group G]
     (A : Rep R G) where
   /-- The span of the conjugates of a scaled normal-basis generator. -/
   lattice : Rep R G
@@ -949,6 +958,14 @@ theorem normalBasisIntegralLatticeData
     Nonempty (NormalBasisIntegralLatticeData
       (maximalIdealPowRep (k := k) (L := L) n)) := by
   exact normalBasisIntegralLatticeData_of_localField (k := k) (L := L) n
+
+/- ここから下は Tate コホモロジー（係数環・群・台加群を同一宇宙に強制する）を経由するので、
+基礎体は `Type 0` に留まる。上の格子・正規基底の層は任意宇宙で成り立つ。 -/
+
+variable {k L : Type}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
 
 /-- finite-low-degree consequence for maximal-ideal powers. -/
 private theorem tateFinite01_maximalIdealPow

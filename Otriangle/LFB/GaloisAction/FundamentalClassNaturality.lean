@@ -182,8 +182,12 @@ theorem fundamentalClassGeneral_tower_inflation
   letI : ValuativeExtension K DM.M := PDM.valuativeExtensionKM
   let fL := IsScalarTower.toAlgHom K E M
   let fU := IsScalarTower.toAlgHom K U V
-  let tL := compositumTransitionGeneral DE DM fL fU
-  let tU := compositumTransitionUnramified DE DM fL fU
+  let tL := compositumTransitionGeneral
+    DE.toSameDegreeUnramifiedCompositumFieldData
+    DM.toSameDegreeUnramifiedCompositumFieldData fL fU
+  let tU := compositumTransitionUnramified
+    DE.toSameDegreeUnramifiedCompositumFieldData
+    DM.toSameDegreeUnramifiedCompositumFieldData fL fU
   let jL : DE.M →ₐ[K] DM.M := tL.1
   let jU : DE.M →ₐ[K] DM.M := tU.1
   have hjL : jL.comp (IsScalarTower.toAlgHom K E DE.M) =

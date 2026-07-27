@@ -202,11 +202,67 @@ theorem unramified_of_compositum_with_unramified
     exact DFunLike.congr_fun hkAlg x
   · exact bot_le
 
-/- Universe note: the specialization below stays at `Type 0` because it consumes
-`SameDegreeUnramifiedCompositumData` from `GaloisAction/InvGeneral.lean`, whose fields
-`tateCohomology (galUnits k U) 2` force the coefficient ring `ℤ : Type 0` and the Galois group into
-a single universe.  The general statement `unramified_of_compositum_with_unramified` above is
-already available in every universe. -/
+/- 宇宙について: `…General` 版は体論的データ `sameDegreeUnramifiedCompositumFieldData` だけを
+消費するので任意宇宙で成り立つ。接尾辞のない版は `sameDegreeUnramifiedCompositum`（Tate の脚を
+持つため `Type 0` 固定）についての言明で、語句をそのまま保ち証明を `…General` に委譲する。 -/
+
+variable {k L U : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+
+/-- The common compositum used by the same-degree comparison is unramified over its general leg.
+Universe-polymorphic form, stated for the field-theoretic compositum data. -/
+theorem sameDegreeUnramifiedCompositum_isUnramifiedGeneral
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : Algebra U D.M := D.algebraUM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+    letI : FiniteDimensional U D.M := D.finiteDimensionalUM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsScalarTower k U D.M := D.scalarTowerKUM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let P := sameDegreeCompositumLocalFieldPackageGeneral hU hdegree
+    letI : ValuativeRel D.M := P.valuativeRelM
+    letI : TopologicalSpace D.M := P.topologicalSpaceM
+    letI : IsNonarchimedeanLocalField D.M := P.localFieldM
+    letI : ValuativeExtension L D.M := P.valuativeExtensionLM
+    letI : ValuativeExtension k D.M := P.valuativeExtensionKM
+    letI : IsGalois L D.M := P.isGaloisLM
+    IsUnramifiedLocalExt L D.M := by
+  let D := sameDegreeUnramifiedCompositumFieldData hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : FiniteDimensional L D.M := D.finiteDimensionalLM
+  letI : FiniteDimensional U D.M := D.finiteDimensionalUM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let P := sameDegreeCompositumLocalFieldPackageGeneral hU hdegree
+  letI : ValuativeRel D.M := P.valuativeRelM
+  letI : TopologicalSpace D.M := P.topologicalSpaceM
+  letI : IsNonarchimedeanLocalField D.M := P.localFieldM
+  letI : ValuativeExtension L D.M := P.valuativeExtensionLM
+  letI : ValuativeExtension k D.M := P.valuativeExtensionKM
+  letI : IsGalois L D.M := P.isGaloisLM
+  exact unramified_of_compositum_with_unramified hU D.compositum
+
+variable {k L U : Type}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
 
 variable {k L U : Type}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
@@ -237,25 +293,7 @@ theorem sameDegreeUnramifiedCompositum_isUnramified
     letI : ValuativeExtension L D.M := P.valuativeExtensionLM
     letI : ValuativeExtension k D.M := P.valuativeExtensionKM
     letI : IsGalois L D.M := P.isGaloisLM
-    IsUnramifiedLocalExt L D.M := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : FiniteDimensional L D.M := D.finiteDimensionalLM
-  letI : FiniteDimensional U D.M := D.finiteDimensionalUM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let P := sameDegreeCompositumLocalFieldPackage hU hdegree
-  letI : ValuativeRel D.M := P.valuativeRelM
-  letI : TopologicalSpace D.M := P.topologicalSpaceM
-  letI : IsNonarchimedeanLocalField D.M := P.localFieldM
-  letI : ValuativeExtension L D.M := P.valuativeExtensionLM
-  letI : ValuativeExtension k D.M := P.valuativeExtensionKM
-  letI : IsGalois L D.M := P.isGaloisLM
-  exact unramified_of_compositum_with_unramified hU D.compositum
+    IsUnramifiedLocalExt L D.M :=
+  sameDegreeUnramifiedCompositum_isUnramifiedGeneral hU hdegree
 
 end LocalFieldBasics
