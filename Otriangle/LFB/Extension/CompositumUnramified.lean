@@ -202,6 +202,12 @@ theorem unramified_of_compositum_with_unramified
     exact DFunLike.congr_fun hkAlg x
   · exact bot_le
 
+/- Universe note: the specialization below stays at `Type 0` because it consumes
+`SameDegreeUnramifiedCompositumData` from `GaloisAction/InvGeneral.lean`, whose fields
+`tateCohomology (galUnits k U) 2` force the coefficient ring `ℤ : Type 0` and the Galois group into
+a single universe.  The general statement `unramified_of_compositum_with_unramified` above is
+already available in every universe. -/
+
 variable {k L U : Type}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]

@@ -33,7 +33,7 @@ Proved by combining:
 - `Units.ne_zero` to make the power witness nonzero;
 - `inv_pow` and `Units.val_inv_eq_inv_val` to invert the power equality. -/
 theorem notPow_inv_iff
-    {k : Type} [Field k] {ℓ : ℕ} (a : kˣ) :
+    {k : Type*} [Field k] {ℓ : ℕ} (a : kˣ) :
     (∀ y : k, y ^ ℓ ≠ ((a⁻¹ : kˣ) : k)) ↔
       (∀ y : k, y ^ ℓ ≠ (a : k)) := by
   constructor
@@ -85,7 +85,7 @@ Proved by combining:
 - `Polynomial.Monic.mem_rootSet` for the inverse defining polynomial;
 - `IntermediateField.subset_adjoin` for membership in the generated field. -/
 theorem kummerLayerRoot_inv_mem
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ) (a : kˣ)
     (ha : ∀ y : k, y ^ ℓ ≠ (a : k))
     (haInv : ∀ y : k, y ^ ℓ ≠ ((a⁻¹ : kˣ) : k)) :
@@ -120,7 +120,7 @@ theorem kummerLayerRoot_inv_mem
 /-- The inverse of the chosen root of `a`, repackaged as an element of the
 Kummer layer of `a⁻¹`. -/
 noncomputable def kummerLayerRootInv
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ) (a : kˣ)
     (ha : ∀ y : k, y ^ ℓ ≠ (a : k))
     (haInv : ∀ y : k, y ^ ℓ ≠ ((a⁻¹ : kˣ) : k)) :
@@ -136,7 +136,7 @@ Proved by combining:
 - `inv_pow` for its inverse;
 - subtype extensionality to compute in the ambient algebraic closure. -/
 theorem kummerLayerRootInv_pow
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ) (a : kˣ)
     (ha : ∀ y : k, y ^ ℓ ≠ (a : k))
     (haInv : ∀ y : k, y ^ ℓ ≠ ((a⁻¹ : kˣ) : k)) :
@@ -160,7 +160,7 @@ Proved by combining:
 - `kummerLayerRootInv_pow` for the inverse root equation;
 - `X_pow_sub_C_irreducible_of_prime` for the inverse defining polynomial. -/
 theorem kummerRootRatio_apply_rootInv
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ) (a : kˣ)
     (ha : ∀ y : k, y ^ ℓ ≠ (a : k))
     (haInv : ∀ y : k, y ^ ℓ ≠ ((a⁻¹ : kˣ) : k))

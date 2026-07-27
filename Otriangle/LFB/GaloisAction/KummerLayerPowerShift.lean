@@ -29,7 +29,7 @@ Proved by combining:
   other direction;
 - `mul_pow`, `div_pow`, and cancellation of the nonzero power of `c`. -/
 theorem notPow_mul_pow_iff
-    {k : Type} [Field k] {ℓ : ℕ} (a c : kˣ) :
+    {k : Type*} [Field k] {ℓ : ℕ} (a c : kˣ) :
     (∀ y : k, y ^ ℓ ≠ ((a * c ^ ℓ : kˣ) : k)) ↔
       (∀ y : k, y ^ ℓ ≠ (a : k)) := by
   constructor
@@ -53,7 +53,7 @@ Proved by combining:
 - closure of an intermediate field under multiplication, division, and base
   field elements. -/
 theorem kummerLayer_mul_pow_carrier_eq
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ) (a c : kˣ)
     (ha : ∀ y : k, y ^ ℓ ≠ (a : k))
     (hac : ∀ y : k, y ^ ℓ ≠ ((a * c ^ ℓ : kˣ) : k)) :

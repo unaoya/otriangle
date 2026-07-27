@@ -31,7 +31,7 @@ Proved by combining:
 - `Polynomial.Monic.mem_rootSet` for the defining polynomial of the product;
 - `IntermediateField.subset_adjoin` for membership in the generated field. -/
 theorem kummerLayerRoot_mul_mem
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ)
     (a b : kˣ)
     (ha : ∀ x : k, x ^ ℓ ≠ (a : k))
@@ -68,7 +68,7 @@ theorem kummerLayerRoot_mul_mem
 /-- The product of the two chosen Kummer roots, regarded as an element of the
 Kummer layer for the product radicand. -/
 noncomputable def kummerLayerRootMul
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ)
     (a b : kˣ)
     (ha : ∀ x : k, x ^ ℓ ≠ (a : k))
@@ -87,7 +87,7 @@ Proved by combining:
 - `mul_pow` for their product;
 - subtype extensionality to compute in the ambient algebraic closure. -/
 theorem kummerLayerRootMul_pow
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ)
     (a b : kˣ)
     (ha : ∀ x : k, x ^ ℓ ≠ (a : k))
@@ -120,7 +120,7 @@ Proved by combining:
 - `X_pow_sub_C_irreducible_of_prime` for irreducibility of the defining
   polynomial. -/
 theorem kummerRootRatio_apply_rootMul
-    (k : Type) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (k : Type*) [Field k] {ℓ : ℕ} (hℓ : ℓ.Prime)
     {ζ : k} (hζ : IsPrimitiveRoot ζ ℓ)
     (a b : kˣ)
     (ha : ∀ x : k, x ^ ℓ ≠ (a : k))

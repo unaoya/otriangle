@@ -18,6 +18,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-! ## Actual-field base change maps -/
 
 /-- Restrict an automorphism over one compositum leg to the other, normal, leg. -/
@@ -30,9 +32,12 @@ noncomputable def compositumRestrictionHom
   IntermediateField.restrictRestrictAlgEquivMapHom k U L M
 
 /-- Extension of units from one compositum leg to the total field, equivariant for restriction of
-relative automorphisms to that leg. -/
+relative automorphisms to that leg.
+
+All four fields share one universe because `galUnits` does: its `Rep ℤ (L ≃ₐ[k] L)` places the
+base field and the extension in a common universe. -/
 noncomputable def compositumUnitsHom
-    {k L U M : Type} [Field k] [Field L] [Field U] [Field M]
+    {k L U M : Type u} [Field k] [Field L] [Field U] [Field M]
     [Algebra k L] [Algebra k U] [Algebra k M]
     [Algebra L M] [Algebra U M]
     [IsScalarTower k L M] [IsScalarTower k U M]
@@ -77,6 +82,12 @@ structure CompositumLocalFieldPackage
   [valuativeExtensionKM : ValuativeExtension k M]
   /-- The compositum is Galois over the general leg. -/
   [isGaloisLM : IsGalois L M]
+
+/- Universe note: everything below stays at `Type 0` because it consumes
+`SameDegreeUnramifiedCompositumData` from `GaloisAction/InvGeneral.lean`, whose fields
+`tateCohomology (galUnits k U) 2` force the coefficient ring `ℤ : Type 0` and the Galois group into
+a single universe.  Generalizing these declarations waits on integral-coefficient generality
+(`IsIntegerRing`) reaching `galUnits`/`InvGeneral`. -/
 
 /-- Equip the same-degree common compositum with characteristic-neutral local-field tower
 structures. -/

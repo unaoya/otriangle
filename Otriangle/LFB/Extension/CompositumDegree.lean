@@ -129,7 +129,7 @@ private theorem residueFieldRange_le_of_finrank_dvd
 /-- If the residue degree of `L/k` divides that of `U/k`, then an automorphism of the compositum
 fixing `U` restricts to an inertia automorphism of `L/k`. -/
 private theorem compositumRestrictionHom_mem_residueGalHom_ker
-    {k L U M : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k L U M : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
@@ -188,7 +188,7 @@ private theorem compositumRestrictionHom_mem_residueGalHom_ker
 /-- For a same-degree compositum whose extension over the general leg is unramified, the relative
 degree is the base degree divided by the inertia degree of the general leg. -/
 theorem compositum_finrank_eq_finrank_div_inertiaDeg
-    {k L U M : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k L U M : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
@@ -283,6 +283,12 @@ theorem compositum_finrank_eq_finrank_div_inertiaDeg
   change Module.finrank L M = e * f / f
   exact heq.trans (Nat.mul_div_left e
     (Module.finrank_pos (R := 𝓀[k]) (M := 𝓀[L]))).symm
+
+/- Universe note: the two specializations below stay at `Type 0` because they consume
+`SameDegreeUnramifiedCompositumData` from `GaloisAction/InvGeneral.lean`, whose fields
+`tateCohomology (galUnits k U) 2` force the coefficient ring `ℤ : Type 0` and the Galois group into
+a single universe.  The general statement `compositum_finrank_eq_finrank_div_inertiaDeg` above is
+already available in every universe. -/
 
 variable {k L U : Type}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
