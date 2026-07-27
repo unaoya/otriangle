@@ -30,7 +30,7 @@ namespace LocalFieldBasics
 open IntermediateField Polynomial CategoryTheory CategoryTheory.Limits
 open scoped IsMulCommutative
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L]
+variable {k L : Type*} [Field k] [Field L] [Algebra k L]
 
 -- E : layer over k in cl k; transported polynomial and root set over L.
 

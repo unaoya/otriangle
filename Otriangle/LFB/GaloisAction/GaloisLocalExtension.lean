@@ -25,6 +25,14 @@ import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 
 `ordHom` の基本 API は `OrdHom`、文脈非依存の群論・Rep 補題は `GroupTheoryAux` に置く。
 
+## 宇宙
+
+`k` と `L` の宇宙は独立でよい（`galUnits k L` は `Field k`・`Field L`・`Algebra k L` のみを要求）。
+唯一の例外が Tate コホモロジーで、係数環・群・台加群を同一宇宙に強制するため、`Rep ℤ` の
+Tate 版 Hilbert 90 `tate_one_units_isZero` は `Type 0` 専用のままにし、任意宇宙版は係数を
+`ULift ℤ` に取った `galUnitsGeneral` 上の `tate_one_units_isZeroGeneral` として与える。
+両者は係数環に依らない `tate_one_units_isZero_of_addEquiv` から従う。
+
 ## 符号規約
 
 `ordHom`（OrdHom.lean）の符号規約 **π ↦ ofAdd(負)** をそのまま踏襲（CP5-1 承認）。
@@ -38,12 +46,13 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u v
+
 /-! ## 文脈: 有限 Galois 局所拡大 -/
 
 section CanonicalContext
 
-universe u
-variable {k L : Type u}
+variable {k : Type u} {L : Type v}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -117,28 +126,98 @@ abbrev galUnits : Rep ℤ (L ≃ₐ[k] L) := Rep.ofAlgebraAutOnUnits k L
 
 end CanonicalContext
 
+section GalUnitsGeneral
+
+/-- 整数係数の線形写像を `ULift ℤ` 係数の線形写像として読み替える。
+`ULift.module` のスカラー倍は `ULift.down` 経由ゆえ、写像そのものは変わらない。 -/
+private def uliftIntLinearMap {M N : Type u} [AddCommGroup M] [AddCommGroup N]
+    (f : M →ₗ[ℤ] N) : M →ₗ[ULift.{u} ℤ] N where
+  toFun := f
+  map_add' := f.map_add
+  map_smul' r x := f.map_smul r.down x
+
+variable (k L : Type u) [Field k] [Field L] [Algebra k L]
+
+/-- **`galUnitsGeneral`**: `galUnits` の任意宇宙版。
+
+Tate コホモロジーは係数環・群・台加群を同一宇宙に強制するので、`Rep ℤ Gal(L/k)` の Tate
+コホモロジーは `k`, `L` が `Type 0` のときしか取れない。係数を `ULift ℤ` に取り替えると、
+台加群も作用も `galUnits` と同一のまま、任意宇宙の基礎体に対して Tate コホモロジーが使える。 -/
+abbrev galUnitsGeneral : Rep (ULift.{u} ℤ) (L ≃ₐ[k] L) :=
+  Rep.of (X := Additive Lˣ)
+    { toFun := fun σ =>
+        uliftIntLinearMap (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) Lˣ σ)
+      map_one' := LinearMap.ext fun _ => rfl
+      map_mul' := fun _ _ => LinearMap.ext fun _ => rfl }
+
+variable {k L}
+
+/-- `galUnitsGeneral` の作用は `galUnits` の作用と同じ乗法的 Galois 作用である。 -/
+theorem galUnitsGeneral_ρ_apply (σ : L ≃ₐ[k] L) (x : Additive Lˣ) :
+    (galUnitsGeneral k L).ρ σ x = Additive.ofMul (σ • x.toMul) := rfl
+
+end GalUnitsGeneral
+
 section Hilbert90
 
 /- 仮定の階段: Hilbert 90 は付値・局所体構造を要しない＝有限拡大のみの最小束。 -/
-variable {k L : Type} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
+
+/-- **Tate 版 Hilbert 90（係数環非依存版）**: 台加法群が `Additive Lˣ` へ Galois 同変に
+加法同型な表現は、係数環と宇宙を問わず `Ĥ¹ = 0` を満たす。
+
+Noether の Hilbert 90（`isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units`・任意宇宙）から
+`H¹` の消滅を直接構成し、正次数の Tate コホモロジーとの比較同型で移送する。mathlib の
+`H1ofAutOnUnitsUnique` は `Type 0` 固定なので経由しない。 -/
+theorem tate_one_units_isZero_of_addEquiv {R k L : Type u} [CommRing R]
+    [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
+    (A : Rep R (L ≃ₐ[k] L)) (e : A ≃+ Additive Lˣ)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : A), (e (A.ρ σ x)).toMul = σ • (e x).toMul) :
+    Limits.IsZero (tateCohomology A 1) := by
+  have hzero : ∀ x : groupCohomology.H1 A, x = 0 := by
+    intro x
+    induction x using groupCohomology.H1_induction_on with
+    | h c =>
+      refine (groupCohomology.H1π_eq_zero_iff c).2 ?_
+      have hcocycle : groupCohomology.IsMulCocycle₁ (fun g => (e (c g)).toMul) := by
+        intro g h
+        have hc := (groupCohomology.mem_cocycles₁_iff (A := A) c).1 c.2 g h
+        have := congrArg (fun y => (e y).toMul) hc
+        simpa only [map_add, toMul_add, he g (c h)] using this
+      obtain ⟨β, hβ⟩ :=
+        groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units _ hcocycle
+      refine ⟨e.symm (Additive.ofMul β), funext fun g => ?_⟩
+      apply e.injective
+      have hea : e (e.symm (Additive.ofMul β)) = Additive.ofMul β := e.apply_symm_apply _
+      have hg := hβ g
+      apply Additive.toMul.injective
+      rw [groupCohomology.d₀₁_hom_apply, map_sub, toMul_sub, he g, hea, toMul_ofMul]
+      exact hg
+  have hH1 : Limits.IsZero (groupCohomology A 1) :=
+    ModuleCat.isZero_iff_subsingleton.mpr ⟨fun a b => by rw [hzero a, hzero b]⟩
+  exact hH1.of_iso
+    ((TateCohomology.isoGroupCohomology (R := R) (G := L ≃ₐ[k] L) 1).app A)
+
+/-- **Tate 版 Hilbert 90（任意宇宙版）**: 任意宇宙の有限拡大 `L/k` で
+`Ĥ¹(Aut_k(L), Lˣ) = 0`（`ULift ℤ` 係数）。 -/
+theorem tate_one_units_isZeroGeneral {k L : Type u}
+    [Field k] [Field L] [Algebra k L] [FiniteDimensional k L] :
+    Limits.IsZero (tateCohomology (galUnitsGeneral k L) 1) :=
+  tate_one_units_isZero_of_addEquiv _ (AddEquiv.refl (Additive Lˣ)) (fun _ _ => rfl)
 
 /-- **Tate 版 Hilbert 90**: 有限拡大 `L/k`（特に分岐を許す有限 Galois 拡大）で
 `Ĥ¹(Aut_k(L), Lˣ) = 0`。通常群コホモロジーの Hilbert 90 を、正次数の Tate コホモロジー
 との比較同型で移送する。 -/
-theorem tate_one_units_isZero :
-    Limits.IsZero (tateCohomology (galUnits k L) 1) := by
-  have hH1 : Limits.IsZero (groupCohomology (galUnits k L) 1) := by
-    rw [ModuleCat.isZero_iff_subsingleton]
-    infer_instance
-  exact hH1.of_iso
-    ((TateCohomology.isoGroupCohomology
-      (R := ℤ) (G := L ≃ₐ[k] L) 1).app (galUnits k L))
+theorem tate_one_units_isZero {k L : Type} [Field k] [Field L] [Algebra k L]
+    [FiniteDimensional k L] :
+    Limits.IsZero (tateCohomology (galUnits k L) 1) :=
+  tate_one_units_isZero_of_addEquiv (galUnits k L) (AddEquiv.refl (Additive Lˣ))
+    (fun _ _ => rfl)
 
 end Hilbert90
 
 section UnitsCoercion
 
-variable {k L : Type u} [Field k] [Field L] [Algebra k L]
+variable {k : Type u} {L : Type v} [Field k] [Field L] [Algebra k L]
 
 /-- `Lˣ` 上の Galois 作用を `L` へ coercion すると自己同型の適用に一致する。 -/
 @[simp]
@@ -149,7 +228,7 @@ end UnitsCoercion
 
 section GalUnitsDescent
 
-variable {k L : Type u} [Field k] [Field L] [Algebra k L]
+variable {k : Type u} {L : Type v} [Field k] [Field L] [Algebra k L]
   [FiniteDimensional k L] [IsGalois k L]
 
 /-- **Galois-fixed units are the units of the fixed field**.  An invariant ambient unit is
@@ -274,7 +353,7 @@ end GalUnitsDescent
 
 section CanonicalContext
 
-variable {k L : Type u}
+variable {k : Type u} {L : Type v}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -301,9 +380,9 @@ def valInclHom : galIntegerUnits k L ⟶ galUnits k L :=
 
 variable (k L) in
 /-- **g = valOrdHom**: `galUnits ⟶ Rep.trivial ℤ G (ULift ℤ)`（`ordHom` の Rep hom・Gal 不変）。 -/
-def valOrdHom : galUnits k L ⟶ Rep.trivial ℤ (L ≃ₐ[k] L) (ULift.{u} ℤ) :=
+def valOrdHom : galUnits k L ⟶ Rep.trivial ℤ (L ≃ₐ[k] L) (ULift.{v} ℤ) :=
   Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap
-    (galUnits k L).ρ (Rep.trivial ℤ (L ≃ₐ[k] L) (ULift.{u} ℤ)).ρ ordAddHom.toIntLinearMap
+    (galUnits k L).ρ (Rep.trivial ℤ (L ≃ₐ[k] L) (ULift.{v} ℤ)).ρ ordAddHom.toIntLinearMap
     (fun g a => congrArg ULift.up
       (congrArg Multiplicative.toAdd (ordHom_algEquiv_smul g (Additive.toMul a))))
 

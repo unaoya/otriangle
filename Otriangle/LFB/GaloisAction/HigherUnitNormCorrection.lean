@@ -16,7 +16,7 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k L : Type}
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -33,19 +33,27 @@ theorem higherUnit_norm_correction_mod_succ
   have hfx : f x ∈ (galResidueAddRep k L).ρ.invariants := by
     intro σ
     rw [← Rep.hom_comm_apply f σ x, hx σ]
+  -- Tate cohomology forces the coefficient ring into the universe of the Galois group, so the
+  -- degree-zero vanishing is taken with residue-field coefficients; the underlying additive
+  -- group, the Galois action and the representation norm are the same as over `ℤ`.
   let x0 : LinearMap.ker
-      (ModuleCat.Hom.hom (Rep.TateLowDegree.shortComplexH0 (galResidueAddRep k L)).g) :=
+      (ModuleCat.Hom.hom (Rep.TateLowDegree.shortComplexH0 (galResidueAddRepGeneral k L)).g) :=
     ⟨f x, by
       rw [Rep.TateLowDegree.tateH0_ker_eq_invariants]
       exact hfx⟩
-  have hsub : Subsingleton (tateCohomology (galResidueAddRep k L) 0) :=
-    ModuleCat.isZero_iff_subsingleton.mp (isZero_tateH0_galResidueAdd h)
-  have hx0 : Rep.TateLowDegree.tateH0π (galResidueAddRep k L) x0 = 0 :=
+  have hsub : Subsingleton (tateCohomology (galResidueAddRepGeneral k L) 0) :=
+    ModuleCat.isZero_iff_subsingleton.mp (isZero_tateH0_galResidueAddGeneral h)
+  have hx0 : Rep.TateLowDegree.tateH0π (galResidueAddRepGeneral k L) x0 = 0 :=
     @Subsingleton.elim _ hsub _ _
-  have hrange : f x ∈ LinearMap.range (galResidueAddRep k L).norm.hom.toLinearMap := by
-    exact (Rep.TateLowDegree.tateH0π_eq_zero_iff (galResidueAddRep k L) x0).mp hx0
+  have hrange :
+      f x ∈ LinearMap.range (galResidueAddRepGeneral k L).norm.hom.toLinearMap := by
+    exact (Rep.TateLowDegree.tateH0π_eq_zero_iff (galResidueAddRepGeneral k L) x0).mp hx0
   obtain ⟨b, hb⟩ := hrange
-  have hb' : (galResidueAddRep k L).norm.hom b = f x := hb
+  have hb' : (galResidueAddRep k L).norm.hom b = f x := by
+    refine Eq.trans ?_ hb
+    change (galResidueAddRep k L).ρ.norm b = (galResidueAddRepGeneral k L).ρ.norm b
+    simp only [Representation.norm, LinearMap.sum_apply]
+    exact Finset.sum_congr rfl fun _ _ => rfl
   have hsurj : Function.Surjective f := by
     rw [← Rep.epi_iff_surjective]
     exact (higherUnitShortComplex_shortExact h hi).epi_g

@@ -27,7 +27,7 @@ namespace LocalFieldBasics
 
 /-- A compatible family of continuous maps from the absolute Galois group of `k` to every finite
 Galois layer of the residue-field algebraic closure. -/
-structure ResidueGalConeData (k : Type)
+structure ResidueGalConeData (k : Type*)
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] where
   /-- The component at a finite residue Galois layer. -/
@@ -52,7 +52,7 @@ The unramified layer exists because a finite-dimensional field extension has pos
 Both automorphism groups are finite cyclic groups, and their cardinalities equal their common
 extension degree. -/
 theorem unramifiedResidueTowerCofinal
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     ∃ d : UnramifiedLayerData k (Module.finrank 𝓀[k] E),
@@ -87,7 +87,7 @@ theorem unramifiedResidueTowerCofinal
 /-- A compatible residue cone determines a continuous homomorphism into Mathlib's explicit model
 of the profinite inverse limit. -/
 noncomputable def ResidueGalConeData.toExplicitLimit
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (c : ResidueGalConeData k) :
     ContinuousMonoidHom
       (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
@@ -120,7 +120,7 @@ noncomputable def ResidueGalConeData.toExplicitLimit
 /-- A compatible residue cone determines a continuous homomorphism into the categorical inverse
 limit of all finite residue Galois groups. -/
 noncomputable def ResidueGalConeData.toLimit
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (c : ResidueGalConeData k) :
     ContinuousMonoidHom
       (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
@@ -134,7 +134,7 @@ noncomputable def ResidueGalConeData.toLimit
 
 /-- Projection from a compatible residue cone's categorical limit recovers its finite component. -/
 theorem ResidueGalConeData.toLimit_proj
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (c : ResidueGalConeData k)
     (E : (FiniteGaloisIntermediateField 𝓀[k]
@@ -156,7 +156,7 @@ theorem ResidueGalConeData.toLimit_proj
 
 /-- The positive degree attached to a finite Galois residue layer. -/
 private def absoluteResidueDegree
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) : ResidueDegree := by
   letI : Algebra 𝓀[k] E := E.algebra'
@@ -166,7 +166,7 @@ private def absoluteResidueDegree
 
 /-- Frobenius power actions on all ambient roots determine exponent one at a positive degree. -/
 private theorem absoluteResidueExponent_eq_one
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (n : ResidueDegree) (e : ZMod n.val)
     (he : ∀ ζ : rootsOfUnity
@@ -238,7 +238,7 @@ private theorem absoluteResidueExponent_eq_one
 /-- An arithmetic Frobenius lift has exponent one in every finite residue coordinate. -/
 private theorem residueExponentMap_eq_one_of_isArithFrobAt
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] [fκ : Fintype 𝓀[k]]
@@ -287,7 +287,7 @@ private theorem residueExponentMap_eq_one_of_isArithFrobAt
 /-- The finite residue component obtained by projecting the global exponent and converting the
 Frobenius coordinate back to a finite-field automorphism. -/
 private noncomputable def absoluteResidueComponent
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     ContinuousMonoidHom
@@ -316,13 +316,13 @@ private noncomputable def absoluteResidueComponent
 /-- An irreducible name for a finite residue Galois group object.  It prevents elaboration of
 compatibility statements from expanding the entire intermediate-field subobject tower. -/
 noncomputable def FiniteResidueGal
-    {κ : Type} [Field κ]
+    {κ : Type*} [Field κ]
     (E : (FiniteGaloisIntermediateField κ (AlgebraicClosure κ))ᵒᵖ) : FiniteGrp :=
   (finGaloisGroupFunctor κ (AlgebraicClosure κ)).obj E
 
 /-- The finite component with its codomain expressed through `FiniteResidueGal`. -/
 private noncomputable def absoluteResidueWrappedComponent
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) →*
@@ -331,7 +331,7 @@ private noncomputable def absoluteResidueWrappedComponent
 
 /-- The wrapped finite residue group has the usual finite-field automorphism group as carrier. -/
 private noncomputable def absoluteResidueWrappedToRaw
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     ↥(FiniteResidueGal (Opposite.op E)) ≃* (E ≃ₐ[𝓀[k]] E) :=
@@ -339,7 +339,7 @@ private noncomputable def absoluteResidueWrappedToRaw
 
 /-- Restriction between wrapped finite residue Galois groups. -/
 private noncomputable def absoluteResidueWrappedRestriction
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) :
@@ -350,7 +350,7 @@ private noncomputable def absoluteResidueWrappedRestriction
 
 /-- Frobenius coordinates on the wrapped finite residue Galois group. -/
 private noncomputable def absoluteResidueWrappedCoordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     ↥(FiniteResidueGal (Opposite.op E)) ≃*
@@ -366,7 +366,7 @@ private noncomputable def absoluteResidueWrappedCoordinate
 
 /-- The normalized cyclic coordinate on a finite residue Galois layer. -/
 noncomputable def absoluteResidueFiniteCoordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     ↥((InfiniteGalois.asProfiniteGaloisGroupFunctor
@@ -383,7 +383,7 @@ noncomputable def absoluteResidueFiniteCoordinate
 
 /-- A finite Galois intermediate residue field is finite as a type. -/
 private theorem finiteResidueGal_finite
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) : Finite E := by
   letI : Algebra 𝓀[k] E := E.algebra'
@@ -395,7 +395,7 @@ private theorem finiteResidueGal_finite
 
 /-- The algebra structure on an inclusion of finite residue Galois layers. -/
 @[reducible] private noncomputable def finiteResidueTowerAlgebra
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) : Algebra E M :=
@@ -403,7 +403,7 @@ private theorem finiteResidueGal_finite
 
 /-- The named finite-residue inclusion algebra forms the expected scalar tower. -/
 private theorem finiteResidueTowerScalar
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) :
@@ -418,7 +418,7 @@ private theorem finiteResidueTowerScalar
 
 /-- Evaluation of the wrapped coordinate is evaluation of `finiteResidueGalZMod` after unwrapping. -/
 private theorem absoluteResidueWrappedCoordinate_apply
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (τ : ↥(FiniteResidueGal (Opposite.op E))) :
@@ -432,7 +432,7 @@ private theorem absoluteResidueWrappedCoordinate_apply
 
 /-- Unwrapping the wrapped component recovers the original continuous component. -/
 private theorem absoluteResidueWrappedComponent_toRaw
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -443,7 +443,7 @@ private theorem absoluteResidueWrappedComponent_toRaw
 /-- Before sealing, the finite coordinate of a component is its degree projection from the
 residue-exponent limit. -/
 private theorem absoluteResidueComponent_coordinate_unsealed
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -463,7 +463,7 @@ private theorem absoluteResidueComponent_coordinate_unsealed
 /-- Every finite component of an arithmetic Frobenius lift is finite-field Frobenius. -/
 private theorem absoluteResidueComponent_eq_frobenius_of_isArithFrobAt
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] [fκ : Fintype 𝓀[k]]
@@ -507,7 +507,7 @@ private theorem absoluteResidueComponent_eq_frobenius_of_isArithFrobAt
 
 /-- Stable wrapped form of the finite-component evaluation formula. -/
 private theorem absoluteResidueWrappedComponent_coordinate_core
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -520,7 +520,7 @@ private theorem absoluteResidueWrappedComponent_coordinate_core
 
 /-- The public finite coordinate of a constructed component is its residue exponent. -/
 private theorem absoluteResidueFiniteCoordinate_component
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -534,7 +534,7 @@ private theorem absoluteResidueFiniteCoordinate_component
 
 /-- Wrapped restriction agrees with categorical finite Galois restriction after unwrapping. -/
 private theorem absoluteResidueWrappedRestriction_toRaw
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) (τ : ↥(FiniteResidueGal (Opposite.op M))) :
@@ -545,7 +545,7 @@ private theorem absoluteResidueWrappedRestriction_toRaw
 
 /-- Degrees of nested finite residue layers divide. -/
 private theorem absoluteResidueDegree_dvd
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) : (absoluteResidueDegree E).val ∣ (absoluteResidueDegree M).val := by
@@ -555,7 +555,7 @@ private theorem absoluteResidueDegree_dvd
 
 /-- Wrapped restriction is ordinary normal restriction in the named tower algebra. -/
 private theorem absoluteResidueWrappedRestriction_toRestrictNormal
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) (τ : ↥(FiniteResidueGal (Opposite.op M))) :
@@ -569,7 +569,7 @@ private theorem absoluteResidueWrappedRestriction_toRestrictNormal
 
 /-- Restricting an unwrapped component agrees with restricting its wrapped form. -/
 private theorem absoluteResidueWrappedRestriction_component_toRestrictNormal
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -591,7 +591,7 @@ private theorem absoluteResidueWrappedRestriction_component_toRestrictNormal
 
 /-- Frobenius coordinates commute with wrapped restriction on the constructed components. -/
 private theorem absoluteResidueWrappedRestriction_component_coordinate_core
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -639,7 +639,7 @@ seal FiniteGaloisIntermediateField.toIntermediateField IntermediateField.toSubal
 /-- Under the irreducible wrapper and sealed subobject projections, a component evaluates to the
 corresponding degree projection of `residueExponentToLimit`. -/
 private theorem absoluteResidueWrappedComponent_coordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -652,7 +652,7 @@ private theorem absoluteResidueWrappedComponent_coordinate
 /-- Under sealing, restriction of a constructed wrapped component is reduction of its Frobenius
 coordinate. -/
 private theorem absoluteResidueWrappedRestriction_component_coordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -666,7 +666,7 @@ private theorem absoluteResidueWrappedRestriction_component_coordinate
 
 /-- The wrapped finite components commute with finite Galois restriction. -/
 private theorem absoluteResidueWrappedComponent_compatible
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {E M : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])}
     (h : E ≤ M) (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -701,7 +701,7 @@ unseal FiniteGaloisIntermediateField.toIntermediateField IntermediateField.toSub
 
 /-- The compatible raw finite components assembled from the sealed wrapped compatibility proof. -/
 private noncomputable def absoluteResidueCone
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] : ResidueGalConeData k where
   hom E := (absoluteResidueComponent E).toMonoidHom
   continuous E := (absoluteResidueComponent E).continuous
@@ -720,7 +720,7 @@ private noncomputable def absoluteResidueCone
 /-- The Frobenius-coordinate absolute residue map into the inverse limit of all finite residue
 Galois groups. -/
 noncomputable def absoluteResidueGalHomToLimit
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] :
     ContinuousMonoidHom
       (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
@@ -731,7 +731,7 @@ noncomputable def absoluteResidueGalHomToLimit
 /-- Applying the normalized cyclic coordinate to a finite projection of the absolute residue
 Galois map recovers the residue exponent at the degree of that finite layer. -/
 theorem absoluteResidueGalHomToLimit_proj_coordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -755,7 +755,7 @@ theorem absoluteResidueGalHomToLimit_proj_coordinate
 coordinate. -/
 theorem absoluteResidueGalHomToLimit_proj_isArithFrobAt
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] [Fintype 𝓀[k]]
@@ -777,7 +777,7 @@ theorem absoluteResidueGalHomToLimit_proj_isArithFrobAt
 /-- The absolute residue Galois map obtained from the finite Frobenius coordinates and Mathlib's
 continuous equivalence between the absolute residue Galois group and its finite-layer limit. -/
 noncomputable def absoluteResidueGalHom
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] :
     ContinuousMonoidHom
       (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
