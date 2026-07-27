@@ -49,7 +49,7 @@ instance : PartialOrder ResidueDegree where
     ext
     exact Nat.dvd_antisymm hab hba
 
-variable {k : Type} [Field k] [ValuativeRel k]
+variable {k : Type*} [Field k] [ValuativeRel k]
   [TopologicalSpace k] [IsNonarchimedeanLocalField k]
 
 /-- The natural number `q^n - 1` is nonzero in the local field. -/
@@ -200,7 +200,7 @@ theorem inertia_fixes_ambientRootsOfUnity
 
 /-- Arithmetic Frobenius generates the Galois group of a finite-field extension. -/
 private theorem finiteField_frobenius_mem_zpowers
-    {κ E : Type} [Field κ] [Fintype κ] [Field E] [Finite E] [Algebra κ E]
+    {κ E : Type*} [Field κ] [Fintype κ] [Field E] [Finite E] [Algebra κ E]
     (σ : E ≃ₐ[κ] E) :
     σ ∈ Subgroup.zpowers (FiniteField.frobeniusAlgEquivOfAlgebraic κ E) := by
   obtain ⟨i, hi⟩ :=
@@ -212,7 +212,7 @@ private theorem finiteField_frobenius_mem_zpowers
 
 section FiniteResidueExponent
 
-variable {κ E : Type} [Field κ] [Fintype κ] [Field E] [Finite E]
+variable {κ E : Type*} [Field κ] [Fintype κ] [Field E] [Finite E]
   [Algebra κ E] [FiniteDimensional κ E] [IsGalois κ E]
 
 /-- Arithmetic Frobenius identifies a finite residue Galois group with the additive cyclic group
@@ -237,7 +237,7 @@ end FiniteResidueExponent
 /-- Restriction carries arithmetic Frobenius on a finite overfield to arithmetic Frobenius on the
 intermediate finite field. -/
 private theorem restrictNormal_frobeniusAlgEquivOfAlgebraic
-    {κ E M : Type} [Field κ] [Fintype κ]
+    {κ E M : Type*} [Field κ] [Fintype κ]
     [Field E] [Algebra κ E] [IsGalois κ E]
     [Field M] [Algebra κ M] [Algebra E M] [IsScalarTower κ E M]
     [IsGalois κ M] :
@@ -260,10 +260,10 @@ private theorem restrictNormal_frobeniusAlgEquivOfAlgebraic
 
 section FiniteResidueExponent
 
-variable {κ E : Type} [Field κ] [Fintype κ] [Field E] [Finite E]
+variable {κ E : Type*} [Field κ] [Fintype κ] [Field E] [Finite E]
   [Algebra κ E] [FiniteDimensional κ E] [IsGalois κ E]
 
-variable {M : Type} [Field M] [Finite M]
+variable {M : Type*} [Field M] [Finite M]
   [Algebra κ M] [Algebra E M] [IsScalarTower κ E M]
   [FiniteDimensional κ M]
   [IsGalois κ M]
@@ -331,7 +331,7 @@ private noncomputable def residueExponentHom (n : ResidueDegree) :
 
 /-- A finite-field automorphism is the Frobenius power selected by its cyclic coordinate. -/
 private theorem finiteResidueGalZMod_action
-    {κ E : Type} [Field κ] [Fintype κ] [Field E] [Finite E]
+    {κ E : Type*} [Field κ] [Fintype κ] [Field E] [Finite E]
     [Algebra κ E] [FiniteDimensional κ E] [IsGalois κ E]
     (τ : E ≃ₐ[κ] E) (x : E) :
     τ x = x ^ (Nat.card κ ^
@@ -352,7 +352,7 @@ private theorem finiteResidueGalZMod_action
 
 /-- A positive root of unity in a nonarchimedean local field lies in its integer ring. -/
 private theorem rootOfUnity_mem_integer
-    {L : Type} [Field L] [ValuativeRel L]
+    {L : Type*} [Field L] [ValuativeRel L]
     [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     {x : L} {m : ℕ} (hm : 0 < m) (hx : x ^ m = 1) : x ∈ 𝒪[L] := by
   rw [Valuation.mem_integer_iff]
@@ -361,7 +361,7 @@ private theorem rootOfUnity_mem_integer
 
 /-- Reduction is injective at one on roots whose order is nonzero in the residue field. -/
 private theorem residueEqOne_of_pow_eq_one_of_sub_mem
-    {L : Type} [Field L] [ValuativeRel L]
+    {L : Type*} [Field L] [ValuativeRel L]
     [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     {m : ℕ} (hmres : (m : 𝓀[L]) ≠ 0) {z : ↥𝒪[L]} (hz : z ^ m = 1)
     (hred : z - 1 ∈ IsLocalRing.maximalIdeal ↥𝒪[L]) : z = 1 := by
@@ -387,7 +387,7 @@ private theorem residueEqOne_of_pow_eq_one_of_sub_mem
 
 /-- Equal reductions identify two roots whose common order is nonzero in the residue field. -/
 private theorem eq_of_pow_eq_one_of_residue_eq
-    {L : Type} [Field L] [ValuativeRel L]
+    {L : Type*} [Field L] [ValuativeRel L]
     [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     {m : ℕ} (hm0 : 0 < m) (hmres : (m : 𝓀[L]) ≠ 0)
     {x y : L} (hx : x ^ m = 1) (hy : y ^ m = 1)
@@ -572,7 +572,7 @@ private theorem residueExponentHom_eq_zero_of_mem_inertia
     map_one]
 
 /-- Certified ambient Frobenius-exponent data with explicit P-adic inertia normalization. -/
-structure ResidueExponentData (k : Type) [Field k] [ValuativeRel k]
+structure ResidueExponentData (k : Type*) [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ResidueDegree) where
   /-- The continuous Frobenius exponent, with addition written multiplicatively. -/
@@ -686,7 +686,7 @@ private theorem orderOf_base_mod_pow_sub_one (q m : ℕ) (hq : 2 ≤ q) (hm : 0 
 /-- Two Frobenius exponents modulo `n` are equal when their normalized powers agree on every
 ambient `(q^n-1)`-st root of unity. -/
 private theorem residueExponent_eq_of_ambient_power_actions
-    (k : Type) [Field k] [ValuativeRel k]
+    (k : Type*) [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ResidueDegree)
     (e f : ZMod n.val)
@@ -736,7 +736,7 @@ private theorem residueExponent_eq_of_ambient_power_actions
 /-- Replacing a Frobenius exponent by its standard reduction modulo a divisor leaves its power
 action unchanged on the corresponding smaller ambient root group. -/
 private theorem rootsOfUnity_pow_base_cast
-    {K : Type} [Field K]
+    {K : Type*} [Field K]
     (q : ℕ) (hq : 2 ≤ q)
     {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (h : m ∣ n)
     (e : ZMod n)

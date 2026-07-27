@@ -28,7 +28,7 @@ noncomputable section
 namespace LocalFieldBasics
 
 
-variable {k k' : Type} [Field k] [Field k']
+variable {k k' : Type*} [Field k] [Field k']
 
 /-- Conjugation of absolute Galois groups by a semilinear closure comparison. -/
 noncomputable def absoluteGaloisConjHom (e : k ≃+* k')

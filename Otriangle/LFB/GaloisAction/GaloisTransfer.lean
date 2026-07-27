@@ -29,7 +29,7 @@ VII §8 and XIII §4.
 
 namespace LocalFieldBasics
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L]
+variable {k L : Type*} [Field k] [Field L] [Algebra k L]
 
 /-- Algebraic transfer from `G_k` to `G_L^ab`, formed using the finite-index range of the
 chosen absolute-Galois inclusion. -/
