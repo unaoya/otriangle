@@ -22,7 +22,7 @@ namespace LocalFieldBasics
 
 /-- Package a canonical unramified layer as a finite abelian intermediate field. -/
 noncomputable def canonicalUnramifiedFiniteAbelian
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (d : CanonicalUnramifiedDegree) :
     FiniteAbelianIntermediateField k (AlgebraicClosure k) := by

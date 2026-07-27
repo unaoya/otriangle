@@ -27,7 +27,7 @@ Constructed by combining:
 - `FiniteGaloisIntermediateField.subset_adjoin`;
 - `IsPrimitiveRoot.coe_submonoidClass_iff`. -/
 theorem exists_finiteGaloisIntermediateField_isPrimitiveRoot
-    (k : Type) [Field k] [CharZero k]
+    (k : Type*) [Field k] [CharZero k]
     {ℓ : ℕ} (hℓ : ℓ.Prime) :
     ∃ G : FiniteGaloisIntermediateField k (AlgebraicClosure k),
       ∃ ζ : G.1, IsPrimitiveRoot ζ ℓ := by

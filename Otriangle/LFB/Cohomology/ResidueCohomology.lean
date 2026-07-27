@@ -31,11 +31,16 @@ open CategoryTheory.Limits
 
 namespace LocalFieldBasics.ResidueCohomology
 
-variable {F F' : Type} [Field F] [Field F'] [Algebra F F'] [Finite F']
-
 attribute [local instance] IsCyclic.commGroup
 
-/-! ## 乗法：`Ĥⁿ(Gal, F'ˣ) = 0` -/
+/-! ## 乗法：`Ĥⁿ(Gal, F'ˣ) = 0`
+
+乗法表現の係数環は `ℤ : Type 0` なので、`tateCohomology` の単一 universe 制約により
+剰余体は `Type 0` に固定される。 -/
+
+section Multiplicative
+
+variable {F F' : Type} [Field F] [Field F'] [Algebra F F'] [Finite F']
 
 /-- **不変単数はノルム像に属す**（有限体ノルム全射 + `L^Gal = F`）。`Ĥ⁰`/`Ĥ^even` 消滅の核。 -/
 theorem mem_range_norm_of_invariant
@@ -184,10 +189,21 @@ theorem isZero_tate_residueUnits (n : ℕ) [NeZero n] :
     exact (tateπOdd_eq_zero_iff (residueUnitsRep (F := F) (F' := F')) g hg n hn x).2
       (mem_range_sub_of_ker_norm g hg _ x.2)
 
+end Multiplicative
+
 /-! ## 加法：`Ĥⁿ(Gal, F'⁺) = 0`
 
 `ResidueRep.lean` の Rep 同型 `residueAddRep ≅ leftRegular` で、巡回正則表現の
-norm 複体完全性（`leftRegular.range_norm_eq_ker_applyAsHom_sub` 等）から消滅を移送する。 -/
+norm 複体完全性（`leftRegular.range_norm_eq_ker_applyAsHom_sub` 等）から消滅を移送する。
+
+加法表現の係数環は `F` 自身なので、係数環と群が同一 universe にあり、剰余体を任意の
+universe に取れる。 -/
+
+section Additive
+
+universe u
+
+variable {F F' : Type u} [Field F] [Field F'] [Algebra F F'] [Finite F']
 
 /-- **`Ĥ⁰(Gal, F'⁺) = 0`**（正則表現から Rep 同型で移送）。 -/
 theorem isZero_tateH0_residueAdd :
@@ -208,5 +224,7 @@ theorem isZero_tate_residueAdd (n : ℕ) [NeZero n] :
     exact ⟨g, fun x => by obtain ⟨m, hm⟩ := hg x; exact ⟨m, hm⟩⟩
   exact (LocalFieldBasics.LeftRegularTate.isZero_tate_leftRegular (R := F) g hg n).of_iso
     (((tateCohomologyFunctor (n : ℤ)).mapIso (residueAddRepIso (F := F) (F' := F'))).symm)
+
+end Additive
 
 end LocalFieldBasics.ResidueCohomology

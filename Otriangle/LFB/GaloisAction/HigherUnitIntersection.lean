@@ -21,7 +21,7 @@ namespace LocalFieldBasics
 
 /-- The intersection of all higher-unit subgroups is the trivial subgroup. -/
 theorem iInf_higherUnitGroup_eq_bot
-    {L : Type} [Field L] [ValuativeRel L] [TopologicalSpace L]
+    {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
     [IsNonarchimedeanLocalField L] :
     (⨅ n : ℕ, higherUnitGroup L n) = ⊥ := by
   apply le_antisymm

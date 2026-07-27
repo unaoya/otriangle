@@ -24,17 +24,19 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The restriction homomorphism between two finite Galois residue layers, with the categorical
 functor coercions hidden behind a named monoid homomorphism. -/
 noncomputable def canonicalResidueRestriction
-    {F : Type} [Field F]
+    {F : Type*} [Field F]
     {E M : FiniteGaloisIntermediateField F (AlgebraicClosure F)} (h : E ≤ M) :
     (M ≃ₐ[F] M) →* (E ≃ₐ[F] E) :=
   ((finGaloisGroupFunctor F (AlgebraicClosure F)).map (homOfLE h).op).hom.hom
 
 /-- The named finite residue restriction acts by the usual normal restriction. -/
 theorem canonicalResidueRestriction_apply
-    {F : Type} [Field F]
+    {F : Type*} [Field F]
     {E M : FiniteGaloisIntermediateField F (AlgebraicClosure F)}
     (h : E ≤ M) (τ : M ≃ₐ[F] M) :
     letI : Algebra E M := RingHom.toAlgebra (IntermediateField.inclusion h)
@@ -47,7 +49,7 @@ theorem canonicalResidueRestriction_apply
 /-- The valuation on a finite local overfield restricts to the valuation on an intermediate local
 field.  The proof uses the integral-closure descriptions of the two valuation rings. -/
 theorem finiteLocalTowerValuativeExtension
-    {k L M : Type} [Field k] [ValuativeRel k]
+    {k L M : Type u} [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
@@ -90,7 +92,7 @@ theorem finiteLocalTowerValuativeExtension
 
 /-- The residue-field algebra maps in a finite local tower form a scalar tower. -/
 theorem finiteLocalTowerResidueScalarTower
-    {k L M : Type} [Field k] [ValuativeRel k]
+    {k L M : Type u} [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
@@ -116,7 +118,7 @@ theorem finiteLocalTowerResidueScalarTower
 /-- In a finite local tower, the named residue Galois maps commute with the actual normal
 restriction homomorphisms on both the local fields and their residue fields. -/
 private theorem residueGalHom_restrictNormal
-    {k L M : Type} [Field k] [ValuativeRel k]
+    {k L M : Type u} [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
@@ -184,7 +186,7 @@ private theorem residueGalHom_restrictNormal
 /-! ## Canonical residue objects -/
 
 /-- The positive degree attached to a finite Galois residue subfield. -/
-def canonicalResidueDegree {F : Type} [Field F]
+def canonicalResidueDegree {F : Type*} [Field F]
     (E : FiniteGaloisIntermediateField F (AlgebraicClosure F)) :
     CanonicalUnramifiedDegree :=
   { val := Module.finrank F E
@@ -192,7 +194,7 @@ def canonicalResidueDegree {F : Type} [Field F]
 
 /-- Inclusion of finite Galois subfields induces divisibility of their canonical residue degrees. -/
 theorem canonicalResidueDegree_mono
-    {F : Type} [Field F] [Finite F]
+    {F : Type*} [Field F] [Finite F]
     {E M : FiniteGaloisIntermediateField F (AlgebraicClosure F)} (h : E ≤ M) :
     canonicalResidueDegree E ≤ canonicalResidueDegree M := by
   letI : Algebra F E := E.algebra'
@@ -204,7 +206,7 @@ theorem canonicalResidueDegree_mono
 /-- The finite residue-layer functor underlying the canonical unramified-layer identification,
 named separately so downstream types do not reduce the imported structure projection. -/
 noncomputable def canonicalResidueFunctor
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] :
     CategoryTheory.Functor CanonicalUnramifiedDegree
       (FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :=
@@ -213,14 +215,14 @@ noncomputable def canonicalResidueFunctor
 /-- The finite Galois residue object at one canonical unramified degree, named separately from the
 reducible `Functor.obj` projection. -/
 noncomputable def canonicalResidueObject
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : CanonicalUnramifiedDegree) :
     FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]) :=
   (canonicalResidueFunctor (k := k)).obj n
 
 /-- Divisibility of canonical degrees induces inclusion of the named finite residue objects. -/
 theorem canonicalResidueObject_mono
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     canonicalResidueObject (k := k) m ≤ canonicalResidueObject (k := k) n :=
   ((canonicalResidueFunctor (k := k)).map (homOfLE h)).le
@@ -228,7 +230,7 @@ theorem canonicalResidueObject_mono
 /-- The residue-field identification at one canonical unramified degree, named separately so its
 type exposes only the stable functor API rather than the imported structure projection. -/
 noncomputable def canonicalResidueIdentification
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : CanonicalUnramifiedDegree) :
     IsLocalRing.ResidueField ↥(Valuation.integer (valuation
       ↥(canonicalUnramifiedLayer (k := k) n.val))) ≃ₐ[𝓀[k]]
@@ -239,7 +241,7 @@ noncomputable def canonicalResidueIdentification
 
 /-- The actual inclusion algebra of two canonical unramified layers. -/
 @[reducible] noncomputable def canonicalLayerAlgebra
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     Algebra ↥(canonicalUnramifiedLayer (k := k) m.val)
@@ -251,7 +253,7 @@ noncomputable def canonicalResidueIdentification
 /-- Restriction from a larger canonical layer to a divisor layer, expressed using the literal
 inclusion algebra and the global canonical-layer instances. -/
 noncomputable def canonicalLayerTransition
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     (↥(canonicalUnramifiedLayer (k := k) n.val) ≃ₐ[k]
@@ -273,7 +275,7 @@ noncomputable def canonicalLayerTransition
 
 /-- A larger canonical layer is finite-dimensional over every divisor layer. -/
 theorem canonicalLayerRelativeFiniteDimensional
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     @Module.Finite
@@ -305,7 +307,7 @@ theorem canonicalLayerRelativeFiniteDimensional
 /-- The embedding between actual residue fields of canonical layers, transported through their
 canonical identifications into the fixed residue-field algebraic closure. -/
 noncomputable def canonicalResidueEmbedding
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     (IsLocalRing.ResidueField ↥(Valuation.integer (valuation
@@ -318,7 +320,7 @@ noncomputable def canonicalResidueEmbedding
 
 /-- The transported residue embeddings obey the divisibility-transition composition law. -/
 theorem canonicalResidueEmbedding_comp
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {l m n : CanonicalUnramifiedDegree} (hlm : l ≤ m) (hmn : m ≤ n) :
     (canonicalResidueEmbedding (k := k) hmn).comp
@@ -330,7 +332,7 @@ theorem canonicalResidueEmbedding_comp
 
 /-- The algebra carried by the transported embedding of actual residue fields. -/
 @[reducible] noncomputable def canonicalResidueAlgebra
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     Algebra
@@ -343,7 +345,7 @@ theorem canonicalResidueEmbedding_comp
 /-- Restriction between automorphism groups of the actual residue fields, using the global
 canonical-layer instances and explicit residue algebra. -/
 noncomputable def canonicalResidueTransition
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     ((IsLocalRing.ResidueField ↥(Valuation.integer (valuation
@@ -375,7 +377,7 @@ noncomputable def canonicalResidueTransition
 
 /-- Restriction along a transported residue embedding commutes with evaluation. -/
 theorem canonicalResidueTransition_commutes
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n)
     (σ : (IsLocalRing.ResidueField ↥(Valuation.integer (valuation
@@ -406,7 +408,7 @@ theorem canonicalResidueTransition_commutes
 
 /-- The actual residue-field restriction maps satisfy the functor composition law. -/
 theorem canonicalResidueTransition_comp
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {l m n : CanonicalUnramifiedDegree} (hlm : l ≤ m) (hmn : m ≤ n) :
     canonicalResidueTransition (k := k) (hlm.trans hmn) =
@@ -446,7 +448,7 @@ theorem canonicalResidueTransition_comp
         (canonicalResidueEmbedding_comp (k := k) hlm hmn) _
 
 /-- Two finite Galois subfields of a finite field's algebraic closure with equal degree coincide. -/
-private theorem finiteResidueIntermediate_eq_of_finrank_eq {F : Type}
+private theorem finiteResidueIntermediate_eq_of_finrank_eq {F : Type*}
     [Field F] [Finite F]
     (E M : FiniteGaloisIntermediateField F (AlgebraicClosure F))
     (hfin : Module.finrank F E = Module.finrank F M) : E = M := by
@@ -480,7 +482,7 @@ private theorem finiteResidueIntermediate_eq_of_finrank_eq {F : Type}
 This is finite-field uniqueness by degree, with the degree of the functor value read through the
 packaged residue identification. -/
 theorem canonicalResidueFunctor_obj_eq
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField
       (IsLocalRing.ResidueField ↥(Valuation.integer (valuation k)))
@@ -508,7 +510,7 @@ theorem canonicalResidueFunctor_obj_eq
 /-- The canonical residue object of the degree of `E`, transported to the literal subfield `E`.
 Naming this equivalence prevents downstream proofs from reducing the dependent `equivOfEq` term. -/
 noncomputable def canonicalResidueObjectEquiv
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     (canonicalResidueObject (k := k) (canonicalResidueDegree E)).1 ≃ₐ[𝓀[k]] E.1 :=
@@ -520,7 +522,7 @@ noncomputable def canonicalResidueObjectEquiv
 restriction.  Every finite-field automorphism is a power of Frobenius, and algebra equivalences
 preserve that power formula. -/
 theorem finiteField_autCongr_restrict
-    {F A B : Type} [Field F] [Finite F] [Fact (ringChar F).Prime]
+    {F A B : Type*} [Field F] [Finite F] [Fact (ringChar F).Prime]
     [Field A] [Algebra F A] [IsGalois F A]
     [Field B] [Algebra F B] [Algebra A B]
     [IsScalarTower F A B] [Finite B]
@@ -558,7 +560,7 @@ theorem finiteField_autCongr_restrict
 larger automorphism restricts to the smaller one.  This is independent of the chosen embedding
 because finite-field automorphisms are powers of Frobenius. -/
 theorem finiteField_embedding_equivariant_of_restrict
-    {F A B : Type} [Field F] [Finite F] [Fact (ringChar F).Prime]
+    {F A B : Type*} [Field F] [Finite F] [Fact (ringChar F).Prime]
     [Field A] [Algebra F A] [IsGalois F A]
     [Field B] [Algebra F B] [Algebra A B]
     [IsScalarTower F A B] [Finite B]
@@ -580,7 +582,7 @@ theorem finiteField_embedding_equivariant_of_restrict
 /-- Transporting a residue automorphism to the fixed residue-field algebraic closure commutes
 with restriction along a canonical residue embedding. -/
 theorem canonicalResidueGalHom_transportSquare
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n)
     (σ : ↥(canonicalUnramifiedLayer (k := k) n.val) ≃ₐ[k]
@@ -623,7 +625,7 @@ theorem canonicalResidueGalHom_transportSquare
 /-- The inner finite residue component before transport from the named canonical residue object to
 the specified literal subfield. -/
 noncomputable def canonicalResidueInnerComponent
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField
       (IsLocalRing.ResidueField ↥(Valuation.integer (valuation k)))
@@ -641,7 +643,7 @@ noncomputable def canonicalResidueInnerComponent
 
 /-- Evaluation of the inner canonical residue component at an absolute Galois automorphism. -/
 theorem canonicalResidueInnerComponent_apply
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField
       (IsLocalRing.ResidueField ↥(Valuation.integer (valuation k)))
@@ -657,7 +659,7 @@ theorem canonicalResidueInnerComponent_apply
 
 /-- The inner canonical residue component is continuous. -/
 theorem canonicalResidueInnerComponent_continuous
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField
       (IsLocalRing.ResidueField ↥(Valuation.integer (valuation k)))
@@ -681,7 +683,7 @@ theorem canonicalResidueInnerComponent_continuous
 /-- The finite residue component obtained by transporting the inner component to the specified
 literal finite Galois residue subfield. -/
 noncomputable def canonicalResidueComponent
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) →* (E ≃ₐ[𝓀[k]] E) :=
@@ -690,7 +692,7 @@ noncomputable def canonicalResidueComponent
 
 /-- Evaluation of a canonical residue component through the stable inner-component API. -/
 theorem canonicalResidueComponent_apply
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k]))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -701,7 +703,7 @@ theorem canonicalResidueComponent_apply
 
 /-- Each canonical finite residue component is continuous. -/
 theorem canonicalResidueComponent_continuous
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     Continuous (canonicalResidueComponent E) := by
@@ -712,7 +714,7 @@ theorem canonicalResidueComponent_continuous
 /-- Restricting a normal automorphism through two nested fields agrees with direct restriction,
 provided the two algebra-map paths into the ambient field agree. -/
 private theorem restrictNormal_eq_of_algebraMap_eq
-    {F K₁ K₂ K₃ : Type}
+    {F K₁ K₂ K₃ : Type*}
     [Field F] [Field K₁] [Field K₂] [Field K₃]
     [Algebra F K₁] [Algebra F K₂] [Algebra F K₃]
     [Algebra K₁ K₂] [Algebra K₁ K₃] [Algebra K₂ K₃]
@@ -749,7 +751,7 @@ private theorem restrictNormal_eq_of_algebraMap_eq
 finite local tower.  This packages the valuation and residue scalar-tower instances separately
 from the finite-field transport used by the canonical cone. -/
 theorem residueGalHom_restrictNormal_ambient
-    {k L M A : Type} [Field k] [ValuativeRel k]
+    {k L M A : Type u} [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
@@ -790,7 +792,7 @@ theorem residueGalHom_restrictNormal_ambient
 /-- Any residue-field embedding over the base residue field intertwines the residue actions
 induced by one ambient automorphism on two nested finite local fields. -/
 theorem residueGalHom_restrictNormal_ambient_embedding
-    {k L M A : Type} [Field k] [ValuativeRel k]
+    {k L M A : Type u} [Field k] [ValuativeRel k]
     [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]

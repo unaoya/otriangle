@@ -24,7 +24,9 @@ open CategoryTheory Rep Additive
 
 namespace LocalFieldBasics.ResidueCohomology
 
-variable {F F' : Type} [Field F] [Field F'] [Algebra F F'] [Finite F']
+universe u
+
+variable {F F' : Type u} [Field F] [Field F'] [Algebra F F'] [Finite F']
 
 /-- 剰余体の乗法群を `Gal(F'/F)`-表現として（`Additive F'ˣ`・H90 の器）。 -/
 noncomputable abbrev residueUnitsRep : Rep ℤ (F' ≃ₐ[F] F') := Rep.ofAlgebraAutOnUnits F F'

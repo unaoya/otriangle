@@ -32,7 +32,9 @@ open CategoryTheory.Limits
 
 namespace LocalFieldBasics
 
-variable {k : Type} [Field k]
+universe u
+
+variable {k : Type u} [Field k]
 
 /-- The maximal abelian extension of `k` inside `AlgebraicClosure k`, defined as the fixed field of
 the topological closure of the commutator subgroup of the absolute Galois group. -/
@@ -128,7 +130,7 @@ noncomputable def absoluteAbelianizationToLimit :
 /-- Projecting the absolute-abelianization comparison at a canonical quotient representative
 recovers ordinary Galois restriction to the chosen finite abelian layer. -/
 theorem absoluteAbelianizationToLimit_proj_mk
-    {k : Type} [Field k]
+    {k : Type u} [Field k]
     (E : FiniteAbelianIntermediateField k (AlgebraicClosure k))
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
     (limit.π
@@ -143,7 +145,7 @@ theorem absoluteAbelianizationToLimit_proj_mk
     forget₂ FiniteGrp ProfiniteGrp
   let explicitLimit : LimitCone D :=
     ⟨ProfiniteGrp.limitCone D, ProfiniteGrp.limitConeIsLimit D⟩
-  have lift_mk {B : Type} [CommGroup B] [TopologicalSpace B]
+  have lift_mk {B : Type u} [CommGroup B] [TopologicalSpace B]
       [IsTopologicalGroup B] [T2Space B]
       (f : ContinuousMonoidHom G B) (g : G) :
       (topologicalAbelianizationLift f).1
@@ -211,7 +213,7 @@ theorem absoluteAbelianizationToLimit_injective [CharZero k] :
       limit.isoLimitCone explicitLimit
     have hcoord := congrArg
       (fun w => ((comparison.hom.hom w : ProfiniteGrp.limit D).1 (Opposite.op E))) hxy
-    have lift_mk {B : Type} [CommGroup B] [TopologicalSpace B] [IsTopologicalGroup B]
+    have lift_mk {B : Type u} [CommGroup B] [TopologicalSpace B] [IsTopologicalGroup B]
         [T2Space B] (f : ContinuousMonoidHom G B) (g : G) :
         (topologicalAbelianizationLift f).1
             (Quotient.mk'' g : TopologicalAbelianization G) = f g := by
@@ -259,7 +261,7 @@ theorem absoluteAbelianizationToLimit_surjective [CharZero k] :
   let coord (E : I) (x : TopologicalAbelianization G) :=
     (comparison.hom.hom (absoluteAbelianizationToLimit (k := k) x) :
       ProfiniteGrp.limit D).1 (Opposite.op E)
-  have lift_mk {B : Type} [CommGroup B] [TopologicalSpace B] [IsTopologicalGroup B]
+  have lift_mk {B : Type u} [CommGroup B] [TopologicalSpace B] [IsTopologicalGroup B]
       [T2Space B] (f : ContinuousMonoidHom G B) (g : G) :
       (topologicalAbelianizationLift f).1
           (Quotient.mk'' g : TopologicalAbelianization G) = f g := by

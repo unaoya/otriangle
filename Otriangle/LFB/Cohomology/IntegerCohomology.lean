@@ -60,19 +60,22 @@ end LocalFieldBasics.IntegralNormalBasis
 
 namespace LocalFieldBasics
 
-variable {k L : Type}
+universe u
+
+variable {R k L : Type u} [CommRing R]
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
 
 /-- **`𝓂[L]^i` is Tate-acyclic in every positive degree.**
 
-The statement accepts any integral representation whose underlying additive group is
-equivariantly equivalent to the `i`-th power of the maximal ideal.  Vanishing is first
-transported from the integral normal basis along `maximalIdealPow_repIso_intAdd`, then
-across the change of coefficient ring by `isZero_tate_restrictScalars`. -/
+The statement accepts any representation over any coefficient ring whose underlying additive
+group is equivariantly equivalent to the `i`-th power of the maximal ideal; over `ℤ` this is the
+integral case.  Vanishing is first transported from the integral normal basis along
+`maximalIdealPow_repIso_intAdd`, then across the change of coefficient ring by
+`isZero_tate_restrictScalars`, which is insensitive to both coefficient rings. -/
 theorem isZero_tate_maximalIdealPow (h : IsUnramifiedLocalExt k L) (i n : ℕ)
-    [NeZero n] (P : Rep ℤ (L ≃ₐ[k] L))
+    [NeZero n] (P : Rep R (L ≃ₐ[k] L))
     (e : P ≃+ ↥((maximalIdeal 𝒪[L]) ^ i))
     (he : ∀ σ x, ((e (P.ρ σ x) : ↥((maximalIdeal 𝒪[L]) ^ i)) : 𝒪[L]) =
       σ • ((e x : ↥((maximalIdeal 𝒪[L]) ^ i)) : 𝒪[L])) :

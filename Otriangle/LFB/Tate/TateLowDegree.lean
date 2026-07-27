@@ -207,8 +207,10 @@ end Rep.TateLowDegree
 
 namespace LocalFieldBasics
 
+universe w
+
 /-- The Tate complex after forgetting the coefficient ring down to additive commutative groups. -/
-private noncomputable def tateAddComplex {G R : Type} [Group G] [Fintype G] [CommRing R]
+private noncomputable def tateAddComplex {G R : Type w} [Group G] [Fintype G] [CommRing R]
     (M : Rep R G) : CochainComplex AddCommGrpCat ℤ where
   X i := AddCommGrpCat.of ((tateComplex M).X i)
   d i j := AddCommGrpCat.ofHom (ModuleCat.Hom.hom ((tateComplex M).d i j)).toAddMonoidHom
@@ -224,8 +226,8 @@ private noncomputable def tateAddComplex {G R : Type} [Group G] [Fintype G] [Com
     rfl
 
 /-- The degreewise additive-group isomorphism induced by an equivariant additive equivalence. -/
-private noncomputable def tateAddEquivAt {G R : Type} [Group G] [Fintype G] [CommRing R]
-    (M : Rep R G) (N : Rep ℤ G) (e : M ≃+ N) (i : ℤ) :
+private noncomputable def tateAddEquivAt {G R S : Type w} [Group G] [Fintype G] [CommRing R]
+    [CommRing S] (M : Rep R G) (N : Rep S G) (e : M ≃+ N) (i : ℤ) :
     (tateAddComplex M).X i ≅ (tateAddComplex N).X i :=
   match i with
   | .ofNat n =>
@@ -304,8 +306,8 @@ private noncomputable def tateAddEquivAt {G R : Type} [Group G] [Fintype G] [Com
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The additive-group Tate complexes attached to equivariantly additively equivalent representations are isomorphic. -/
-private noncomputable def tateAddIso {G R : Type} [Group G] [Fintype G] [CommRing R]
-    (M : Rep R G) (N : Rep ℤ G) (e : M ≃+ N)
+private noncomputable def tateAddIso {G R S : Type w} [Group G] [Fintype G] [CommRing R]
+    [CommRing S] (M : Rep R G) (N : Rep S G) (e : M ≃+ N)
     (he : ∀ g x, e (M.ρ g x) = N.ρ g (e x)) :
     tateAddComplex M ≅ tateAddComplex N := by
   refine HomologicalComplex.Hom.isoOfComponents (tateAddEquivAt M N e) ?_
@@ -417,15 +419,15 @@ private noncomputable def tateAddIso {G R : Type} [Group G] [Fintype G] [CommRin
               congr 1
 
 /-- Forgetting the coefficient ring commutes with Tate-complex homology. -/
-private noncomputable def tateAddHomologyIso {G R : Type} [Group G] [Fintype G] [CommRing R]
+private noncomputable def tateAddHomologyIso {G R : Type w} [Group G] [Fintype G] [CommRing R]
     (M : Rep R G) (n : ℤ) :
     (tateAddComplex M).homology n ≅
       (forget₂ (ModuleCat R) AddCommGrpCat).obj (tateCohomology M n) :=
   ((tateComplex M).sc n).mapHomologyIso (forget₂ (ModuleCat R) AddCommGrpCat)
 
 /-- Tate cohomology vanishing transfers across an equivariant additive equivalence, independently of the coefficient ring. -/
-theorem isZero_tate_restrictScalars {G R : Type} [Group G] [Fintype G]
-    [CommRing R] (M : Rep R G) (N : Rep ℤ G) (e : M ≃+ N)
+theorem isZero_tate_restrictScalars {G R S : Type w} [Group G] [Fintype G]
+    [CommRing R] [CommRing S] (M : Rep R G) (N : Rep S G) (e : M ≃+ N)
     (he : ∀ g x, e (M.ρ g x) = N.ρ g (e x)) (n : ℤ)
     (hM : IsZero (tateCohomology M n)) :
     IsZero (tateCohomology N n) := by
@@ -438,7 +440,7 @@ theorem isZero_tate_restrictScalars {G R : Type} [Group G] [Fintype G]
   have hAddN : IsZero ((tateAddComplex N).homology n) :=
     IsZero.of_iso hAddM (HomologicalComplex.homologyMapIso (tateAddIso M N e he) n).symm
   have hforgetN : IsZero
-      ((forget₂ (ModuleCat ℤ) AddCommGrpCat).obj (tateCohomology N n)) :=
+      ((forget₂ (ModuleCat S) AddCommGrpCat).obj (tateCohomology N n)) :=
     IsZero.of_iso hAddN (tateAddHomologyIso N n).symm
   exact ModuleCat.isZero_iff_subsingleton.mpr
     (AddCommGrpCat.isZero_iff_subsingleton.mp hforgetN)

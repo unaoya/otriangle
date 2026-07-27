@@ -1,4 +1,4 @@
-import Otriangle.LFB.Tate.TateLowDegree
+import Otriangle.LFB.Tate.ClassModule
 
 /-!
 # Herbrand quotients for finite-group representations
@@ -11,15 +11,24 @@ computes the quotient of the trivial integral representation of a finite cyclic 
 The coefficient-map naturality of the integral periodicity isomorphism is not defined here.
 Short-exact multiplicativity is instead obtained from an explicit two-periodic coefficient
 complex and its cyclic six-term homology sequence.
+
+Everything below is stated for a group `G : Type u` and a coefficient ring `R : Type u`, so that
+the whole development is available in any universe.  The bulk of the theory -- finiteness in low
+Tate degrees, the quotient of a finite coefficient module, multiplicativity along short exact
+sequences -- is coefficient-agnostic and only needs `[CommRing R]`.  The single genuinely
+integral statement is the value of the quotient on the trivial coefficient module, which asks
+for `[LocalFieldBasics.IsIntegerRing R]`: over `ℤ` it is the classical `Ĥ⁰(G, ℤ) ≅ ℤ/|G|`.
 -/
 
 open CategoryTheory Limits
+
+universe u
 
 namespace Rep
 
 /-- A representation has finite low Tate degrees when its degree-zero and degree-one Tate
 cohomology groups are finite. -/
-class TateFinite01 {G : Type} [Group G] [Fintype G] (A : Rep ℤ G) : Prop where
+class TateFinite01 {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G) : Prop where
   /-- Degree-zero Tate cohomology is finite. -/
   finite_zero : Finite ↥(tateCohomology A 0)
   /-- Degree-one Tate cohomology is finite. -/
@@ -27,8 +36,8 @@ class TateFinite01 {G : Type} [Group G] [Fintype G] (A : Rep ℤ G) : Prop where
 
 /-- The Herbrand quotient `|Ĥ⁰(G,A)| / |Ĥ¹(G,A)|`, valued in `ℚ` to avoid
 truncating natural-number division. -/
-noncomputable def herbrandQuotient {G : Type} [Group G] [Fintype G]
-    (A : Rep ℤ G) [TateFinite01 A] : ℚ :=
+noncomputable def herbrandQuotient {R G : Type u} [CommRing R] [Group G] [Fintype G]
+    (A : Rep R G) [TateFinite01 A] : ℚ :=
   (Nat.card ↥(tateCohomology A 0) : ℚ) /
     (Nat.card ↥(tateCohomology A 1) : ℚ)
 
@@ -38,12 +47,12 @@ namespace TateCohomology
 
 open Rep
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The explicit left homology of a short complex of modules is finite when its middle object is
 finite. -/
 private theorem finiteModuleCatLeftHomologyData
-    {R : Type} [Ring R] (S : ShortComplex (ModuleCat R))
+    {R' : Type*} [Ring R'] (S : ShortComplex (ModuleCat R'))
     [Finite S.X₂] : Finite ↥S.moduleCatLeftHomologyData.H := by
   change Finite (LinearMap.ker S.g.hom ⧸ LinearMap.range S.moduleCatToCycles)
   letI : Finite (LinearMap.ker S.g.hom) :=
@@ -51,7 +60,7 @@ private theorem finiteModuleCatLeftHomologyData
   exact Finite.of_surjective _ (Submodule.mkQ_surjective _)
 
 /-- Finite coefficient representations have finite Tate cohomology in degrees zero and one. -/
-theorem finite01_of_finite (A : Rep ℤ G) [Finite A] : TateFinite01 A := by
+theorem finite01_of_finite (A : Rep R G) [Finite A] : TateFinite01 A := by
   constructor
   · letI : Finite ↥(Rep.TateLowDegree.shortComplexH0 A).moduleCatLeftHomologyData.H :=
       finiteModuleCatLeftHomologyData (Rep.TateLowDegree.shortComplexH0 A)
@@ -76,8 +85,8 @@ theorem finite01_of_finite (A : Rep ℤ G) [Finite A] : TateFinite01 A := by
 /-- The range inside the cycle submodule is linearly equivalent to the ordinary range of the
 first differential. -/
 private noncomputable def rangeToCyclesEquivRange
-    {R : Type} [Ring R] (S : ShortComplex (ModuleCat R)) :
-    LinearMap.range S.moduleCatToCycles ≃ₗ[R] LinearMap.range S.f.hom where
+    {R' : Type*} [Ring R'] (S : ShortComplex (ModuleCat R')) :
+    LinearMap.range S.moduleCatToCycles ≃ₗ[R'] LinearMap.range S.f.hom where
   toFun x := ⟨x.1.1, by
     rcases x.2 with ⟨y, hy⟩
     exact ⟨y, congrArg Subtype.val hy⟩⟩
@@ -97,7 +106,7 @@ private noncomputable def rangeToCyclesEquivRange
 /-- The cardinality of the cycles is the product of the cardinalities of the boundaries and the
 homology. -/
 private theorem card_ker_eq_card_range_mul_card_homology
-    {R : Type} [Ring R] (S : ShortComplex (ModuleCat R)) :
+    {R' : Type*} [Ring R'] (S : ShortComplex (ModuleCat R')) :
     Nat.card (LinearMap.ker S.g.hom) =
       Nat.card (LinearMap.range S.f.hom) * Nat.card ↥S.homology := by
   calc
@@ -113,8 +122,8 @@ private theorem card_ker_eq_card_range_mul_card_homology
 /-- The cardinality of a module is the product of the cardinalities of the kernel and range of a
 linear map. -/
 private theorem card_eq_card_ker_mul_card_range_linear
-    {R A B : Type} [Ring R] [AddCommGroup A] [AddCommGroup B]
-    [Module R A] [Module R B] (f : A →ₗ[R] B) :
+    {R' A B : Type*} [Ring R'] [AddCommGroup A] [AddCommGroup B]
+    [Module R' A] [Module R' B] (f : A →ₗ[R'] B) :
     Nat.card A = Nat.card (LinearMap.ker f) * Nat.card (LinearMap.range f) := by
   rw [Submodule.card_eq_card_quotient_mul_card (LinearMap.ker f)]
   exact congrArg (Nat.card (LinearMap.ker f) * ·)
@@ -122,10 +131,10 @@ private theorem card_eq_card_ker_mul_card_range_linear
 
 /-- A finite coefficient module over a finite cyclic group has Herbrand quotient one. -/
 theorem herbrandQuotient_eq_one_of_finite [IsCyclic G]
-    (A : Rep ℤ G) [Finite A] [TateFinite01 A] :
+    (A : Rep R G) [Finite A] [TateFinite01 A] :
     herbrandQuotient A = 1 := by
   letI : CommGroup G := IsCyclic.commGroup
-  letI : Module ℤ A := A.hV2
+  letI : Module R A := A.hV2
   let ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   let e₀ : tateCohomology A 0 ≅ (Rep.FiniteCyclicGroup.normHomCompSub A g).homology :=
     Rep.TateLowDegree.tatePeriodicity_int A g hg 0 ≪≫
@@ -179,10 +188,10 @@ theorem herbrandQuotient_eq_one_of_finite [IsCyclic G]
 
 /-- In an exact pair with finite outer additive modules, the middle additive module is finite. -/
 private theorem finite_middle_of_exact
-    {R A B C : Type*} [Ring R]
+    {R' A B C : Type*} [Ring R']
     [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
-    [Module R A] [Module R B] [Module R C]
-    [Finite A] [Finite C] (f : A →ₗ[R] B) (g : B →ₗ[R] C)
+    [Module R' A] [Module R' B] [Module R' C]
+    [Finite A] [Finite C] (f : A →ₗ[R'] B) (g : B →ₗ[R'] C)
     (h : Function.Exact f g) : Finite B := by
   let I := Set.range g
   let s : I → B := fun c ↦ Classical.choose c.2
@@ -205,47 +214,116 @@ private theorem finite_middle_of_exact
 /-- Exactness of a short complex of modules with finite outer objects implies finiteness of its
 middle object. -/
 private theorem finite_middle_of_moduleCat_exact
-    {R : Type*} [Ring R] (T : ShortComplex (ModuleCat R)) (hT : T.Exact)
+    {R' : Type*} [Ring R'] (T : ShortComplex (ModuleCat R')) (hT : T.Exact)
     [Finite T.X₁] [Finite T.X₃] : Finite T.X₂ :=
   finite_middle_of_exact T.f.hom T.g.hom
     ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact T).mp hT)
 
 /-- Finiteness in Tate degrees zero and one propagates to the middle of a short exact sequence. -/
-theorem finite01_middle_of_shortExact (S : ShortComplex (Rep ℤ G))
+theorem finite01_middle_of_shortExact (S : ShortComplex (Rep R G))
     (hS : S.ShortExact) [TateFinite01 S.X₁] [TateFinite01 S.X₃] :
     TateFinite01 S.X₂ := by
   constructor
   · let hT :=
       (TateCohomology.map_tateComplexFunctor_shortExact hS).homology_exact₂ 0
-    refine @finite_middle_of_moduleCat_exact (R := ℤ) _ _ hT ?_ ?_
+    refine @finite_middle_of_moduleCat_exact (R' := R) _ _ hT ?_ ?_
     · change Finite ↥(tateCohomology S.X₁ 0)
       exact TateFinite01.finite_zero
     · change Finite ↥(tateCohomology S.X₃ 0)
       exact TateFinite01.finite_zero
   · let hT :=
       (TateCohomology.map_tateComplexFunctor_shortExact hS).homology_exact₂ 1
-    refine @finite_middle_of_moduleCat_exact (R := ℤ) _ _ hT ?_ ?_
+    refine @finite_middle_of_moduleCat_exact (R' := R) _ _ hT ?_ ?_
     · change Finite ↥(tateCohomology S.X₁ 1)
       exact TateFinite01.finite_one
     · change Finite ↥(tateCohomology S.X₃ 1)
       exact TateFinite01.finite_one
 
-/-- The Herbrand quotient of the trivial integral representation of a finite cyclic group is the
-order of the group. -/
-theorem herbrandQuotient_trivialInt_eq_card [IsCyclic G]
-    [TateFinite01 (Rep.trivial ℤ G (ULift.{0} ℤ))] :
-    herbrandQuotient (Rep.trivial ℤ G (ULift.{0} ℤ)) =
-      (Fintype.card G : ℚ) := by
+/-! ### The trivial coefficient module
+
+The remaining statement of this file is genuinely integral: it computes `Ĥ⁰` of the trivial
+coefficient module as `R/|G|R`, which has exactly `|G|` elements precisely because `R` is a copy
+of the integers.  The three auxiliary declarations below are the general-coefficient analogues of
+`Rep.TateLowDegree.trivialIntCyclesEquiv` and `trivialIntBoundaries_map`. -/
+
+/-- For a trivial coefficient module the degree-zero Tate cocycles are everything, hence a copy
+of the coefficient ring: the trivial action makes `d₀₁` vanish. -/
+private noncomputable def trivialCyclesEquiv (R G : Type u) [CommRing R] [Group G] [Fintype G]
+    (M : Type u) [AddCommGroup M] [Module R M] (eM : M ≃ₗ[R] R) :
+    LinearMap.ker (ModuleCat.Hom.hom
+        (Rep.TateLowDegree.shortComplexH0 (Rep.trivial R G M)).g) ≃ₗ[R] R := by
+  have hker : LinearMap.ker (ModuleCat.Hom.hom
+      (Rep.TateLowDegree.shortComplexH0 (Rep.trivial R G M)).g) = ⊤ := by
+    rw [show (Rep.TateLowDegree.shortComplexH0 (Rep.trivial R G M)).g = 0 from
+      groupCohomology.d₀₁_eq_zero _]
+    exact LinearMap.ker_zero
+  exact ((LinearEquiv.ofEq _ _ hker).trans Submodule.topEquiv).trans eM
+
+/-- Under `trivialCyclesEquiv` the degree-zero Tate coboundaries of a trivial coefficient module
+are exactly the multiples of the group order. -/
+private theorem trivialBoundaries_map (R G : Type u) [CommRing R] [Group G] [Fintype G]
+    (M : Type u) [AddCommGroup M] [Module R M] (eM : M ≃ₗ[R] R) :
+    Submodule.map (trivialCyclesEquiv R G M eM).toLinearMap
+        (LinearMap.range (Rep.TateLowDegree.shortComplexH0
+          (Rep.trivial R G M)).moduleCatToCycles) =
+      Ideal.span ({(Fintype.card G : R)} : Set R) := by
+  ext z
+  constructor
+  · rintro ⟨x, ⟨y, hy⟩, rfl⟩
+    rw [← hy, Ideal.mem_span_singleton]
+    refine ⟨eM y, ?_⟩
+    simp [trivialCyclesEquiv, ShortComplex.moduleCatToCycles, Rep.norm,
+      Representation.norm, nsmul_eq_mul]
+  · rw [Ideal.mem_span_singleton]
+    rintro ⟨a, rfl⟩
+    refine ⟨(Rep.TateLowDegree.shortComplexH0 (Rep.trivial R G M)).moduleCatToCycles (eM.symm a),
+      ⟨eM.symm a, rfl⟩, ?_⟩
+    simp [trivialCyclesEquiv, ShortComplex.moduleCatToCycles, Rep.norm,
+      Representation.norm, nsmul_eq_mul, mul_comm]
+
+/-- **`|Ĥ⁰(G, M)| = |G|` for a trivial coefficient module over an integer coefficient ring.**
+
+The cocycles are all of `R`, the coboundaries are `|G|R`, and the chosen isomorphism `R ≃+* ℤ`
+identifies the quotient with `ZMod |G|`. -/
+private theorem card_tateH0_trivial [LocalFieldBasics.IsIntegerRing R]
+    (M : Type u) [AddCommGroup M] [Module R M] (eM : M ≃ₗ[R] R) :
+    Nat.card ↥(tateCohomology (Rep.trivial R G M) 0) = Fintype.card G := by
+  have e₂ : ↥(Rep.TateLowDegree.shortComplexH0
+        (Rep.trivial R G M)).moduleCatLeftHomologyData.H ≃ₗ[R]
+      R ⧸ Ideal.span ({(Fintype.card G : R)} : Set R) :=
+    Submodule.Quotient.equiv _ _ (trivialCyclesEquiv R G M eM) (trivialBoundaries_map R G M eM)
+  have e₃ : (R ⧸ Ideal.span ({(Fintype.card G : R)} : Set R)) ≃+*
+      (ℤ ⧸ Ideal.span ({(Fintype.card G : ℤ)} : Set ℤ)) :=
+    Ideal.quotientEquiv _ _ (LocalFieldBasics.intRingEquiv R) (by
+      rw [Ideal.map_span, Set.image_singleton]
+      simp)
+  rw [Nat.card_congr (Rep.TateLowDegree.tateH0Iso (Rep.trivial R G M)).toLinearEquiv.toEquiv,
+    Nat.card_congr e₂.toEquiv, Nat.card_congr e₃.toEquiv,
+    Nat.card_congr (Int.quotientSpanNatEquivZMod (Fintype.card G)).toEquiv,
+    Nat.card_zmod]
+
+/-- **The Herbrand quotient of a trivial coefficient module over an integer coefficient ring is
+the order of the group.**
+
+`M` is any module carrying a linear equivalence with the coefficient ring, i.e. any copy of the
+integers with trivial action.  The norm is multiplication by `|G|`, which is injective, so `Ĥ¹`
+vanishes, while `Ĥ⁰` is `R/|G|R`. -/
+theorem herbrandQuotient_trivial_eq_card [LocalFieldBasics.IsIntegerRing R] [IsCyclic G]
+    (M : Type u) [AddCommGroup M] [Module R M] (eM : M ≃ₗ[R] R)
+    [TateFinite01 (Rep.trivial R G M)] :
+    herbrandQuotient (Rep.trivial R G M) = (Fintype.card G : ℚ) := by
   letI : CommGroup G := IsCyclic.commGroup
   let ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
-  let A := Rep.trivial ℤ G (ULift.{0} ℤ)
+  let A := Rep.trivial R G M
   have hnorm : Function.Injective A.norm.hom := by
     intro x y hxy
-    apply ULift.ext
-    have hxy' : (Fintype.card G : ℤ) * x.down =
-        (Fintype.card G : ℤ) * y.down := by
-      simpa [A, Rep.norm, Representation.norm, mul_comm] using congrArg ULift.down hxy
-    exact mul_left_cancel₀ (by exact_mod_cast Fintype.card_pos.ne') hxy'
+    have hxy' : (Fintype.card G : R) * eM x =
+        (Fintype.card G : R) * eM y := by
+      simpa [A, Rep.norm, Representation.norm, nsmul_eq_mul, mul_comm] using congrArg eM hxy
+    have hφ := congrArg (LocalFieldBasics.intRingEquiv R) hxy'
+    rw [map_mul, map_mul, map_natCast] at hφ
+    exact eM.injective ((LocalFieldBasics.intRingEquiv R).injective
+      (mul_left_cancel₀ (by exact_mod_cast Fintype.card_pos.ne') hφ))
   let T := Rep.FiniteCyclicGroup.subCompNormHom A g
   have hT : T.Exact := by
     rw [ShortComplex.moduleCat_exact_iff]
@@ -256,13 +334,19 @@ theorem herbrandQuotient_trivialInt_eq_card [IsCyclic G]
   have hzeroHomology : IsZero T.homology := T.exact_iff_isZero_homology.mp hT
   have hzeroOne : IsZero (tateCohomology A 1) :=
     hzeroHomology.of_iso (Rep.TateLowDegree.tateIsoOdd A g hg 1 odd_one)
-  have hcard₀ : Nat.card ↥(tateCohomology A 0) = Fintype.card G := by
-    rw [Nat.card_congr
-      Rep.TateLowDegree.tate_zero_trivial_int_iso_zmod.toLinearEquiv.toEquiv]
-    exact Nat.card_zmod _
+  have hcard₀ : Nat.card ↥(tateCohomology A 0) = Fintype.card G :=
+    card_tateH0_trivial M eM
   haveI : Subsingleton ↥(tateCohomology A 1) :=
     ModuleCat.subsingleton_of_isZero hzeroOne
   simp [herbrandQuotient, A, hcard₀]
+
+/-- The Herbrand quotient of the trivial integral representation of a finite cyclic group is the
+order of the group. -/
+theorem herbrandQuotient_trivialInt_eq_card [LocalFieldBasics.IsIntegerRing R] [IsCyclic G]
+    [TateFinite01 (Rep.trivial R G (ULift.{u} R))] :
+    herbrandQuotient (Rep.trivial R G (ULift.{u} R)) =
+      (Fintype.card G : ℚ) :=
+  herbrandQuotient_trivial_eq_card (ULift.{u} R) ULift.moduleEquiv
 
 end TateCohomology
 
@@ -271,7 +355,7 @@ namespace Nat
 /-- The cardinality of an additive group is the product of the cardinalities of the kernel and
 range of an additive homomorphism. -/
 private theorem card_eq_card_ker_mul_card_range
-    {A B : Type} [AddCommGroup A] [AddCommGroup B] (f : A →+ B) :
+    {A B : Type*} [AddCommGroup A] [AddCommGroup B] (f : A →+ B) :
     Nat.card A = Nat.card (LinearMap.ker f.toIntLinearMap) *
       Nat.card (LinearMap.range f.toIntLinearMap) := by
   rw [Submodule.card_eq_card_quotient_mul_card (LinearMap.ker f.toIntLinearMap)]
@@ -280,7 +364,7 @@ private theorem card_eq_card_ker_mul_card_range
 
 /-- Exactness identifies the cardinality of the next kernel with that of the preceding range. -/
 private theorem card_ker_eq_card_range_of_exact
-    {A B C : Type} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+    {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
     (f : A →+ B) (g : B →+ C) (h : Function.Exact f g) :
     Nat.card (LinearMap.ker g.toIntLinearMap) =
       Nat.card (LinearMap.range f.toIntLinearMap) := by
@@ -293,7 +377,7 @@ private theorem card_ker_eq_card_range_of_exact
 /-- For six finite additive groups in a cyclic exact sequence, the alternating products of their
 cardinalities agree. -/
 theorem card_exact_cycle_six
-    {A₀ A₁ A₂ A₃ A₄ A₅ : Type}
+    {A₀ A₁ A₂ A₃ A₄ A₅ : Type*}
     [AddCommGroup A₀] [AddCommGroup A₁] [AddCommGroup A₂]
     [AddCommGroup A₃] [AddCommGroup A₄] [AddCommGroup A₅]
     [Finite A₀] [Finite A₁] [Finite A₂] [Finite A₃] [Finite A₄] [Finite A₅]
@@ -324,9 +408,9 @@ namespace Rep.TateLowDegree
 
 section CyclicSixTerm
 
-variable {G : Type} [CommGroup G] [Fintype G]
+variable {R G : Type u} [CommRing R] [CommGroup G] [Fintype G]
 
-local instance (A : Rep ℤ G) : Module ℤ A := A.hV2
+local instance (A : Rep R G) : Module R A := A.hV2
 
 /-- The two-cycle shape used to package the norm and generator-minus-identity maps. -/
 private def twoShape : ComplexShape Bool where
@@ -342,10 +426,10 @@ private instance twoShapeDecidable (i j : Bool) : Decidable (twoShape.Rel i j) :
 
 /-- The two-periodic coefficient complex with alternating norm and
 generator-minus-identity differentials. -/
-private noncomputable def cyclicTateComplex (A : Rep ℤ G) (g : G) :
-    HomologicalComplex (ModuleCat ℤ) twoShape :=
-  letI : Module ℤ A := A.hV2
-  { X := fun _ ↦ ModuleCat.of ℤ A
+private noncomputable def cyclicTateComplex (A : Rep R G) (g : G) :
+    HomologicalComplex (ModuleCat R) twoShape :=
+  letI : Module R A := A.hV2
+  { X := fun _ ↦ ModuleCat.of R A
     d := fun i j ↦ if _ : twoShape.Rel i j then
       if i = false then (Rep.norm A).toModuleCatHom
         else (Rep.applyAsHom A g - 𝟙 A).toModuleCatHom
@@ -358,7 +442,7 @@ private noncomputable def cyclicTateComplex (A : Rep ℤ G) (g : G) :
 
 /-- Coefficient morphisms act degreewise on the two-periodic coefficient complex. -/
 private noncomputable def cyclicTateFunctor (g : G) :
-    CategoryTheory.Functor (Rep ℤ G) (HomologicalComplex (ModuleCat ℤ) twoShape) where
+    CategoryTheory.Functor (Rep R G) (HomologicalComplex (ModuleCat R) twoShape) where
   obj A := cyclicTateComplex A g
   map {A B} f :=
     { f := fun _ ↦ f.toModuleCatHom
@@ -386,23 +470,23 @@ private noncomputable def cyclicTateFunctor (g : G) :
 
 /-- The two-periodic coefficient functor preserves zero morphisms. -/
 private instance cyclicTateFunctorPreservesZero (g : G) :
-    (cyclicTateFunctor g).PreservesZeroMorphisms where
+    (cyclicTateFunctor (R := R) g).PreservesZeroMorphisms where
   map_zero _ _ := by
     ext i
     rfl
 
 /-- A short exact coefficient sequence remains short exact after applying the two-periodic
 coefficient functor. -/
-private theorem cyclicTateFunctor_shortExact (S : ShortComplex (Rep ℤ G))
+private theorem cyclicTateFunctor_shortExact (S : ShortComplex (Rep R G))
     (hS : S.ShortExact) (g : G) : (S.map (cyclicTateFunctor g)).ShortExact := by
   rw [HomologicalComplex.shortExact_iff_degreewise_shortExact]
   intro i
-  change (S.map (forget₂ (Rep ℤ G) (ModuleCat ℤ))).ShortExact
-  exact hS.map_of_exact (forget₂ (Rep ℤ G) (ModuleCat ℤ))
+  change (S.map (forget₂ (Rep R G) (ModuleCat R))).ShortExact
+  exact hS.map_of_exact (forget₂ (Rep R G) (ModuleCat R))
 
 /-- Homology in the `true` position of the two-cycle is the standard degree-zero cyclic
 cohomology quotient. -/
-private noncomputable def cyclicH0Iso (A : Rep ℤ G) (g : G) :
+private noncomputable def cyclicH0Iso (A : Rep R G) (g : G) :
     (cyclicTateComplex A g).homology true ≅
       (Rep.FiniteCyclicGroup.normHomCompSub A g).homology :=
   ShortComplex.homologyMapIso
@@ -415,7 +499,7 @@ private noncomputable def cyclicH0Iso (A : Rep ℤ G) (g : G) :
 
 /-- Homology in the `false` position of the two-cycle is the standard degree-one cyclic
 cohomology quotient. -/
-private noncomputable def cyclicH1Iso (A : Rep ℤ G) (g : G) :
+private noncomputable def cyclicH1Iso (A : Rep R G) (g : G) :
     (cyclicTateComplex A g).homology false ≅
       (Rep.FiniteCyclicGroup.subCompNormHom A g).homology :=
   ShortComplex.homologyMapIso
@@ -427,14 +511,14 @@ private noncomputable def cyclicH1Iso (A : Rep ℤ G) (g : G) :
         (by simp [cyclicTateComplex, twoShape]))
 
 /-- Tate degree zero is objectwise isomorphic to the `true` homology of the two-cycle. -/
-private noncomputable def tateZeroCyclicIso (A : Rep ℤ G) (g : G)
+private noncomputable def tateZeroCyclicIso (A : Rep R G) (g : G)
     (hg : ∀ x : G, x ∈ Subgroup.zpowers g) :
     tateCohomology A 0 ≅ (cyclicTateComplex A g).homology true :=
   tatePeriodicity_int A g hg 0 ≪≫ tateIsoEven A g hg 2 even_two ≪≫
     (cyclicH0Iso A g).symm
 
 /-- Tate degree one is objectwise isomorphic to the `false` homology of the two-cycle. -/
-private noncomputable def tateOneCyclicIso (A : Rep ℤ G) (g : G)
+private noncomputable def tateOneCyclicIso (A : Rep R G) (g : G)
     (hg : ∀ x : G, x ∈ Subgroup.zpowers g) :
     tateCohomology A 1 ≅ (cyclicTateComplex A g).homology false :=
   tateIsoOdd A g hg 1 odd_one ≪≫ (cyclicH1Iso A g).symm
@@ -449,12 +533,12 @@ open Rep Rep.TateLowDegree
 
 section CyclicSixTerm
 
-variable {G : Type} [CommGroup G] [Fintype G]
+variable {R G : Type u} [CommRing R] [CommGroup G] [Fintype G]
 
-local instance (A : Rep ℤ G) : Module ℤ A := A.hV2
+local instance (A : Rep R G) : Module R A := A.hV2
 
 /-- Finiteness of Tate degree zero transfers to the `true` homology of the two-cycle. -/
-private theorem finiteCyclicZero (A : Rep ℤ G) [TateFinite01 A]
+private theorem finiteCyclicZero (A : Rep R G) [TateFinite01 A]
     (g : G) (hg : ∀ x : G, x ∈ Subgroup.zpowers g) :
     Finite ↑((cyclicTateComplex A g).homology true) := by
   letI : Finite ↑(tateCohomology A 0) := TateFinite01.finite_zero
@@ -462,7 +546,7 @@ private theorem finiteCyclicZero (A : Rep ℤ G) [TateFinite01 A]
     (tateZeroCyclicIso A g hg).symm.toLinearEquiv.injective
 
 /-- Finiteness of Tate degree one transfers to the `false` homology of the two-cycle. -/
-private theorem finiteCyclicOne (A : Rep ℤ G) [TateFinite01 A]
+private theorem finiteCyclicOne (A : Rep R G) [TateFinite01 A]
     (g : G) (hg : ∀ x : G, x ∈ Subgroup.zpowers g) :
     Finite ↑((cyclicTateComplex A g).homology false) := by
   letI : Finite ↑(tateCohomology A 1) := TateFinite01.finite_one
@@ -471,12 +555,12 @@ private theorem finiteCyclicOne (A : Rep ℤ G) [TateFinite01 A]
 
 end CyclicSixTerm
 
-variable {G : Type} [Group G] [Fintype G]
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G]
 
 /-- The Herbrand quotient is multiplicative on short exact sequences of finite low-degree Tate
 cohomology modules for a finite cyclic group. -/
 theorem herbrandQuotient_mul_shortExact [IsCyclic G]
-    (S : ShortComplex (Rep ℤ G)) (hS : S.ShortExact)
+    (S : ShortComplex (Rep R G)) (hS : S.ShortExact)
     [TateFinite01 S.X₁] [TateFinite01 S.X₂] [TateFinite01 S.X₃] :
     herbrandQuotient S.X₂ = herbrandQuotient S.X₁ * herbrandQuotient S.X₃ := by
   letI : CommGroup G := IsCyclic.commGroup

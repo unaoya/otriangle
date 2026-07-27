@@ -33,7 +33,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L]
+universe u v w
+
+variable {k : Type u} {L : Type v} [Field k] [Field L] [Algebra k L]
 
 /-- Restriction of scalars on automorphisms of `AlgebraicClosure L`, as a homomorphism of
 automorphism groups. -/
@@ -219,7 +221,7 @@ theorem galAbelianizationRestrictionHom_id :
 section RestrictionComposition
 
 variable [Algebra.IsAlgebraic k L]
-variable {M : Type} [Field M] [Algebra L M] [Algebra k M] [IsScalarTower k L M]
+variable {M : Type w} [Field M] [Algebra L M] [Algebra k M] [IsScalarTower k L M]
   [Algebra.IsAlgebraic L M]
 
 /-- The composed comparison of algebraic closures along a tower `k ⊆ L ⊆ M`. -/
