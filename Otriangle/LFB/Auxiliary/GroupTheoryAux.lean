@@ -50,7 +50,7 @@ Proved by choosing a section of `g` over its range and, for every `b : B`, an `f
 the resulting kernel element. These choices give an injection `B → A × C`, from which both
 claims follow. -/
 theorem finite_middle_and_natCard_le_mul_of_exact
-    {A B C : Type} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+    {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
     (f : A →+ B) (g : B →+ C) (hexact : Function.Exact f g)
     [Finite A] [Finite C] :
     Finite B ∧ Nat.card B ≤ Nat.card A * Nat.card C := by
@@ -131,7 +131,7 @@ Proved by combining:
 - `Sylow.exists_subgroup_le_card_pow_prime_of_le_card`, which extracts an order-`p` subgroup;
 - centrality, which makes the extracted subgroup normal. -/
 theorem exists_normal_central_subgroup_card_prime {p : ℕ} [Fact p.Prime]
-    {G : Type} [Group G] [Finite G] [Nontrivial G] (hp : IsPGroup p G) :
+    {G : Type*} [Group G] [Finite G] [Nontrivial G] (hp : IsPGroup p G) :
     ∃ C : Subgroup G, C ≤ Subgroup.center G ∧ C.Normal ∧ Nat.card C = p := by
   letI : Nontrivial (Subgroup.center G) := hp.center_nontrivial
   have hpCenter : IsPGroup p (Subgroup.center G) := hp.to_subgroup _

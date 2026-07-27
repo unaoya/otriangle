@@ -19,7 +19,7 @@ namespace LocalFieldBasics
 
 /-- The nontrivial normed-field structure induced by the valuation of a local field. -/
 @[implicit_reducible]
-private def finiteExtensionBaseNormedField {K : Type}
+private def finiteExtensionBaseNormedField {K : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] :
     NontriviallyNormedField K := by
   letI : UniformSpace K := IsTopologicalAddGroup.rightUniformSpace K
@@ -32,7 +32,7 @@ private def finiteExtensionBaseNormedField {K : Type}
 
 /-- The spectral normed-field structure on a finite extension of a local field. -/
 @[implicit_reducible]
-private def finiteExtensionNormedField {K E : Type}
+private def finiteExtensionNormedField {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] : NontriviallyNormedField E := by
   let alg : Algebra K E := inferInstance
@@ -43,7 +43,7 @@ private def finiteExtensionNormedField {K E : Type}
   exact spectralNorm.nontriviallyNormedField K E
 
 /-- The spectral norm on a finite extension of a local field is ultrametric. -/
-private theorem finiteExtensionIsUltrametricDist {K E : Type}
+private theorem finiteExtensionIsUltrametricDist {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
     letI := finiteExtensionBaseNormedField (K := K)
@@ -56,7 +56,7 @@ private theorem finiteExtensionIsUltrametricDist {K E : Type}
 
 /-- The valuative relation induced by the spectral valuation. -/
 @[implicit_reducible]
-private def finiteExtensionValuativeRel {K E : Type}
+private def finiteExtensionValuativeRel {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] : ValuativeRel E := by
   letI := finiteExtensionBaseNormedField (K := K)
@@ -65,7 +65,7 @@ private def finiteExtensionValuativeRel {K E : Type}
   exact ValuativeRel.ofValuation NormedField.valuation
 
 /-- The spectral-norm topology is the topology of the spectral valuation. -/
-private theorem finiteExtensionIsValuativeTopology {K E : Type}
+private theorem finiteExtensionIsValuativeTopology {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
     letI := finiteExtensionBaseNormedField (K := K)
@@ -88,7 +88,7 @@ private theorem finiteExtensionIsValuativeTopology {K E : Type}
     (NormedField.valuation.exists_setOf_restrict_le_iff (0 : E) s)
 
 /-- A finite-dimensional spectral-norm extension of a local field is locally compact. -/
-private theorem finiteExtensionLocallyCompact {K E : Type}
+private theorem finiteExtensionLocallyCompact {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
     letI := finiteExtensionBaseNormedField (K := K)
@@ -100,7 +100,7 @@ private theorem finiteExtensionLocallyCompact {K E : Type}
   exact LocallyCompactSpace.of_finiteDimensional_of_complete K E
 
 /-- The spectral valuation on a finite extension is nontrivial. -/
-private theorem finiteExtensionIsNontrivial {K E : Type}
+private theorem finiteExtensionIsNontrivial {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
     letI := finiteExtensionBaseNormedField (K := K)
@@ -118,7 +118,7 @@ private theorem finiteExtensionIsNontrivial {K E : Type}
     (NormedField.valuation (K := E))).mpr inferInstance
 
 /-- The spectral valuation extends the valuation of the local base field. -/
-private theorem finiteExtensionValuativeExtension {K E : Type}
+private theorem finiteExtensionValuativeExtension {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
     letI := finiteExtensionBaseNormedField (K := K)
@@ -150,7 +150,7 @@ private theorem finiteExtensionValuativeExtension {K E : Type}
   exact Valued.toNormedField.norm_le_iff
 
 /-- A finite extension with its spectral valuation is a nonarchimedean local field. -/
-private theorem finiteExtensionIsNonarchimedeanLocalField {K E : Type}
+private theorem finiteExtensionIsNonarchimedeanLocalField {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
     letI := finiteExtensionBaseNormedField (K := K)
@@ -170,7 +170,7 @@ private theorem finiteExtensionIsNonarchimedeanLocalField {K E : Type}
 /-! ## Public package -/
 
 /-- Local-field data canonically induced on a finite extension by the spectral norm. -/
-structure FiniteExtensionLocalPackage (K E : Type)
+structure FiniteExtensionLocalPackage (K E : Type*)
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] where
@@ -185,7 +185,7 @@ structure FiniteExtensionLocalPackage (K E : Type)
 
 /-- Equip a finite extension of a nonarchimedean local field with its spectral local-field data. -/
 noncomputable def finiteExtensionLocalPackage
-    (K E : Type)
+    (K E : Type*)
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field E] [Algebra K E] [FiniteDimensional K E] :
@@ -205,7 +205,7 @@ noncomputable def finiteExtensionLocalPackage
 
 /-- Valuative extensions compose along a scalar tower. -/
 theorem valuativeExtension_trans_of_tower
-    {A K E : Type}
+    {A K E : Type*}
     [Field A] [ValuativeRel A]
     [Field K] [ValuativeRel K]
     [Field E] [ValuativeRel E]

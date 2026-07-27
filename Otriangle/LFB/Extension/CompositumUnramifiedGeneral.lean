@@ -28,10 +28,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 
 section CompositumLeg
 
-variable {k L U R : Type} [Field k] [Field L] [Field U] [Field R]
+variable {k L U R : Type u} [Field k] [Field L] [Field U] [Field R]
   [Algebra k L] [Algebra k U] [Algebra k R] [Algebra L R] [Algebra U R]
   [IsScalarTower k L R] [IsScalarTower k U R]
   [FiniteDimensional k L] [FiniteDimensional k U] [IsGalois k U]
@@ -184,7 +186,7 @@ end CompositumLeg
 
 section StageW
 
-variable {k L U W : Type}
+variable {k L U W : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
@@ -388,7 +390,7 @@ end StageW
 
 section TowerGeneral
 
-variable {K E M : Type}
+variable {K E M : Type u}
   [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
   [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]

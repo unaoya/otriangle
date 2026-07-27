@@ -31,7 +31,7 @@ namespace LocalFieldBasics
 
 section GenericFiniteIndex
 
-variable {k L : Type}
+variable {k L : Type*}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [Algebra k L] [FiniteDimensional k L]
 
@@ -116,7 +116,7 @@ theorem fieldNorm_range_finiteIndex_of_isOpen
 
 end GenericFiniteIndex
 
-variable {k L : Type}
+variable {k L : Type*}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L]

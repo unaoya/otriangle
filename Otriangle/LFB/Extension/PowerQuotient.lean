@@ -32,7 +32,7 @@ Proved by combining:
 - the logarithm estimate on a sufficiently small norm ball;
 - `normBallUnitsEquivBall`, with multiplication by `(n : k)⁻¹` on the additive side. -/
 theorem deepUnits_subset_powRange_padic
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
@@ -156,7 +156,7 @@ Proved by combining:
 - finite index of `nℤ` in the valuation group and surjectivity of `ordHom`;
 - the relative-index formula for `H ≤ H ⊔ U`. -/
 theorem powRange_open_finiteIndex_padic
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
@@ -241,7 +241,7 @@ Proved by combining:
 - `powRange_open_finiteIndex_padic`;
 - the finite-index characterization of a subgroup quotient. -/
 theorem finite_powerQuotient_padic
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]

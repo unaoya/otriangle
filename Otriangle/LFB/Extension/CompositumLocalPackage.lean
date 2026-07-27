@@ -22,7 +22,7 @@ namespace LocalFieldBasics
 
 /-- Restrict an automorphism over one compositum leg to the other, normal, leg. -/
 noncomputable def compositumRestrictionHom
-    {k L U M : Type} [Field k] [Field L] [Field U] [Field M]
+    {k L U M : Type*} [Field k] [Field L] [Field U] [Field M]
     [Algebra k L] [Algebra k U] [Algebra k M]
     [Algebra L M] [Algebra U M]
     [IsScalarTower k L M] [IsScalarTower k U M] [Normal k U] :
@@ -58,7 +58,7 @@ noncomputable def compositumUnitsHom
 
 /-- Local-field tower data for a finite Galois compositum over the general leg. -/
 structure CompositumLocalFieldPackage
-    (k L M : Type)
+    (k L M : Type*)
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -124,7 +124,7 @@ noncomputable def sameDegreeCompositumLocalFieldPackage
 
 /-- Local-field and p-adic tower data for a finite Galois compositum over the general leg. -/
 structure CompositumLocalPackage
-    (p : ℕ) [Fact p.Prime] (k L M : Type)
+    (p : ℕ) [Fact p.Prime] (k L M : Type*)
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]

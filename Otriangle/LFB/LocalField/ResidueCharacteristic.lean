@@ -20,7 +20,7 @@ open scoped ValuativeRel
 
 namespace LocalFieldBasics
 
-variable {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+variable {k : Type*} [Field k] [ValuativeRel k] [TopologicalSpace k]
   [IsNonarchimedeanLocalField k]
 
 /-- A positive-characteristic nonarchimedean local field and its residue field have the same

@@ -21,7 +21,7 @@ namespace LocalFieldBasics
 /-- Two embeddings of a finite Galois extension into the same normal overfield have equal field
 ranges. -/
 private theorem fieldRange_eq_of_isGalois
-    {k E Ω : Type} [Field k] [Field E] [Field Ω]
+    {k E Ω : Type*} [Field k] [Field E] [Field Ω]
     [Algebra k E] [Algebra k Ω] [IsGalois k E] [Normal k Ω]
     (i j : E →ₐ[k] Ω) : i.fieldRange = j.fieldRange := by
   let e : E ≃ₐ[k] j.fieldRange := j.equivFieldRange
@@ -131,7 +131,7 @@ private noncomputable def compositumTransitionRaw
 /-- Postcompose an algebra homomorphism by an automorphism of a normal target so that it agrees
 with a prescribed embedding on one source leg. -/
 private noncomputable def alignAlgHomToNormalTarget
-    {k E A B : Type} [Field k] [Field E] [Field A] [Field B]
+    {k E A B : Type*} [Field k] [Field E] [Field A] [Field B]
     [Algebra k E] [Algebra k A] [Algebra k B] [Normal k B]
     (d : A →ₐ[k] B) (i : E →ₐ[k] A) (t : E →ₐ[k] B) :
     {j : A →ₐ[k] B // j.comp i = t} := by

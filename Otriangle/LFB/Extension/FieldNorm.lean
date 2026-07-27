@@ -19,7 +19,7 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
+variable {k L : Type*} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
 
 /-- The field norm as a homomorphism `Lˣ →* kˣ` between multiplicative groups. -/
 noncomputable def fieldNormUnits : Lˣ →* kˣ :=
@@ -27,7 +27,7 @@ noncomputable def fieldNormUnits : Lˣ →* kˣ :=
 
 /-- Field-norm ranges are invariant under an algebra equivalence of finite extensions. -/
 theorem fieldNormUnits_range_eq_of_algEquiv
-    {K L M : Type} [Field K] [Field L] [Field M]
+    {K L M : Type*} [Field K] [Field L] [Field M]
     [Algebra K L] [Algebra K M]
     [FiniteDimensional K L] [FiniteDimensional K M]
     (e : L ≃ₐ[K] M) :
@@ -52,7 +52,7 @@ Proved by combining:
 - `fieldNormUnits` for the three steps of the tower;
 - `Algebra.norm_norm` for transitivity of the algebra norm. -/
 theorem fieldNorm_range_mono
-    {k L M : Type} [Field k] [Field L] [Field M]
+    {k L M : Type*} [Field k] [Field L] [Field M]
     [Algebra k L] [FiniteDimensional k L]
     [Algebra k M] [FiniteDimensional k M]
     [Algebra L M] [FiniteDimensional L M] [IsScalarTower k L M] :

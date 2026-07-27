@@ -24,7 +24,7 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The canonical continuous quotient homomorphism from a topological group `G` to its
 topological abelianization. -/
@@ -33,7 +33,7 @@ noncomputable def topologicalAbelianizationMk :
   toMonoidHom := QuotientGroup.mk' _
   continuous_toFun := QuotientGroup.continuous_mk
 
-variable {A : Type} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A] [T2Space A]
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A] [T2Space A]
 
 /-- The continuous universal property of the topological abelianization: a continuous homomorphism
 to a Hausdorff commutative topological group has a canonical continuous lift through the quotient. -/
@@ -68,7 +68,7 @@ Proved by combining:
 - coordinatewise multiplication in the profinite inverse limit.
 - the assumed `IsMulCommutative` instance at each finite layer. -/
 theorem isMulCommutative_of_forall_finite_quotient
-    {F E : Type} [Field F] [Field E] [Algebra F E] [IsGalois F E]
+    {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E]
     (h : ∀ K : FiniteGaloisIntermediateField F E,
       IsMulCommutative (K ≃ₐ[F] K)) :
     IsMulCommutative (E ≃ₐ[F] E) := by
@@ -90,16 +90,16 @@ theorem isMulCommutative_of_forall_finite_quotient
 /-- Evaluation of the canonical continuous lift on quotient representatives.  Stated in the
 abstract topological-group context so that downstream uses over concrete Galois groups apply
 this lemma instead of re-unfolding the lift construction. -/
-theorem topologicalAbelianizationLift_apply_mk {G : Type} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {A : Type} [CommGroup A] [TopologicalSpace A]
+theorem topologicalAbelianizationLift_apply_mk {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {A : Type*} [CommGroup A] [TopologicalSpace A]
     [IsTopologicalGroup A] [T2Space A] (f : ContinuousMonoidHom G A) (g : G) :
     (topologicalAbelianizationLift f).1 (topologicalAbelianizationMk g) = f g :=
   DFunLike.congr_fun (topologicalAbelianizationLift f).2 g
 
 /-- Two continuous homomorphisms out of the topological abelianization agree once their
 compositions with the canonical quotient map agree. -/
-theorem topologicalAbelianization_lift_unique {G : Type} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {A : Type} [CommGroup A] [TopologicalSpace A]
+theorem topologicalAbelianization_lift_unique {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {A : Type*} [CommGroup A] [TopologicalSpace A]
     (f g : ContinuousMonoidHom (TopologicalAbelianization G) A)
     (h : f.comp topologicalAbelianizationMk = g.comp topologicalAbelianizationMk) :
     f = g := by
@@ -108,7 +108,7 @@ theorem topologicalAbelianization_lift_unique {G : Type} [Group G] [TopologicalS
   exact DFunLike.congr_fun h y
 
 /-- Conjugation is invisible in the topological abelianization. -/
-theorem topologicalAbelianizationMk_conj {G : Type} [Group G] [TopologicalSpace G]
+theorem topologicalAbelianizationMk_conj {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (g x : G) :
     topologicalAbelianizationMk (G := G) (g * x * g⁻¹) =
       topologicalAbelianizationMk (G := G) x := by
@@ -126,7 +126,7 @@ theorem topologicalAbelianizationMk_conj {G : Type} [Group G] [TopologicalSpace 
 /-- The topological abelianization of a topological group is Hausdorff: the closure of the
 commutator subgroup is closed, and quotients of topological groups by closed normal subgroups
 are Hausdorff. -/
-instance topologicalAbelianization_t2Space {G : Type} [Group G] [TopologicalSpace G]
+instance topologicalAbelianization_t2Space {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] : T2Space (TopologicalAbelianization G) := by
   haveI : IsClosed ((commutator G).topologicalClosure : Set G) :=
     Subgroup.isClosed_topologicalClosure _

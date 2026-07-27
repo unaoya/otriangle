@@ -51,7 +51,7 @@ private theorem finiteField_intermediate_le_of_finrank_dvd
 /-- Restriction to one leg is injective on automorphisms fixing the other leg when the two legs
 generate the ambient field. -/
 theorem compositumRestrictionHom_injective
-    {k L U M : Type} [Field k] [Field L] [Field U] [Field M]
+    {k L U M : Type*} [Field k] [Field L] [Field U] [Field M]
     [Algebra k L] [Algebra k U] [Algebra k M]
     [Algebra L M] [Algebra U M]
     [IsScalarTower k L M] [IsScalarTower k U M] [Normal k L]
@@ -89,7 +89,7 @@ theorem compositumRestrictionHom_injective
 /-- Divisibility of residue degrees forces containment of the corresponding residue images in a
 common finite local overfield. -/
 private theorem residueFieldRange_le_of_finrank_dvd
-    {k L U M : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k L U M : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]

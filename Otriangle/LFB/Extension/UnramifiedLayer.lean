@@ -42,10 +42,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-! ## 有限剰余拡大と原始元 -/
 
 /-- **標準有限剰余拡大**：Mathlib が与える次数 `n` の有限体拡大。 -/
-abbrev finiteResidueExtension (k : Type)
+abbrev finiteResidueExtension (k : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) : Type :=
   FiniteField.Extension 𝓀[k] (ringChar 𝓀[k]) n
@@ -56,7 +58,7 @@ Proved by combining:
 - `FiniteField.finrank_extension`
 - `FiniteField.natCard_extension`
 - the Galois instance for finite-field extensions -/
-theorem finiteResidueExtension_exists {k : Type}
+theorem finiteResidueExtension_exists {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] :
     Module.finrank 𝓀[k] (finiteResidueExtension k n) = n ∧
@@ -66,7 +68,7 @@ theorem finiteResidueExtension_exists {k : Type}
 
 /-- 有限剰余拡大の原始元と、その最小多項式の次数データ。 -/
 structure ResiduePrimitiveMinpolyData
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : ℕ) [NeZero n] where
   /-- 有限剰余拡大の原始元。 -/
   primitive : finiteResidueExtension k n
@@ -81,7 +83,7 @@ Proved by combining:
 - `Field.exists_primitive_element_of_finite_top`
 - `Field.primitive_element_iff_minpoly_natDegree_eq`
 - `FiniteField.finrank_extension` -/
-theorem residuePrimitiveMinpoly_exists {k : Type}
+theorem residuePrimitiveMinpoly_exists {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] : Nonempty (ResiduePrimitiveMinpolyData (k := k) n) := by
   obtain ⟨primitive, hprimitive⟩ :=
@@ -94,7 +96,7 @@ theorem residuePrimitiveMinpoly_exists {k : Type}
 
 /-- 原始元の剰余最小多項式を `𝒪[k]` へ持ち上げ、次数と既約性を保持したデータ。 -/
 structure ResidueMinpolyMonicLiftData
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] {n : ℕ} [NeZero n]
     (P : ResiduePrimitiveMinpolyData (k := k) n) where
   /-- 整数環係数の持ち上げ多項式。 -/
@@ -118,7 +120,7 @@ Proved by combining:
 - `Polynomial.lifts_and_natDegree_eq_and_monic`
 - `Polynomial.Monic.irreducible_of_irreducible_map`
 - `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map` -/
-theorem residueMinpoly_monicLift {k : Type}
+theorem residueMinpoly_monicLift {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n) :
     Nonempty (ResidueMinpolyMonicLiftData P) := by
@@ -144,7 +146,7 @@ theorem residueMinpoly_monicLift {k : Type}
 
 /-- 持ち上げ多項式の代数閉包中の根と、それが生成する中間体の次数データ。 -/
 structure LiftedMinpolyAdjoinData
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] {n : ℕ} [NeZero n]
     {P : ResiduePrimitiveMinpolyData (k := k) n}
     (F : ResidueMinpolyMonicLiftData P) where
@@ -162,7 +164,7 @@ Proved by combining:
 - `IsAlgClosed.exists_root`
 - `minpoly.eq_of_irreducible_of_monic`
 - `IntermediateField.adjoin.finrank` -/
-theorem liftedMinpoly_adjoin_finrank {k : Type}
+theorem liftedMinpoly_adjoin_finrank {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) :
@@ -205,7 +207,7 @@ theorem liftedMinpoly_adjoin_finrank {k : Type}
 既存の付値位相から uniform structure を取り、rank-one 付値を norm に変換する。この構造は
 package 構成中だけ局所装着し、グローバル instance にはしない。 -/
 @[implicit_reducible]
-private def liftedAdjoinBaseNormedField {k : Type}
+private def liftedAdjoinBaseNormedField {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k] :
     NontriviallyNormedField k := by
   letI : UniformSpace k := IsTopologicalAddGroup.rightUniformSpace k
@@ -218,7 +220,7 @@ private def liftedAdjoinBaseNormedField {k : Type}
 
 /-- 基礎付値から得た norm に関する spectral norm を有限添加体へ装着する。 -/
 @[implicit_reducible]
-private def liftedAdjoinExtensionNormedField {k U : Type}
+private def liftedAdjoinExtensionNormedField {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] : NontriviallyNormedField U := by
   let alg : Algebra k U := inferInstance
@@ -229,7 +231,7 @@ private def liftedAdjoinExtensionNormedField {k U : Type}
   exact spectralNorm.nontriviallyNormedField k U
 
 /-- 添加体の spectral norm は非アルキメデス的である。 -/
-private theorem liftedAdjoinExtensionIsUltrametricDist {k U : Type}
+private theorem liftedAdjoinExtensionIsUltrametricDist {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] :
     letI := liftedAdjoinBaseNormedField (k := k)
@@ -242,7 +244,7 @@ private theorem liftedAdjoinExtensionIsUltrametricDist {k U : Type}
 
 /-- 添加体上の spectral valuation が定める valuative relation。 -/
 @[implicit_reducible]
-private def liftedAdjoinExtensionValuativeRel {k U : Type}
+private def liftedAdjoinExtensionValuativeRel {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] : ValuativeRel U := by
   letI := liftedAdjoinBaseNormedField (k := k)
@@ -251,7 +253,7 @@ private def liftedAdjoinExtensionValuativeRel {k U : Type}
   exact ValuativeRel.ofValuation NormedField.valuation
 
 /-- 添加体の spectral norm 位相は、その spectral valuation の付値位相である。 -/
-private theorem liftedAdjoinExtensionIsValuativeTopology {k U : Type}
+private theorem liftedAdjoinExtensionIsValuativeTopology {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] :
     letI := liftedAdjoinBaseNormedField (k := k)
@@ -274,7 +276,7 @@ private theorem liftedAdjoinExtensionIsValuativeTopology {k U : Type}
     (NormedField.valuation.exists_setOf_restrict_le_iff (0 : U) s)
 
 /-- 有限次元 spectral-norm 拡大は局所コンパクトである。 -/
-private theorem liftedAdjoinExtensionLocallyCompact {k U : Type}
+private theorem liftedAdjoinExtensionLocallyCompact {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] :
     letI := liftedAdjoinBaseNormedField (k := k)
@@ -286,7 +288,7 @@ private theorem liftedAdjoinExtensionLocallyCompact {k U : Type}
   exact LocallyCompactSpace.of_finiteDimensional_of_complete k U
 
 /-- 添加体の spectral valuation は非自明である。 -/
-private theorem liftedAdjoinExtensionIsNontrivial {k U : Type}
+private theorem liftedAdjoinExtensionIsNontrivial {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] :
     letI := liftedAdjoinBaseNormedField (k := k)
@@ -304,7 +306,7 @@ private theorem liftedAdjoinExtensionIsNontrivial {k U : Type}
     (NormedField.valuation (K := U))).mpr inferInstance
 
 /-- Spectral norm の基礎体上での制限公式から付値拡大構造を得る。 -/
-private theorem liftedAdjoinExtensionValuativeExtension {k U : Type}
+private theorem liftedAdjoinExtensionValuativeExtension {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] :
     letI := liftedAdjoinBaseNormedField (k := k)
@@ -336,7 +338,7 @@ private theorem liftedAdjoinExtensionValuativeExtension {k U : Type}
   exact Valued.toNormedField.norm_le_iff
 
 /-- Spectral norm を装着した有限添加体は非アルキメデス局所体である。 -/
-private theorem liftedAdjoinExtensionIsNonarchimedeanLocalField {k U : Type}
+private theorem liftedAdjoinExtensionIsNonarchimedeanLocalField {k U : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     [Field U] [Algebra k U] [FiniteDimensional k U] :
     letI := liftedAdjoinBaseNormedField (k := k)
@@ -355,13 +357,13 @@ private theorem liftedAdjoinExtensionIsNonarchimedeanLocalField {k U : Type}
 
 /-- 持ち上げ根の添加体に付値・位相・局所体構造をまとめて保持する package。 -/
 structure LiftedAdjoinLocalFieldPackage
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] {n : ℕ} [NeZero n]
     {P : ResiduePrimitiveMinpolyData (k := k) n}
     {F : ResidueMinpolyMonicLiftData P}
     (R : LiftedMinpolyAdjoinData F) where
   /-- Package された添加体。 -/
-  U : Type
+  U : Type u
   /-- 添加体の体構造。 -/
   [fieldU : Field U]
   /-- 添加体の付値関係。 -/
@@ -383,7 +385,7 @@ structure LiftedAdjoinLocalFieldPackage
 
 /-- 持ち上げ根の添加中間体に spectral valuation とその位相を装着し、次数 `n` の
 非アルキメデス局所体拡大として package する。 -/
-theorem liftedAdjoin_localFieldPackage {k : Type}
+theorem liftedAdjoin_localFieldPackage {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F) :
@@ -412,7 +414,7 @@ theorem liftedAdjoin_localFieldPackage {k : Type}
 
 /-- 添加局所体の整数環は Henselian local ring である。付値整数環の極大イデアル進完備性から
 `HenselianRing` を得て、unit である微分を剰余環へ写して root-lifting 条件を満たす。 -/
-theorem integerRing_henselianLocal {k : Type}
+theorem integerRing_henselianLocal {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -438,7 +440,7 @@ theorem integerRing_henselianLocal {k : Type}
 
 /-- 持ち上げ根の整性を用いて添加体の剖余体へ標準有限剖余拡大を埋め込み、
 局所体の基本等式による次数一致からこれを剖余体の同型へ昇格する。 -/
-theorem liftedAdjoin_residueEquiv {k : Type}
+theorem liftedAdjoin_residueEquiv {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -592,7 +594,7 @@ theorem liftedAdjoin_residueEquiv {k : Type}
 
 /-- 剖余体同型が両辺の次数を `n` と同定することから、添加体の剖余次数は
 体拡大次数に等しい。 -/
-theorem liftedAdjoin_unramified_eq {k : Type}
+theorem liftedAdjoin_unramified_eq {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -624,7 +626,7 @@ theorem liftedAdjoin_unramified_eq {k : Type}
 
 /-- 持ち上げ最小多項式の添加体は基礎体上分離的である。剰余最小多項式の分離性を
 微分の非消滅として持ち上げ、添加中間体から package された体へ移送する。 -/
-private theorem liftedAdjoin_isSeparable {k : Type}
+private theorem liftedAdjoin_isSeparable {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     {n : ℕ} [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -676,7 +678,7 @@ private theorem liftedAdjoin_isSeparable {k : Type}
 
 /-- 剰余体の乗法群生成元を `X ^ (q ^ n - 1) - 1` の単根として Hensel
 持ち上げし、得られた原始根が添加体全体を生成することを示す。 -/
-theorem unramifiedLayer_primitiveRoot {k : Type}
+theorem unramifiedLayer_primitiveRoot {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -861,7 +863,7 @@ theorem unramifiedLayer_primitiveRoot {k : Type}
 
 /-- 持ち上げ原始根が添加体全体を生成することから円分拡大構造を与え、有限 Galois
 拡大であることを得る。 -/
-theorem unramifiedLayer_isGalois {k : Type}
+theorem unramifiedLayer_isGalois {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -904,11 +906,11 @@ theorem unramifiedLayer_isGalois {k : Type}
 
 /-- 次数 `n` の不分岐 Galois 層に必要な局所体構造・拡大構造・次数証明をまとめた
 依存型 package。 -/
-structure UnramifiedLayerData (k : Type)
+structure UnramifiedLayerData (k : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) where
   /-- 構成された不分岐層。 -/
-  U : Type
+  U : Type u
   /-- 不分岐層の体構造。 -/
   [fieldU : Field U]
   /-- 不分岐層の付値関係。 -/
@@ -931,7 +933,7 @@ structure UnramifiedLayerData (k : Type)
   finrank_eq : Module.finrank k U = n
 
 /-- 正の自然数 `n` ごとに、基礎局所体上次数 `n` の不分岐 Galois 層が存在する。 -/
-theorem unramifiedLayer_exists {k : Type}
+theorem unramifiedLayer_exists {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) (hn : n ≠ 0) : Nonempty (UnramifiedLayerData k n) := by
   letI : NeZero n := ⟨hn⟩
@@ -982,7 +984,7 @@ instance : PartialOrder CanonicalUnramifiedDegree where
 
 /-- 次数 `n` の正準不分岐層。固定した `AlgebraicClosure k` の中で、剰余体位数を `q` として
 すべての `(q ^ n - 1)` 乗根を添加するため、次数ごとの拡大体を別々に選ばない。 -/
-noncomputable def canonicalUnramifiedLayer {k : Type}
+noncomputable def canonicalUnramifiedLayer {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : ℕ) :
     IntermediateField k (AlgebraicClosure k) :=
@@ -994,7 +996,7 @@ noncomputable def canonicalUnramifiedLayer {k : Type}
 Proved by combining:
 - `Nat.pow_sub_one_dvd_pow_sub_one` for the divisibility of root orders;
 - `IntermediateField.adjoin.mono` for the induced inclusion of generated fields. -/
-theorem canonicalUnramifiedLayer_mono {k : Type}
+theorem canonicalUnramifiedLayer_mono {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] {m n : ℕ} (h : m ∣ n) :
     canonicalUnramifiedLayer (k := k) m ≤
@@ -1008,7 +1010,7 @@ theorem canonicalUnramifiedLayer_mono {k : Type}
 
 /-- 正の次数の整除順序から、固定した代数閉包内の正準不分岐層への関手。
 各射は `canonicalUnramifiedLayer_mono` が与える実際の包含であり、対象ごとの任意選択を含まない。 -/
-noncomputable def canonicalUnramifiedTowerFunctor {k : Type}
+noncomputable def canonicalUnramifiedTowerFunctor {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] :
     {F : CategoryTheory.Functor CanonicalUnramifiedDegree
@@ -1028,7 +1030,7 @@ noncomputable def canonicalUnramifiedTowerFunctor {k : Type}
 /-- The local-field and finite-Galois structures carried by one literal canonical unramified
 subfield of `AlgebraicClosure k`.  Keeping the carrier equal to `canonicalUnramifiedLayer n`
 allows tower inclusions to remain the actual intermediate-field inclusions. -/
-structure CanonicalUnramifiedLayerPackage (k : Type)
+structure CanonicalUnramifiedLayerPackage (k : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : CanonicalUnramifiedDegree) where
   /-- The valuation relation on the canonical layer. -/
@@ -1056,7 +1058,7 @@ structure CanonicalUnramifiedLayerPackage (k : Type)
 /-- A lifted-adjoin unramified layer is algebraically equivalent to the literal root-of-unity
 subfield in the fixed algebraic closure.  A primitive root generates the source, while every
 root in the defining set of `canonicalUnramifiedLayer` is a power of its image. -/
-private theorem liftedAdjoin_equiv_canonicalUnramifiedLayer {k : Type}
+private theorem liftedAdjoin_equiv_canonicalUnramifiedLayer {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
     (n : ℕ) [NeZero n] (P : ResiduePrimitiveMinpolyData (k := k) n)
     (F : ResidueMinpolyMonicLiftData P) (R : LiftedMinpolyAdjoinData F)
@@ -1111,7 +1113,7 @@ private theorem liftedAdjoin_equiv_canonicalUnramifiedLayer {k : Type}
 construction to the root-of-unity presentation defining `canonicalUnramifiedLayer n`, transport
 the resulting finite-dimensional carrier to the literal intermediate field, and install the same
 spectral valuation construction there. -/
-noncomputable def canonicalUnramifiedLayer_package {k : Type}
+noncomputable def canonicalUnramifiedLayer_package {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : CanonicalUnramifiedDegree) :
     CanonicalUnramifiedLayerPackage k n := by
@@ -1170,7 +1172,7 @@ noncomputable def canonicalUnramifiedLayer_package {k : Type}
 
 /-- One finite residue layer in the fixed residue-field algebraic closure, together with its
 comparison to Mathlib's standard finite-field extension and its degree computation. -/
-private structure CanonicalResidueLayerData (k : Type)
+private structure CanonicalResidueLayerData (k : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : CanonicalUnramifiedDegree) where
   /-- Positivity of the degree, installed for the standard finite extension. -/
@@ -1188,7 +1190,7 @@ private structure CanonicalResidueLayerData (k : Type)
 
 /-- Embed the standard finite-field extension into the fixed algebraic closure and take its field
 range.  Galoisness and finite-dimensionality are transported across the range equivalence. -/
-private noncomputable def canonicalResidueLayerData {k : Type}
+private noncomputable def canonicalResidueLayerData {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] (n : CanonicalUnramifiedDegree) :
     CanonicalResidueLayerData k n := by
@@ -1216,7 +1218,7 @@ private noncomputable def canonicalResidueLayerData {k : Type}
 smaller finite field into the larger one exists by the finite-field divisibility criterion; since
 the smaller extension is normal, its image in the common algebraic closure is its original field
 range. -/
-private theorem canonicalResidueLayer_mono {k : Type}
+private theorem canonicalResidueLayer_mono {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     (canonicalResidueLayerData (k := k) m).layer ≤
@@ -1253,7 +1255,7 @@ private theorem canonicalResidueLayer_mono {k : Type}
 
 /-- The divisibility-ordered canonical residue layers as a functor into finite Galois intermediate
 fields of the fixed residue-field algebraic closure. -/
-private noncomputable def canonicalResidueLayerFunctor {k : Type}
+private noncomputable def canonicalResidueLayerFunctor {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] :
     CategoryTheory.Functor CanonicalUnramifiedDegree
@@ -1270,7 +1272,7 @@ set_option maxHeartbeats 400000 in
 /-- A functorial identification of the residue fields of the canonical unramified tower with
 finite Galois intermediate fields of the fixed residue-field algebraic closure.  The final field
 records compatibility of the finite residue Galois maps with actual restriction in that closure. -/
-structure CanonicalUnramifiedLayerResidueIdentification (k : Type)
+structure CanonicalUnramifiedLayerResidueIdentification (k : Type u)
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] where
   /-- The finite residue-field object corresponding to each canonical unramified degree. -/
@@ -1328,7 +1330,7 @@ structure CanonicalUnramifiedLayerResidueIdentification (k : Type)
 /-- **Canonical residue-field identification**: identify every packaged canonical layer with the
 degree-matched field range in one residue algebraic closure.  Restriction on local automorphisms is
 the transport of the actual finite-field restriction through the two residue Galois equivalences. -/
-noncomputable def canonicalUnramifiedLayer_residueIdentification {k : Type}
+noncomputable def canonicalUnramifiedLayer_residueIdentification {k : Type u}
     [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] :
     CanonicalUnramifiedLayerResidueIdentification k := by
@@ -1413,7 +1415,7 @@ noncomputable def canonicalUnramifiedLayer_residueIdentification {k : Type}
 /-- Finite Galois intermediate fields of a finite field's algebraic closure are determined by
 their degree.  An embedding from one field to the other exists when the degrees agree, and
 normality forces its image in the common algebraic closure to be the original subfield. -/
-theorem finiteGaloisIntermediateField_eq_of_finrank_eq {F : Type}
+theorem finiteGaloisIntermediateField_eq_of_finrank_eq {F : Type*}
     [Field F] [Finite F]
     (E M : FiniteGaloisIntermediateField F (AlgebraicClosure F))
     (hfin : Module.finrank F E = Module.finrank F M) : E = M := by

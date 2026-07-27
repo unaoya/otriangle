@@ -196,7 +196,7 @@ theorem ordHom_eq_one_iff (u : Lˣ) :
 /-- Extension of the base maximal ideal is the ramification-index power of the target maximal
 ideal in a finite extension of local fields. -/
 private theorem map_maximalIdeal_eq_pow_ramificationIdx
-    {K E : Type}
+    {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
     [Algebra K E] [FiniteDimensional K E] [ValuativeExtension K E] :
@@ -223,7 +223,7 @@ private theorem map_maximalIdeal_eq_pow_ramificationIdx
 /-- A base uniformizer acquires normalized order equal to the negative ramification index after
 extension to a finite local overfield. -/
 private theorem ordHom_map_uniformizer
-    {K E : Type}
+    {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
     [Algebra K E] [FiniteDimensional K E] [ValuativeExtension K E]
@@ -273,7 +273,7 @@ Proved by comparing an arbitrary unit with the matching power of a base uniformi
 quotient is an integer-ring unit, while the mapped uniformizer has order equal to the negative
 ramification index. -/
 theorem ordHom_map_eq_ramificationIdx
-    {K E : Type}
+    {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
     [Algebra K E] [FiniteDimensional K E] [ValuativeExtension K E]

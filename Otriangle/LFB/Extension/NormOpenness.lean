@@ -22,7 +22,7 @@ namespace LocalFieldBasics
 algebra map in a finite tower over `ℚ_[p]`. -/
 private theorem kExp_algebraMap
     (p : ℕ) [Fact p.Prime]
-    {k L : Type} [Field k] [Field L]
+    {k L : Type*} [Field k] [Field L]
     [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [Algebra k L]
     [IsScalarTower ℚ_[p] k L]
     [FiniteDimensional ℚ_[p] k] [FiniteDimensional ℚ_[p] L]
@@ -51,7 +51,7 @@ private theorem kExp_algebraMap
 
 section NormExpTrace
 
-variable {k L : Type} [Field k] [Field L]
+variable {k L : Type*} [Field k] [Field L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L]
 variable (p : ℕ) [Fact p.Prime]
   [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
@@ -111,7 +111,7 @@ end NormExpTrace
 
 section TraceOpenness
 
-variable {k L : Type}
+variable {k L : Type*}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [Algebra k L] [FiniteDimensional k L] [IsGalois k L]
 variable (p : ℕ) [Fact p.Prime]
@@ -175,7 +175,7 @@ end TraceOpenness
 
 section DeepUnitNorms
 
-variable {k L : Type}
+variable {k L : Type*}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L]
