@@ -27,6 +27,44 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
+/-! ## The chosen uniformizer of the carry construction
+
+Nothing in this section mentions a representation, so the base field may live in any universe.
+The declarations are used both by the integral carry cocycle below and by its
+`…OfCoeff` companion. -/
+
+section CarryUniformizer
+
+variable {k U : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+
+/-- A uniformizer of `U`, chosen as the image of the distinguished base uniformizer. -/
+noncomputable def carryUniformizerUnit (hU : IsUnramifiedLocalExt k U) : Uˣ :=
+  Units.mk0 ((uniformizerUp hU : 𝒪[U]) : U) (by
+    exact_mod_cast uniformizerUp_ne_zero hU)
+
+/-- The chosen unit-valued uniformizer is fixed by every `k`-automorphism of `U`. -/
+theorem carryUniformizerUnit_fixed (hU : IsUnramifiedLocalExt k U)
+    (σ : U ≃ₐ[k] U) : σ • carryUniformizerUnit hU = carryUniformizerUnit hU := by
+  apply Units.ext
+  change σ (((uniformizerUp hU : 𝒪[U]) : U)) =
+    ((uniformizerUp hU : 𝒪[U]) : U)
+  exact congrArg Subtype.val (uniformizerUp_fixed hU σ)
+
+/-- The chosen unit-valued uniformizer has normalized order `-1`. -/
+theorem carryUniformizerUnit_ord (hU : IsUnramifiedLocalExt k U) :
+    ordHom U (carryUniformizerUnit hU) = Multiplicative.ofAdd (-1 : ℤ) := by
+  apply ordHom_irreducible
+  apply IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal
+  · exact uniformizerUp_ne_zero hU
+  · exact maximalIdeal_eq_span_uniformizerUp hU
+
+end CarryUniformizer
+
 variable {k U : Type}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
@@ -106,27 +144,6 @@ private theorem unramifiedBocksteinGroupClass_eq_carry
     (U ≃ₐ[k] U) (Module.finrank k U) (unramifiedExponentCocycle hU)
     (carryExponentLift hU) (carryExponentLift_mod hU)
     (unramifiedIntegerCarry hU) (finiteBocksteinMul_comp_unramifiedIntegerCarry hU)
-
-/-- A uniformizer of `U`, chosen as the image of the distinguished base uniformizer. -/
-private noncomputable def carryUniformizerUnit (hU : IsUnramifiedLocalExt k U) : Uˣ :=
-  Units.mk0 ((uniformizerUp hU : 𝒪[U]) : U) (by
-    exact_mod_cast uniformizerUp_ne_zero hU)
-
-/-- The chosen unit-valued uniformizer is fixed by every `k`-automorphism of `U`. -/
-private theorem carryUniformizerUnit_fixed (hU : IsUnramifiedLocalExt k U)
-    (σ : U ≃ₐ[k] U) : σ • carryUniformizerUnit hU = carryUniformizerUnit hU := by
-  apply Units.ext
-  change σ (((uniformizerUp hU : 𝒪[U]) : U)) =
-    ((uniformizerUp hU : 𝒪[U]) : U)
-  exact congrArg Subtype.val (uniformizerUp_fixed hU σ)
-
-/-- The chosen unit-valued uniformizer has normalized order `-1`. -/
-private theorem carryUniformizerUnit_ord (hU : IsUnramifiedLocalExt k U) :
-    ordHom U (carryUniformizerUnit hU) = Multiplicative.ofAdd (-1 : ℤ) := by
-  apply ordHom_irreducible
-  apply IsDiscreteValuationRing.irreducible_of_span_eq_maximalIdeal
-  · exact uniformizerUp_ne_zero hU
-  · exact maximalIdeal_eq_span_uniformizerUp hU
 
 /-- The coefficient map sending `z` to the `-z`-th power of the base uniformizer. -/
 private noncomputable def carryIntToUnitsHom (hU : IsUnramifiedLocalExt k U) :

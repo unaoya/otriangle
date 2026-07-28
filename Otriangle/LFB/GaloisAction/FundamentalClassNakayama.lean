@@ -19,6 +19,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 variable {k L : Type}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
@@ -119,5 +121,35 @@ theorem tateNakayama_local_general
       (tateCohomology (Rep.trivial ℤ (L ≃ₐ[k] L) (ULift.{0} ℤ)) (-2) ≅
         tateCohomology (galUnits k L) 0) :=
   ⟨tateNakayamaLocalGeneralIso (k := k) (L := L) p⟩
+
+/-! ## Restriction order over an arbitrary integer coefficient ring -/
+
+section OfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {k L : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+
+variable (k L) in
+/-- **Every subgroup restriction of the general fundamental class over an integer coefficient
+ring has additive order equal to the subgroup cardinality.**  This is
+`fundamentalClassGeneral_of_localField_restrictionOrder` for a base field in any universe. -/
+theorem fundamentalClassGeneralOfCoeff_of_localField_restrictionOrder :
+    ∀ (H : Subgroup (L ≃ₐ[k] L)) [Fintype H],
+      addOrderOf
+        (tateRes2 (galUnitsOfCoeff R k L) H
+          (fundamentalClassGeneralOfCoeff_of_localField R k L)) =
+        Fintype.card H := by
+  apply tateRestrictionOrder_of_order_eq_card
+    (galUnitsOfCoeff R k L) (fundamentalClassGeneralOfCoeff_of_localField R k L)
+  have hcard : Fintype.card (L ≃ₐ[k] L) = Module.finrank k L := by
+    simpa only [Nat.card_eq_fintype_card] using
+      IsGalois.card_aut_eq_finrank k L
+  rw [hcard]
+  exact fundamentalClassGeneralOfCoeff_of_localField_addOrderOf R
+
+end OfCoeff
 
 end LocalFieldBasics

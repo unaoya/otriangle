@@ -23,7 +23,16 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k U : Type}
+universe u
+
+/-! ## Frobenius-normalized cyclic coordinates
+
+The Galois coordinate itself mentions no representation, so the base field may live in any
+universe.  Only the cohomological constructions below are tied to a coefficient ring. -/
+
+section GalZMod
+
+variable {k U : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
   [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
@@ -58,6 +67,13 @@ theorem unramifiedGalZMod_frobenius
     residueGalEquiv_arithFrobenius,
     MulEquiv.trans_apply, finiteResidueGalZMod_frobenius]
   simp
+
+end GalZMod
+
+variable {k U : Type}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
 
 /-- The exponent-one cocycle obtained from Frobenius-normalized cyclic coordinates.
 
