@@ -24,7 +24,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k L : Type}
+universe u
+
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]

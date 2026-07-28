@@ -248,7 +248,7 @@ of the integers.  The three auxiliary declarations below are the general-coeffic
 
 /-- For a trivial coefficient module the degree-zero Tate cocycles are everything, hence a copy
 of the coefficient ring: the trivial action makes `d₀₁` vanish. -/
-private noncomputable def trivialCyclesEquiv (R G : Type u) [CommRing R] [Group G] [Fintype G]
+noncomputable def trivialCyclesEquiv (R G : Type u) [CommRing R] [Group G] [Fintype G]
     (M : Type u) [AddCommGroup M] [Module R M] (eM : M ≃ₗ[R] R) :
     LinearMap.ker (ModuleCat.Hom.hom
         (Rep.TateLowDegree.shortComplexH0 (Rep.trivial R G M)).g) ≃ₗ[R] R := by
@@ -261,7 +261,7 @@ private noncomputable def trivialCyclesEquiv (R G : Type u) [CommRing R] [Group 
 
 /-- Under `trivialCyclesEquiv` the degree-zero Tate coboundaries of a trivial coefficient module
 are exactly the multiples of the group order. -/
-private theorem trivialBoundaries_map (R G : Type u) [CommRing R] [Group G] [Fintype G]
+theorem trivialBoundaries_map (R G : Type u) [CommRing R] [Group G] [Fintype G]
     (M : Type u) [AddCommGroup M] [Module R M] (eM : M ≃ₗ[R] R) :
     Submodule.map (trivialCyclesEquiv R G M eM).toLinearMap
         (LinearMap.range (Rep.TateLowDegree.shortComplexH0
