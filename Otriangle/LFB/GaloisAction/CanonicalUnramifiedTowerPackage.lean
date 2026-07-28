@@ -21,9 +21,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- A canonical unramified layer is unramified over every divisor layer in the literal tower. -/
 theorem canonicalLayerRelativeUnramified
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     {m n : CanonicalUnramifiedDegree} (h : m ≤ n) :
     let Um := ↥(canonicalUnramifiedLayer (k := k) m.val)

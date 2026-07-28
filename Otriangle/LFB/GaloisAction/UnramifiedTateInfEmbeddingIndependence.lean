@@ -13,6 +13,7 @@ automorphisms on degree-two group cohomology, proved directly on inhomogeneous c
   identity.
 * `LocalFieldBasics.unramifiedTateInf_algHom_independent`: two embeddings into the same finite
   Galois target induce the same inflation map.
+* The `…OfCoeff` companion of each of the two, valid for a base field in any universe.
 -/
 
 open CategoryTheory Rep
@@ -21,12 +22,14 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The coefficient morphism accompanying conjugation by `s⁻¹` on a group.
 
 The underlying linear map is the action of `s`; equivariance follows from the identity
 `s (s⁻¹ g s) = g s`. -/
 private def innerActionHom
-    {k G : Type} [CommRing k] [Group G]
+    {k G : Type u} [CommRing k] [Group G]
     (A : Rep k G) (s : G) :
     Rep.res (MulAut.conj s⁻¹).toMonoidHom A ⟶ A := by
   refine Rep.ofHom ⟨A.ρ s, ?_⟩
@@ -48,7 +51,7 @@ identity on degree-two group cohomology.
 For a cocycle `c`, the difference from its conjugate is the coboundary of
 `b(g) = c(s, s⁻¹ g s) - c(g, s)`. -/
 private theorem groupCohomology_map_inner_eq_id
-    {k G : Type} [CommRing k] [Group G]
+    {k G : Type u} [CommRing k] [Group G]
     (A : Rep k G) (s : G) :
     groupCohomology.map (MulAut.conj s⁻¹).toMonoidHom
         (innerActionHom A s) 2 = 𝟙 _ := by
@@ -102,7 +105,7 @@ private theorem groupCohomology_map_inner_eq_id
 /-- For an automorphism of a finite Galois extension, the embedding-based restriction map on
 automorphism groups is conjugation by the inverse automorphism. -/
 private theorem towerAutHom_algEquiv
-    {k V : Type} [Field k] [Field V]
+    {k V : Type*} [Field k] [Field V]
     [Algebra k V] [FiniteDimensional k V] [IsGalois k V]
     (s : V ≃ₐ[k] V) :
     towerAutHom s.toAlgHom = (MulAut.conj s⁻¹).toMonoidHom := by
@@ -121,17 +124,47 @@ private theorem towerAutHom_algEquiv
 
 /-- For an automorphism of a finite Galois extension, the unit-coefficient map underlying
 concrete Tate inflation is the coefficient action used with inner conjugation. -/
-private theorem towerUnitsHom_algEquiv_linear
-    {k V : Type} [Field k] [Field V]
+private theorem towerUnitsHomOfCoeff_algEquiv_linear
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k V : Type u} [Field k] [Field V]
     [Algebra k V] [FiniteDimensional k V] [IsGalois k V]
     (s : V ≃ₐ[k] V) :
-    (towerUnitsHom s.toAlgHom).hom.toLinearMap =
-      (innerActionHom (galUnits k V) s).hom.toLinearMap := by
+    (towerUnitsHomOfCoeff R s.toAlgHom).hom.toLinearMap =
+      (innerActionHom (galUnitsOfCoeff R k V) s).hom.toLinearMap := by
   apply LinearMap.ext
   intro x
   apply Additive.toMul.injective
   apply Units.ext
   rfl
+
+/-- Concrete degree-two Tate inflation along a base-field automorphism is the identity.
+
+This transports the cocycle-level inner-invariance theorem through the positive-degree
+Tate-to-group-cohomology comparison. -/
+theorem unramifiedTateInfOfCoeff_algEquiv
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    [Field V] [ValuativeRel V] [TopologicalSpace V]
+    [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V]
+    [ValuativeExtension k V]
+    (s : V ≃ₐ[k] V) :
+    unramifiedTateInfOfCoeff R s.toAlgHom =
+      AddMonoidHom.id ↑(tateCohomology (galUnitsOfCoeff R k V) 2) := by
+  let e := (TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k V)
+  have hmap := groupCohomology.map_congr
+    (towerAutHom_algEquiv s)
+    (towerUnitsHomOfCoeff_algEquiv_linear R s) 2
+  rw [groupCohomology_map_inner_eq_id] at hmap
+  apply AddMonoidHom.ext
+  intro x
+  change e.inv
+      (groupCohomology.map (towerAutHom s.toAlgHom)
+        (towerUnitsHomOfCoeff R s.toAlgHom) 2 (e.hom x)) = x
+  rw [hmap]
+  exact e.hom_inv_id_apply x
 
 /-- Concrete degree-two Tate inflation along a base-field automorphism is the identity.
 
@@ -147,33 +180,22 @@ theorem unramifiedTateInf_algEquiv
     [ValuativeExtension k V]
     (s : V ≃ₐ[k] V) :
     unramifiedTateInf s.toAlgHom =
-      AddMonoidHom.id ↑(tateCohomology (galUnits k V) 2) := by
-  let e := (TateCohomology.isoGroupCohomology 2).app (galUnits k V)
-  have hmap := groupCohomology.map_congr
-    (towerAutHom_algEquiv s)
-    (towerUnitsHom_algEquiv_linear s) 2
-  rw [groupCohomology_map_inner_eq_id] at hmap
-  apply AddMonoidHom.ext
-  intro x
-  change e.inv
-      (groupCohomology.map (towerAutHom s.toAlgHom)
-        (towerUnitsHom s.toAlgHom) 2 (e.hom x)) = x
-  rw [hmap]
-  exact e.hom_inv_id_apply x
+      AddMonoidHom.id ↑(tateCohomology (galUnits k V) 2) :=
+  unramifiedTateInfOfCoeff_algEquiv ℤ s
 
 /-- A target automorphism carrying one base-field embedding to another.
 
 It is obtained by identifying the two field ranges and extending that equivalence through the
 normal target. -/
 private noncomputable def algHomComparisonAut
-    {k E V : Type} [Field k] [Field E] [Field V]
+    {k E V : Type*} [Field k] [Field E] [Field V]
     [Algebra k E] [Algebra k V] [Normal k V]
     (i j : E →ₐ[k] V) : V ≃ₐ[k] V :=
   (i.equivFieldRange.symm.trans j.equivFieldRange).liftNormal V
 
 /-- The comparison automorphism sends the first embedding to the second embedding. -/
 private theorem algHomComparisonAut_comp
-    {k E V : Type} [Field k] [Field E] [Field V]
+    {k E V : Type*} [Field k] [Field E] [Field V]
     [Algebra k E] [Algebra k V] [Normal k V]
     (i j : E →ₐ[k] V) :
     (algHomComparisonAut i j).toAlgHom.comp i = j := by
@@ -184,6 +206,31 @@ private theorem algHomComparisonAut_comp
     (AlgEquiv.liftNormal_commutes
       (i.equivFieldRange.symm.trans j.equivFieldRange) V
       (i.equivFieldRange x))
+
+/-- Any two base-field embeddings into the same finite Galois target induce the same concrete
+degree-two Tate inflation map.
+
+The embeddings themselves need not be equal: a target automorphism compares them, and inflation
+along that automorphism is the identity. -/
+theorem unramifiedTateInfOfCoeff_algHom_independent
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k E V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    [Field E] [ValuativeRel E] [TopologicalSpace E]
+    [IsNonarchimedeanLocalField E]
+    [Algebra k E] [FiniteDimensional k E] [IsGalois k E]
+    [ValuativeExtension k E]
+    [Field V] [ValuativeRel V] [TopologicalSpace V]
+    [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V]
+    [ValuativeExtension k V]
+    (i j : E →ₐ[k] V) :
+    unramifiedTateInfOfCoeff R i = unramifiedTateInfOfCoeff R j := by
+  let s := algHomComparisonAut i j
+  have hs : s.toAlgHom.comp i = j := algHomComparisonAut_comp i j
+  rw [← hs, unramifiedTateInfOfCoeff_comp, unramifiedTateInfOfCoeff_algEquiv]
+  rfl
 
 /-- Any two base-field embeddings into the same finite Galois target induce the same concrete
 degree-two Tate inflation map.
@@ -203,10 +250,7 @@ theorem unramifiedTateInf_algHom_independent
     [Algebra k V] [FiniteDimensional k V] [IsGalois k V]
     [ValuativeExtension k V]
     (i j : E →ₐ[k] V) :
-    unramifiedTateInf i = unramifiedTateInf j := by
-  let s := algHomComparisonAut i j
-  have hs : s.toAlgHom.comp i = j := algHomComparisonAut_comp i j
-  rw [← hs, unramifiedTateInf_comp, unramifiedTateInf_algEquiv]
-  rfl
+    unramifiedTateInf i = unramifiedTateInf j :=
+  unramifiedTateInfOfCoeff_algHom_independent ℤ i j
 
 end LocalFieldBasics

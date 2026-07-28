@@ -1046,7 +1046,7 @@ private theorem ordHom_uniformizer
   simpa [uπ] using hadd.symm
 
 /-- In an unramified tower, the normalized order map commutes strictly with scalar extension. -/
-private theorem ordHom_algebraMap_of_unramified
+theorem ordHom_algebraMap_of_unramified
     {K E : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
