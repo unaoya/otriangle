@@ -33,6 +33,11 @@ kernel; this gives the functorial half of the comparison diagram.
   common compositum.
 * `LocalFieldBasics.tateTwo_inf_range_eq_ker_res`: the unramified inflation image as a restriction
   kernel.
+* `LocalFieldBasics.IsIntegerCoeffRing` / `galUnitsOfCoeff`: an integer coefficient ring in an
+  arbitrary universe together with the unit representation it defines.
+* `LocalFieldBasics.tateH2InfRes_unitsOfCoeff`: degree-two inflation--restriction for units over
+  such a coefficient ring.
+* The `…OfCoeff` counterpart of every item above, valid for a base field in any universe.
 
 ## 宇宙
 
@@ -40,9 +45,16 @@ kernel; this gives the functorial half of the comparison diagram.
 台加群を同一宇宙に強制する。したがって `tateCohomology (galUnits k U) 2` を含む言明は係数環
 `ℤ : Type 0` により基礎体まで `Type 0` に固定される。
 
-そこで共通合成体のデータを二段に分け、体論的な内容（上体・塔インスタンス・生成条件）は任意宇宙の
-`SameDegreeUnramifiedCompositumFieldData` に置き、`SameDegreeUnramifiedCompositumData` はそれを
-`extends` して二本の Tate inflation 脚だけを追加する。既存の射影 `D.M`・`D.fieldM` などは
+対策は二段である。第一に、共通合成体のデータを分割し、体論的な内容（上体・塔インスタンス・生成
+条件）は任意宇宙の `SameDegreeUnramifiedCompositumFieldData` に置き、
+`SameDegreeUnramifiedCompositumData` はそれを `extends` して二本の Tate inflation 脚だけを追加
+する。第二に、係数環そのものを `IsIntegerCoeffRing R`（`ℤ` との環同型と、任意の体の単数群への
+誘導加群構造をもつ環）でパラメータ化し、単数表現を `galUnitsOfCoeff R k L` として与える。意図する
+インスタンスは `ℤ` と `ULift.{u} ℤ` の二つだけであり、`galUnitsOfCoeff ℤ k L` は `galUnits k L`
+と定義的に等しい。
+
+したがって本ファイルの全内容は `…OfCoeff` 版として任意宇宙で利用でき、既存の `ℤ` 版は
+`R := ℤ` を取った薄いラッパとして一字一句そのまま残る。既存の射影 `D.M`・`D.fieldM` なども
 そのまま使えるので、下流の消費側に変更は要らない。
 -/
 
@@ -54,6 +66,258 @@ noncomputable section
 universe u
 
 namespace LocalFieldBasics
+
+/-! ## The unit representation over an arbitrary integer coefficient ring
+
+`tateCohomology` forces the coefficient ring, the group and the carrier module into one universe,
+so `galUnits k L : Rep ℤ (L ≃ₐ[k] L)` pins the base field to `Type 0`.  The remedy used throughout
+this file is to carry the coefficient ring as a parameter `R`, subject only to `IsIntegerCoeffRing`:
+an `IsIntegerRing` that supplies the induced module structure on the unit group of every field in
+the ambient universe.  The two intended instances are `ℤ` itself and `ULift.{u} ℤ`.
+
+Every construction of the file is stated over such an `R` with the suffix `OfCoeff`, and the
+original `ℤ`-coefficient declaration is kept verbatim, recovered by taking `R := ℤ`: the
+representations `galUnitsOfCoeff ℤ k L` and `galUnits k L` are definitionally equal, so the
+instantiation is a thin wrapper. -/
+
+section CoefficientUnits
+
+/-- **An integer coefficient ring for unit representations.**  This is an `IsIntegerRing`
+together with the module structure it induces on the additive unit group of every field in the
+ambient universe.  Both intended instances, `ℤ` and `ULift.{u} ℤ`, obtain that structure from the
+canonical integral one; the class exists only because a universe-polymorphic family of module
+structures cannot be produced from `IsIntegerRing` alone. -/
+class IsIntegerCoeffRing (R : Type u) [CommRing R] extends IsIntegerRing R where
+  /-- The induced module structure on the additive unit group of a field. -/
+  unitsModule : ∀ (L : Type u) [Field L], Module R (Additive Lˣ)
+
+instance : IsIntegerCoeffRing ℤ where
+  unitsModule _ _ := inferInstance
+
+instance : IsIntegerCoeffRing (ULift.{u} ℤ) where
+  unitsModule _ _ := inferInstance
+
+/-- The module structure of an integer coefficient ring on the additive unit group of a field.
+The priority is low so that the canonical integral module structure keeps precedence for `ℤ`. -/
+instance (priority := low) integerCoeffUnitsModule (R : Type u) [CommRing R]
+    [IsIntegerCoeffRing R] (L : Type u) [Field L] : Module R (Additive Lˣ) :=
+  IsIntegerCoeffRing.unitsModule L
+
+/-- Read an integral linear map as a linear map over an integer coefficient ring.  Scalar
+multiplication over such a ring is the integral one transported along the chosen isomorphism, so
+the underlying map is unchanged. -/
+private def coeffIntLinearMap {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+    (f : M →ₗ[ℤ] N) : M →ₗ[R] N where
+  toFun := f
+  map_add' := f.map_add
+  map_smul' r x := by
+    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
+    exact f.map_smul _ x
+
+/-- Read an integral linear equivalence as a linear equivalence over an integer coefficient
+ring. -/
+private def coeffIntLinearEquiv {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+    (e : M ≃ₗ[ℤ] N) : M ≃ₗ[R] N where
+  toFun := e
+  invFun := e.symm
+  left_inv := e.left_inv
+  right_inv := e.right_inv
+  map_add' := e.map_add
+  map_smul' r x := by
+    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
+    exact e.map_smul _ x
+
+/-- **The Galois representation on units over an arbitrary integer coefficient ring.**  The
+carrier and the action are those of `galUnits`; only the coefficient ring is a parameter, so that
+Tate cohomology may be formed for a base field in any universe. -/
+abbrev galUnitsOfCoeff (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    (k L : Type u) [Field k] [Field L] [Algebra k L] :
+    Rep R (L ≃ₐ[k] L) :=
+  Rep.of (X := Additive Lˣ)
+    { toFun := fun σ =>
+        coeffIntLinearMap (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) Lˣ σ)
+      map_one' := LinearMap.ext fun _ => rfl
+      map_mul' := fun _ _ => LinearMap.ext fun _ => rfl }
+
+/-- The action of `galUnitsOfCoeff` is the multiplicative Galois action on units. -/
+theorem galUnitsOfCoeff_ρ_apply {R : Type u} [CommRing R] [IsIntegerCoeffRing R]
+    {k L : Type u} [Field k] [Field L] [Algebra k L]
+    (σ : L ≃ₐ[k] L) (x : Additive Lˣ) :
+    (galUnitsOfCoeff R k L).ρ σ x = Additive.ofMul (σ • x.toMul) := rfl
+
+/-- Read an additive map as a linear map over an integer coefficient ring. -/
+private def coeffAddLinearMap {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+    (f : M →+ N) : M →ₗ[R] N where
+  toFun := f
+  map_add' := f.map_add
+  map_smul' r x := by
+    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
+    exact map_zsmul f _ x
+
+/-- Read an additive equivalence as a linear equivalence over an integer coefficient ring. -/
+private def coeffAddLinearEquiv {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+    (e : M ≃+ N) : M ≃ₗ[R] N where
+  toFun := e
+  invFun := e.symm
+  left_inv := e.left_inv
+  right_inv := e.right_inv
+  map_add' := e.map_add
+  map_smul' r x := by
+    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
+    exact map_zsmul e _ x
+
+/-- At integral coefficients the parametrized unit representation is the original one. -/
+theorem galUnitsOfCoeff_int (k L : Type) [Field k] [Field L] [Algebra k L] :
+    galUnitsOfCoeff ℤ k L = galUnits k L := rfl
+
+/-- At lifted integral coefficients the parametrized unit representation is the one prepared in
+`GaloisLocalExtension`. -/
+theorem galUnitsOfCoeff_ulift (k L : Type u) [Field k] [Field L] [Algebra k L] :
+    galUnitsOfCoeff (ULift.{u} ℤ) k L = galUnitsGeneral k L := rfl
+
+/-- **Quotient-to-invariants as fixed-field units, over general coefficients.**  This is the
+`GaloisLocalExtension` identification `galUnits_quotientToInvariantsIso_fixedField`, rebuilt over
+an arbitrary integer coefficient ring; the carrier and the transported action are unchanged. -/
+noncomputable def galUnitsOfCoeff_quotientToInvariantsIso_fixedField
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k L : Type u}
+    [Field k] [Field L] [Algebra k L] [FiniteDimensional k L] [IsGalois k L]
+    (N : Subgroup (L ≃ₐ[k] L)) [N.Normal] :
+    (galUnitsOfCoeff R k L).quotientToInvariants N ≅
+      Rep.res (IsGalois.normalAutEquivQuotient N).toMonoidHom
+        (galUnitsOfCoeff R k (IntermediateField.fixedField N)) := by
+  let eMul := units_fixedPoints_eq_fixedField_units (k := k) N
+  let eAdd : Representation.invariants ((galUnitsOfCoeff R k L).ρ.comp N.subtype) ≃+
+      Additive (IntermediateField.fixedField N)ˣ :=
+    { toFun := fun x => Additive.ofMul (eMul (Multiplicative.ofAdd x))
+      invFun := fun u => (eMul.symm u.toMul).toAdd
+      left_inv := fun x =>
+        congrArg Multiplicative.toAdd (eMul.left_inv (Multiplicative.ofAdd x))
+      right_inv := fun u => congrArg Additive.ofMul (eMul.right_inv u.toMul)
+      map_add' := fun x y => by
+        apply (show Function.Injective (fun a :
+          Additive (IntermediateField.fixedField N)ˣ => a.toMul) from
+            Additive.toMul.injective)
+        exact eMul.map_mul (Multiplicative.ofAdd x) (Multiplicative.ofAdd y) }
+  let eLin : (galUnitsOfCoeff R k L).quotientToInvariants N ≃ₗ[R]
+      Rep.res (IsGalois.normalAutEquivQuotient N).toMonoidHom
+        (galUnitsOfCoeff R k (IntermediateField.fixedField N)) :=
+    coeffAddLinearEquiv eAdd
+  have eLin_apply (x : Representation.invariants ((galUnitsOfCoeff R k L).ρ.comp N.subtype)) :
+      eLin x = eAdd x := rfl
+  have eAdd_apply (x : Representation.invariants ((galUnitsOfCoeff R k L).ρ.comp N.subtype)) :
+      eAdd x = Additive.ofMul (eMul (Multiplicative.ofAdd x)) := rfl
+  exact Rep.mkIso <| Representation.Equiv.mk eLin (by
+    intro q
+    apply LinearMap.ext
+    intro x
+    induction q using QuotientGroup.induction_on with
+    | _ g =>
+        let σ := IsGalois.normalAutEquivQuotient N (g : (L ≃ₐ[k] L) ⧸ N)
+        have hcore :
+            eAdd (((galUnitsOfCoeff R k L).ρ.toInvariants N) g x) =
+              (galUnitsOfCoeff R k (IntermediateField.fixedField N)).ρ σ (eAdd x) := by
+          rw [eAdd_apply, eAdd_apply]
+          apply (show Function.Injective (fun a :
+            Additive (IntermediateField.fixedField N)ˣ => a.toMul) from
+              Additive.toMul.injective)
+          apply Units.ext
+          apply Subtype.ext
+          dsimp [σ]
+          rw [IsGalois.normalAutEquivQuotient_apply]
+          let u : Lˣ := Additive.toMul (show Additive Lˣ from x.val)
+          let v : (IntermediateField.fixedField N)ˣ := eMul (Multiplicative.ofAdd x)
+          change ((g • u : Lˣ) : L) =
+            ((((AlgEquiv.restrictNormalHom (IntermediateField.fixedField N)) g) • v :
+              (IntermediateField.fixedField N)ˣ) : IntermediateField.fixedField N)
+          simp [u, v, eMul, units_fixedPoints_eq_fixedField_units,
+            AlgEquiv.restrictNormalHom_apply]
+        exact (eLin_apply _).trans <| hcore.trans <|
+          congrArg (fun y => (galUnitsOfCoeff R k (IntermediateField.fixedField N)).ρ σ y)
+            (eLin_apply x).symm)
+
+end CoefficientUnits
+
+/-- **Degree-two inflation--restriction for units, over general coefficients.**  This is
+`tateH2InfRes_units` rebuilt over an arbitrary integer coefficient ring: inflation from the
+quotient is injective and its image is the kernel of restriction to the normal subgroup.
+
+The degree-one vanishing over the subgroup fixed field is supplied by the coefficient-free Tate
+Hilbert 90 `tate_one_units_isZero_of_addEquiv`, so nothing here is tied to `Type 0`. -/
+theorem tateH2InfRes_unitsOfCoeff (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k L : Type u} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
+    (N : Subgroup (L ≃ₐ[k] L)) [N.Normal]
+    [Fintype N] [Fintype ((L ≃ₐ[k] L) ⧸ N)] :
+    Function.Injective (tateInfH2 (galUnitsOfCoeff R k L) N) ∧
+      Function.Exact (tateInfH2 (galUnitsOfCoeff R k L) N)
+        (tateResH2 (galUnitsOfCoeff R k L) N) := by
+  let K := IntermediateField.fixedField N
+  let eH1 :
+      groupCohomology (Rep.res N.subtype (galUnitsOfCoeff R k L)) 1 ≅
+        groupCohomology (galUnitsOfCoeff R K L) 1 :=
+    groupCohomology.mapIso (IntermediateField.subgroupEquivAlgEquiv N)
+      (LinearEquiv.refl R (Additive Lˣ)) (by intro g; rfl) 1
+  have hTate : Limits.IsZero (tateCohomology (galUnitsOfCoeff R K L) 1) :=
+    tate_one_units_isZero_of_addEquiv _ (AddEquiv.refl (Additive Lˣ)) (fun _ _ => rfl)
+  have hOrdTop : Limits.IsZero (groupCohomology (galUnitsOfCoeff R K L) 1) :=
+    ((TateCohomology.isoGroupCohomology 1).app (galUnitsOfCoeff R K L)).isZero_iff.mp hTate
+  have h1 : Limits.IsZero
+      (groupCohomology (Rep.res N.subtype (galUnitsOfCoeff R k L)) 1) :=
+    eH1.isZero_iff.mpr hOrdTop
+  have hInf := infH2_mono_of_H1IsZero (galUnitsOfCoeff R k L) N h1
+  have hExact := infRes_exact_of_H1IsZero (galUnitsOfCoeff R k L) N h1
+  let eQ : tateCohomology ((galUnitsOfCoeff R k L).quotientToInvariants N) 2 ≅
+      (Rep.quotientToInvariantsFunctor R N ⋙
+        groupCohomology.functor R ((L ≃ₐ[k] L) ⧸ N) 2).obj (galUnitsOfCoeff R k L) :=
+    (TateCohomology.isoGroupCohomology 2).app
+        ((galUnitsOfCoeff R k L).quotientToInvariants N) ≪≫ eqToIso (by rfl)
+  let eG := (TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k L)
+  let eN : tateCohomology (Rep.res N.subtype (galUnitsOfCoeff R k L)) 2 ≅
+      (Rep.resFunctor N.subtype ⋙ groupCohomology.functor R N 2).obj
+        (galUnitsOfCoeff R k L) :=
+    (TateCohomology.isoGroupCohomology 2).app
+        (Rep.res N.subtype (galUnitsOfCoeff R k L)) ≪≫ eqToIso (by rfl)
+  constructor
+  · have eQ_hom_injective :=
+      (ModuleCat.mono_iff_injective eQ.hom).mp (inferInstance : Mono eQ.hom)
+    have eG_inv_injective :=
+      (ModuleCat.mono_iff_injective eG.inv).mp (inferInstance : Mono eG.inv)
+    intro x y hxy
+    apply eQ_hom_injective
+    apply hInf
+    apply eG_inv_injective
+    change eG.inv
+        ((groupCohomology.infNatTrans R N 2).app (galUnitsOfCoeff R k L) (eQ.hom x)) =
+      eG.inv
+        ((groupCohomology.infNatTrans R N 2).app (galUnitsOfCoeff R k L) (eQ.hom y)) at hxy
+    exact hxy
+  · have h₁₂ :
+        (tateInfH2 (galUnitsOfCoeff R k L) N).hom ∘ₗ eQ.symm.toLinearEquiv =
+          eG.symm.toLinearEquiv ∘ₗ
+            ((groupCohomology.infNatTrans R N 2).app (galUnitsOfCoeff R k L)).hom := by
+      apply LinearMap.ext
+      intro x
+      change eG.inv
+          ((groupCohomology.infNatTrans R N 2).app (galUnitsOfCoeff R k L)
+            (eQ.hom (eQ.inv x))) =
+        eG.inv ((groupCohomology.infNatTrans R N 2).app (galUnitsOfCoeff R k L) x)
+      rw [eQ.inv_hom_id_apply]
+    have h₂₃ :
+        (tateResH2 (galUnitsOfCoeff R k L) N).hom ∘ₗ eG.symm.toLinearEquiv =
+          eN.symm.toLinearEquiv ∘ₗ
+            ((groupCohomology.resNatTrans R N.subtype 2).app (galUnitsOfCoeff R k L)).hom := by
+      apply LinearMap.ext
+      intro x
+      change eN.inv
+          ((groupCohomology.resNatTrans R N.subtype 2).app (galUnitsOfCoeff R k L)
+            (eG.hom (eG.inv x))) =
+        eN.inv ((groupCohomology.resNatTrans R N.subtype 2).app (galUnitsOfCoeff R k L) x)
+      rw [eG.inv_hom_id_apply]
+    exact Function.Exact.of_ladder_linearEquiv_of_exact h₁₂ h₂₃ hExact
+
 
 /-! ## P-adic structure on the canonical unramified layers -/
 
@@ -229,16 +493,19 @@ private theorem groupCohomologyInfAppLiteral_eq_mapLiteral
 /-- The unit-coefficient linear equivalence attached to a field equivalence, built directly on
 the carriers owned by the two Galois representations. -/
 private noncomputable def unitsCarrierLinearEquiv
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) :
-    (galUnits k E).V ≃ₗ[ℤ] (galUnits k F).V := by
+    (galUnitsOfCoeff R k E).V ≃ₗ[R] (galUnitsOfCoeff R k F).V := by
   let fA : Additive Eˣ →+ Additive Fˣ :=
     MonoidHom.toAdditive (Units.map e.toMonoidHom)
   let gA : Additive Fˣ →+ Additive Eˣ :=
     MonoidHom.toAdditive (Units.map e.symm.toMonoidHom)
-  let fL : (galUnits k E).V →ₗ[ℤ] (galUnits k F).V := fA.toIntLinearMap
-  let gL : (galUnits k F).V →ₗ[ℤ] (galUnits k E).V := gA.toIntLinearMap
+  let fL : (galUnitsOfCoeff R k E).V →ₗ[R] (galUnitsOfCoeff R k F).V :=
+    coeffIntLinearMap fA.toIntLinearMap
+  let gL : (galUnitsOfCoeff R k F).V →ₗ[R] (galUnitsOfCoeff R k E).V :=
+    coeffIntLinearMap gA.toIntLinearMap
   exact
     { toFun := fL
       invFun := gL
@@ -258,16 +525,17 @@ private noncomputable def unitsCarrierLinearEquiv
 /-- The representation-owned unit-carrier equivalence intertwines the conjugate Galois
 actions. -/
 private theorem unitsCarrierLinearEquiv_intertwines
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) (g : E ≃ₐ[k] E) :
-    (unitsCarrierLinearEquiv e).toLinearMap.comp ((galUnits k E).ρ g) =
-      ((galUnits k F).ρ ((AlgEquiv.autCongr e) g)).comp
-        (unitsCarrierLinearEquiv e).toLinearMap := by
+    (unitsCarrierLinearEquiv (R := R) e).toLinearMap.comp ((galUnitsOfCoeff R k E).ρ g) =
+      ((galUnitsOfCoeff R k F).ρ ((AlgEquiv.autCongr e) g)).comp
+        (unitsCarrierLinearEquiv (R := R) e).toLinearMap := by
   apply LinearMap.ext
   intro x
-  change (unitsCarrierLinearEquiv e) (((galUnits k E).ρ g) x) =
-    (galUnits k F).ρ ((AlgEquiv.autCongr e) g) (unitsCarrierLinearEquiv e x)
+  change (unitsCarrierLinearEquiv (R := R) e) (((galUnitsOfCoeff R k E).ρ g) x) =
+    (galUnitsOfCoeff R k F).ρ ((AlgEquiv.autCongr e) g) (unitsCarrierLinearEquiv (R := R) e x)
   apply Additive.toMul.injective
   apply Units.ext
   change e (g (((show Additive Eˣ from x).toMul : Eˣ) : E)) =
@@ -277,27 +545,29 @@ private theorem unitsCarrierLinearEquiv_intertwines
 /-- The ordinary degree-two cohomology isomorphism induced by an algebra equivalence, with its
 coefficient equivalence built on representation-owned carriers. -/
 private noncomputable def unitsGroupIsoLiteral
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) (n : ℕ) :
-    groupCohomology (galUnits k E) n ≅ groupCohomology (galUnits k F) n :=
+    groupCohomology (galUnitsOfCoeff R k E) n ≅ groupCohomology (galUnitsOfCoeff R k F) n :=
   groupCohomology.mapIso (AlgEquiv.autCongr e)
-    (unitsCarrierLinearEquiv e)
+    (unitsCarrierLinearEquiv (R := R) e)
     (unitsCarrierLinearEquiv_intertwines e) n
 
 /-- The coefficient morphism underlying transport of unit representations across an algebra
 equivalence. -/
 private noncomputable def unitsCarrierHom
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) :
-    Rep.res (AlgEquiv.autCongr e).symm.toMonoidHom (galUnits k E) ⟶
-      galUnits k F :=
+    Rep.res (AlgEquiv.autCongr e).symm.toMonoidHom (galUnitsOfCoeff R k E) ⟶
+      galUnitsOfCoeff R k F :=
   Rep.ofHom
-    { toLinearMap := (unitsCarrierLinearEquiv e).toLinearMap
+    { toLinearMap := (unitsCarrierLinearEquiv (R := R) e).toLinearMap
       isIntertwining' := by
         intro g
-        have h := unitsCarrierLinearEquiv_intertwines e
+        have h := unitsCarrierLinearEquiv_intertwines (R := R) e
           ((AlgEquiv.autCongr e).symm g)
         rw [(AlgEquiv.autCongr e).apply_symm_apply g] at h
         exact h }
@@ -305,12 +575,13 @@ private noncomputable def unitsCarrierHom
 /-- The forward ordinary cohomology isomorphism across a field equivalence is its literal
 representation-owned cohomology map. -/
 private theorem unitsGroupIsoLiteral_hom
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) (n : ℕ) :
-    (unitsGroupIsoLiteral e n).hom =
+    (unitsGroupIsoLiteral (R := R) e n).hom =
       groupCohomology.map
-        (AlgEquiv.autCongr e).symm.toMonoidHom (unitsCarrierHom e) n := by
+        (AlgEquiv.autCongr e).symm.toMonoidHom (unitsCarrierHom (R := R) e) n := by
   dsimp only [unitsGroupIsoLiteral]
   rw [groupCohomology.mapIso_hom]
   apply groupCohomology.map_congr rfl
@@ -318,80 +589,86 @@ private theorem unitsGroupIsoLiteral_hom
 
 /-- Transport unit-valued degree-two Tate cohomology across an algebra equivalence. -/
 private noncomputable def tateTwoUnitsCongr
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) :
-    tateCohomology (galUnits k E) 2 ≅ tateCohomology (galUnits k F) 2 :=
-  (TateCohomology.isoGroupCohomology 2).app (galUnits k E) ≪≫
+    tateCohomology (galUnitsOfCoeff R k E) 2 ≅ tateCohomology (galUnitsOfCoeff R k F) 2 :=
+  (TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k E) ≪≫
     unitsGroupIsoLiteral e 2 ≪≫
-    ((TateCohomology.isoGroupCohomology 2).app (galUnits k F)).symm
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k F)).symm
 
 /-- Algebra-equivalence transport followed by the positive-degree comparison is the literal
 ordinary group-cohomology isomorphism. -/
 private theorem tateTwoUnitsCongr_toGroup
-    {k E F : Type} [Field k] [Field E] [Field F]
+    {R : Type u} [CommRing R] [IsIntegerCoeffRing R] {k E F : Type u}
+    [Field k] [Field E] [Field F]
     [Algebra k E] [Algebra k F] [FiniteDimensional k E] [FiniteDimensional k F]
     (e : E ≃ₐ[k] F) :
-    (tateTwoUnitsCongr e).hom ≫
-        ((TateCohomology.isoGroupCohomology 2).app (galUnits k F)).hom =
-      ((TateCohomology.isoGroupCohomology 2).app (galUnits k E)).hom ≫
+    (tateTwoUnitsCongr (R := R) e).hom ≫
+        ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k F)).hom =
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k E)).hom ≫
         (unitsGroupIsoLiteral e 2).hom := by
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro y
-  change ((TateCohomology.isoGroupCohomology 2).app (galUnits k F)).hom
-      (((TateCohomology.isoGroupCohomology 2).app (galUnits k F)).inv _) = _
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k F)).hom
+      (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k F)).inv _) = _
   rw [Iso.inv_hom_id_apply]
   rfl
 
 /-- An intermediate field bundled with the instances determining its finite Galois cohomology
 objects. -/
 private structure GaloisIntermediateFieldData
-    (k M : Type) [Field k] [Field M] [Algebra k M] where
+    (k M : Type u) [Field k] [Field M] [Algebra k M] where
   E : IntermediateField k M
   finiteDimensional : FiniteDimensional k E
   isGalois : IsGalois k E
 
 /-- The Tate-cohomology object of a bundled finite Galois intermediate field. -/
 private noncomputable def packagedTateObject
-    {k M : Type} [Field k] [Field M] [Algebra k M]
-    (P : GaloisIntermediateFieldData k M) : ModuleCat ℤ := by
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
+    (P : GaloisIntermediateFieldData k M) : ModuleCat R := by
   letI : FiniteDimensional k P.E := P.finiteDimensional
   letI : IsGalois k P.E := P.isGalois
-  exact tateCohomology (galUnits k P.E) 2
+  exact tateCohomology (galUnitsOfCoeff R k P.E) 2
 
 /-- The ordinary group-cohomology object of a bundled finite Galois intermediate field. -/
 private noncomputable def packagedGroupObject
-    {k M : Type} [Field k] [Field M] [Algebra k M]
-    (P : GaloisIntermediateFieldData k M) : ModuleCat ℤ := by
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
+    (P : GaloisIntermediateFieldData k M) : ModuleCat R := by
   letI : FiniteDimensional k P.E := P.finiteDimensional
   letI : IsGalois k P.E := P.isGalois
-  exact (groupCohomology.functor ℤ (P.E ≃ₐ[k] P.E) 2).obj (galUnits k P.E)
+  exact (groupCohomology.functor R (P.E ≃ₐ[k] P.E) 2).obj (galUnitsOfCoeff R k P.E)
 
 /-- The positive-degree comparison of a bundled finite Galois intermediate field. -/
 private noncomputable def packagedComparison
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     (P : GaloisIntermediateFieldData k M) :
-    packagedTateObject P ⟶ packagedGroupObject P := by
+    packagedTateObject R P ⟶ packagedGroupObject R P := by
   letI : FiniteDimensional k P.E := P.finiteDimensional
   letI : IsGalois k P.E := P.isGalois
-  exact ((TateCohomology.isoGroupCohomology 2).app (galUnits k P.E)).hom
+  exact ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k P.E)).hom
 
 /-- The positive-degree comparison commutes with dependent transport of the bundled field and
 its finite Galois instances. -/
 private theorem packagedDependentTateComparison
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     (P Q : GaloisIntermediateFieldData k M) (h : P = Q) :
-    (eqToIso (congrArg packagedTateObject h)).inv ≫ packagedComparison P =
-      packagedComparison Q ≫
-        (eqToIso (congrArg packagedGroupObject h)).inv := by
+    (eqToIso (congrArg (packagedTateObject R) h)).inv ≫ packagedComparison R P =
+      packagedComparison R Q ≫
+        (eqToIso (congrArg (packagedGroupObject R) h)).inv := by
   subst Q
   simp
 
 /-- Equality of intermediate fields lifts to the bundled finite Galois data; its proof-valued
 instance fields are irrelevant. -/
 private theorem galoisIntermediateFieldData_eq
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    {k M : Type u} [Field k] [Field M] [Algebra k M]
     (F E : IntermediateField k M)
     [FiniteDimensional k F] [IsGalois k F]
     [FiniteDimensional k E] [IsGalois k E]
@@ -409,20 +686,20 @@ private theorem galoisIntermediateFieldData_eq
 /-- The inverse comparison, a representation isomorphism, and the forward comparison collapse
 to the corresponding ordinary group-cohomology map. -/
 private theorem tateComparison_inv_map_hom
-    {G : Type} [Group G] [Fintype G] {A B : Rep ℤ G} (e : A ≅ B) :
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] {A B : Rep R G} (e : A ≅ B) :
     ((TateCohomology.isoGroupCohomology 2).app B).inv ≫
         (tateCohomologyFunctor 2).map e.inv ≫
         ((TateCohomology.isoGroupCohomology 2).app A).hom =
-      (groupCohomology.functor ℤ G 2).map e.inv := by
+      (groupCohomology.functor R G 2).map e.inv := by
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro x
   change ((TateCohomology.isoGroupCohomology 2).app A).hom
       ((tateCohomologyFunctor 2).map e.inv
         (((TateCohomology.isoGroupCohomology 2).app B).inv x)) =
-    (groupCohomology.functor ℤ G 2).map e.inv x
+    (groupCohomology.functor R G 2).map e.inv x
   calc
-    _ = (groupCohomology.functor ℤ G 2).map e.inv
+    _ = (groupCohomology.functor R G 2).map e.inv
         (((TateCohomology.isoGroupCohomology 2).app B).hom
           (((TateCohomology.isoGroupCohomology 2).app B).inv x)) :=
       ConcreteCategory.congr_hom
@@ -432,13 +709,15 @@ private theorem tateComparison_inv_map_hom
 
 /-- Extension of fixed-field units to the top field, equivariant for normal restriction. -/
 private noncomputable def fixedFieldUnitsHom
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (E : IntermediateField k M) [FiniteDimensional k E] [IsGalois k E] :
-    Rep.res (AlgEquiv.restrictNormalHom E) (galUnits k E) ⟶ galUnits k M := by
+    Rep.res (AlgEquiv.restrictNormalHom E) (galUnitsOfCoeff R k E) ⟶
+      galUnitsOfCoeff R k M := by
   let fA : Additive Eˣ →+ Additive Mˣ :=
     MonoidHom.toAdditive (Units.map E.val.toMonoidHom)
-  let fL : (galUnits k E).V →ₗ[ℤ] (galUnits k M).V := fA.toIntLinearMap
+  let fL : (galUnitsOfCoeff R k E).V →ₗ[R] (galUnitsOfCoeff R k M).V := coeffAddLinearMap fA
   refine Rep.ofHom ⟨fL, ?_⟩
   intro g
   apply LinearMap.ext
@@ -453,48 +732,51 @@ private noncomputable def fixedFieldUnitsHom
 /-- The literal ordinary cohomology map extending units from a bundled intermediate field to
 the ambient finite Galois field. -/
 private noncomputable def packagedFixedFieldMap
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (P : GaloisIntermediateFieldData k M) :
-    packagedGroupObject P ⟶
-      (groupCohomology.functor ℤ (M ≃ₐ[k] M) 2).obj (galUnits k M) := by
+    packagedGroupObject R P ⟶
+      (groupCohomology.functor R (M ≃ₐ[k] M) 2).obj (galUnitsOfCoeff R k M) := by
   letI : FiniteDimensional k P.E := P.finiteDimensional
   letI : IsGalois k P.E := P.isGalois
   exact groupCohomologyMapLiteral (AlgEquiv.restrictNormalHom P.E)
-    (fixedFieldUnitsHom P.E) 2
+    (fixedFieldUnitsHom R P.E) 2
 
 /-- The comparison followed by extension of fixed-field units commutes with dependent transport
 of the bundled intermediate field and its finite Galois instances. -/
 private theorem packagedDependentTateComparison_map
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (P Q : GaloisIntermediateFieldData k M) (h : P = Q) :
-    (eqToIso (congrArg packagedTateObject h)).inv ≫
-        packagedComparison P ≫ packagedFixedFieldMap P =
-      packagedComparison Q ≫ packagedFixedFieldMap Q := by
+    (eqToIso (congrArg (packagedTateObject R) h)).inv ≫
+        packagedComparison R P ≫ packagedFixedFieldMap R P =
+      packagedComparison R Q ≫ packagedFixedFieldMap R Q := by
   subst Q
   simp
 
 /-- The normal-quotient cohomology composite is the literal map induced by restriction of
 automorphisms and extension of fixed-field units. -/
 private theorem normalQuotientInflationComposite
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (N : Subgroup (M ≃ₐ[k] M)) [N.Normal]
     [Fintype N] [Fintype ((M ≃ₐ[k] M) ⧸ N)] :
     let F := IntermediateField.fixedField N
-    let A := galUnits k M
-    let AF := galUnits k F
+    let A := galUnitsOfCoeff R k M
+    let AF := galUnitsOfCoeff R k F
     let eG := IsGalois.normalAutEquivQuotient N
     let AR := Rep.res eG.toMonoidHom AF
     let normalIso := groupCohomologyResEquivIsoLiteral eG AF 2
     let fixedIso : A.quotientToInvariants N ≅ AR :=
-      galUnits_quotientToInvariantsIso_fixedField N
+      galUnitsOfCoeff_quotientToInvariantsIso_fixedField N
     normalIso.inv ≫
-        (groupCohomology.functor ℤ ((M ≃ₐ[k] M) ⧸ N) 2).map fixedIso.inv ≫
+        (groupCohomology.functor R ((M ≃ₐ[k] M) ⧸ N) 2).map fixedIso.inv ≫
         groupCohomologyInfAppLiteral A N 2 =
       groupCohomologyMapLiteral (AlgEquiv.restrictNormalHom F)
-        (fixedFieldUnitsHom F) 2 := by
+        (fixedFieldUnitsHom R F) 2 := by
   dsimp only
   rw [groupCohomologyResEquivIsoLiteral_inv]
   rw [groupCohomologyFunctorMap_eq_literal]
@@ -511,21 +793,22 @@ private theorem normalQuotientInflationComposite
 
 /-- Identify quotient-action Tate cohomology with fixed-field unit cohomology. -/
 private noncomputable def tateTwoQuotientFixedFieldIso
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (N : Subgroup (M ≃ₐ[k] M)) [N.Normal]
     [Fintype N] [Fintype ((M ≃ₐ[k] M) ⧸ N)] :
-    tateCohomology ((galUnits k M).quotientToInvariants N) 2 ≅
-      tateCohomology (galUnits k (IntermediateField.fixedField N)) 2 := by
+    tateCohomology ((galUnitsOfCoeff R k M).quotientToInvariants N) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k (IntermediateField.fixedField N)) 2 := by
   let F := IntermediateField.fixedField N
   let eG := IsGalois.normalAutEquivQuotient N
-  let AF := galUnits k F
+  let AF := galUnitsOfCoeff R k F
   let AR := Rep.res eG.toMonoidHom AF
   let normalIso := groupCohomologyResEquivIsoLiteral eG AF 2
-  let fixedIso : (galUnits k M).quotientToInvariants N ≅ AR :=
-    galUnits_quotientToInvariantsIso_fixedField N
+  let fixedIso : (galUnitsOfCoeff R k M).quotientToInvariants N ≅ AR :=
+    galUnitsOfCoeff_quotientToInvariantsIso_fixedField N
   exact
-    (tateCohomologyFunctor (R := ℤ) (G := (M ≃ₐ[k] M) ⧸ N) 2).mapIso fixedIso ≪≫
+    (tateCohomologyFunctor (R := R) (G := (M ≃ₐ[k] M) ⧸ N) 2).mapIso fixedIso ≪≫
       (TateCohomology.isoGroupCohomology 2).app AR ≪≫
       normalIso ≪≫
       ((TateCohomology.isoGroupCohomology 2).app AF).symm
@@ -533,19 +816,20 @@ private noncomputable def tateTwoQuotientFixedFieldIso
 /-- The inverse quotient-to-fixed-field Tate isomorphism followed by the comparison is the
 literal normal group isomorphism followed by the quotient-coefficient map. -/
 private theorem tateTwoQuotientFixedFieldIso_inv_comparison
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (N : Subgroup (M ≃ₐ[k] M)) [N.Normal]
     [Fintype N] [Fintype ((M ≃ₐ[k] M) ⧸ N)] :
-    let AF := galUnits k (IntermediateField.fixedField N)
+    let AF := galUnitsOfCoeff R k (IntermediateField.fixedField N)
     let eG := IsGalois.normalAutEquivQuotient N
-    let repIso := galUnits_quotientToInvariantsIso_fixedField N
-    (tateTwoQuotientFixedFieldIso N).inv ≫
+    let repIso := galUnitsOfCoeff_quotientToInvariantsIso_fixedField (R := R) N
+    (tateTwoQuotientFixedFieldIso R N).inv ≫
         ((TateCohomology.isoGroupCohomology 2).app
-          ((galUnits k M).quotientToInvariants N)).hom =
+          ((galUnitsOfCoeff R k M).quotientToInvariants N)).hom =
       ((TateCohomology.isoGroupCohomology 2).app AF).hom ≫
         (groupCohomologyResEquivIsoLiteral eG AF 2).inv ≫
-        (groupCohomology.functor ℤ ((M ≃ₐ[k] M) ⧸ N) 2).map repIso.inv := by
+        (groupCohomology.functor R ((M ≃ₐ[k] M) ⧸ N) 2).map repIso.inv := by
   simp only [tateTwoQuotientFixedFieldIso, Iso.trans_inv, Iso.symm_inv,
     Functor.mapIso_inv, Category.assoc]
   rw [tateComparison_inv_map_hom]
@@ -553,20 +837,21 @@ private theorem tateTwoQuotientFixedFieldIso_inv_comparison
 /-- The inverse quotient-to-fixed-field transport followed by ordinary inflation is the
 fixed-field unit-extension map after the positive-degree comparison. -/
 private theorem tateTwoQuotientFixedFieldIso_inv_inf_toGroup
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (N : Subgroup (M ≃ₐ[k] M)) [N.Normal]
     [Fintype N] [Fintype ((M ≃ₐ[k] M) ⧸ N)] :
     let F := IntermediateField.fixedField N
-    let A := galUnits k M
-    let AF := galUnits k F
-    (tateTwoQuotientFixedFieldIso N).inv ≫
+    let A := galUnitsOfCoeff R k M
+    let AF := galUnitsOfCoeff R k F
+    (tateTwoQuotientFixedFieldIso R N).inv ≫
         ((TateCohomology.isoGroupCohomology 2).app
           (A.quotientToInvariants N)).hom ≫
         groupCohomologyInfAppLiteral A N 2 =
       ((TateCohomology.isoGroupCohomology 2).app AF).hom ≫
         groupCohomologyMapLiteral (AlgEquiv.restrictNormalHom F)
-          (fixedFieldUnitsHom F) 2 := by
+          (fixedFieldUnitsHom R F) 2 := by
   dsimp only
   rw [← Category.assoc, tateTwoQuotientFixedFieldIso_inv_comparison]
   simp only [Category.assoc]
@@ -574,11 +859,12 @@ private theorem tateTwoQuotientFixedFieldIso_inv_inf_toGroup
 
 /-- Inflate degree-two unit cohomology from an intermediate field to a finite Galois overfield. -/
 private noncomputable def tateInfH2IntermediateField
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (E : IntermediateField k M) [FiniteDimensional k E] [IsGalois k E] :
-    ↥(tateCohomology (galUnits k E) 2) →+
-      ↥(tateCohomology (galUnits k M) 2) := by
+    ↥(tateCohomology (galUnitsOfCoeff R k E) 2) →+
+      ↥(tateCohomology (galUnitsOfCoeff R k M) 2) := by
   let N := E.fixingSubgroup
   letI : N.Normal := inferInstance
   letI : Fintype N := Fintype.ofFinite N
@@ -595,21 +881,22 @@ private noncomputable def tateInfH2IntermediateField
       isGalois := inferInstance }
   have hData : fixedData = fieldData :=
     galoisIntermediateFieldData_eq _ _ hfixed
-  let hT := congrArg packagedTateObject hData
-  let eQ : tateCohomology ((galUnits k M).quotientToInvariants N) 2 ≅
-      tateCohomology (galUnits k E) 2 :=
-    tateTwoQuotientFixedFieldIso N ≪≫ eqToIso hT
-  exact (eQ.inv ≫ tateInfH2 (galUnits k M) N).hom.toAddMonoidHom
+  let hT := congrArg (packagedTateObject R) hData
+  let eQ : tateCohomology ((galUnitsOfCoeff R k M).quotientToInvariants N) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k E) 2 :=
+    tateTwoQuotientFixedFieldIso R N ≪≫ eqToIso hT
+  exact (eQ.inv ≫ tateInfH2 (galUnitsOfCoeff R k M) N).hom.toAddMonoidHom
 
 /-- Identify the quotient invariants of a trivial integral representation with the corresponding
 trivial representation after changing the quotient group by an equivalence. -/
 private noncomputable def tateTwoTrivialQuotientIso
-    {G Q : Type} [Group G] [Group Q] [Fintype G] [Fintype Q]
+    {R G Q : Type u} [CommRing R] [Group G] [Group Q] [Fintype G] [Fintype Q]
+    (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
     (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)] (eG : (G ⧸ N) ≃* Q) :
-    tateCohomology ((Rep.trivial ℤ G (ULift.{0} ℤ)).quotientToInvariants N) 2 ≅
-      tateCohomology (Rep.trivial ℤ Q (ULift.{0} ℤ)) 2 :=
-  let eA : ((Rep.trivial ℤ G (ULift.{0} ℤ)).quotientToInvariants N) ≃ₗ[ℤ]
-      (Rep.trivial ℤ Q (ULift.{0} ℤ)) :=
+    tateCohomology ((Rep.trivial R G Mo).quotientToInvariants N) 2 ≅
+      tateCohomology (Rep.trivial R Q Mo) 2 :=
+  let eA : ((Rep.trivial R G Mo).quotientToInvariants N) ≃ₗ[R]
+      (Rep.trivial R Q Mo) :=
     { toFun := fun x => x.1
       invFun := fun x => ⟨x, by intro g; rfl⟩
       left_inv := fun x => by ext; rfl
@@ -617,20 +904,21 @@ private noncomputable def tateTwoTrivialQuotientIso
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   (TateCohomology.isoGroupCohomology 2).app
-      ((Rep.trivial ℤ G (ULift.{0} ℤ)).quotientToInvariants N) ≪≫
+      ((Rep.trivial R G Mo).quotientToInvariants N) ≪≫
     groupCohomology.mapIso eG eA
       (by intro g; refine QuotientGroup.induction_on g fun g => ?_; rfl) 2 ≪≫
     ((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ Q (ULift.{0} ℤ))).symm
+      (Rep.trivial R Q Mo)).symm
 
 /-- Degree-two inflation for trivial integral coefficients along a finite Galois embedding. -/
 private noncomputable def tateTwoTrivialInf
-    {k U V : Type} [Field k] [Field U] [Field V]
+    {R : Type u} [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [FiniteDimensional k U]
     [FiniteDimensional k V] [IsGalois k U] [IsGalois k V]
     (i : U →ₐ[k] V) :
-    ↥(tateCohomology (Rep.trivial ℤ (U ≃ₐ[k] U) (ULift.{0} ℤ)) 2) →+
-      ↥(tateCohomology (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ)) 2) := by
+    ↥(tateCohomology (Rep.trivial R (U ≃ₐ[k] U) Mo) 2) →+
+      ↥(tateCohomology (Rep.trivial R (V ≃ₐ[k] V) Mo) 2) := by
   let E := i.fieldRange
   let e : U ≃ₐ[k] E := i.equivFieldRange
   letI : FiniteDimensional k E :=
@@ -649,14 +937,14 @@ private noncomputable def tateTwoTrivialInf
   let eG : ((V ≃ₐ[k] V) ⧸ N) ≃* (U ≃ₐ[k] U) :=
     (IsGalois.normalAutEquivQuotient N).trans
       (eFix.trans (AlgEquiv.autCongr e.symm))
-  let eQ := tateTwoTrivialQuotientIso N eG
+  let eQ := tateTwoTrivialQuotientIso (R := R) Mo N eG
   exact (eQ.inv ≫ tateInfH2
-    (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ)) N).hom.toAddMonoidHom
+    (Rep.trivial R (V ≃ₐ[k] V) Mo) N).hom.toAddMonoidHom
 
 /-- The fixing subgroup of the image of `U` in `V` is canonically the relative Galois group
 `Gal(V/U)`. -/
 private noncomputable def relativeAutEquiv
-    {k U V : Type} [Field k] [Field U] [Field V]
+    {k U V : Type*} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [Algebra U V] [IsScalarTower k U V] :
     (IsScalarTower.toAlgHom k U V).fieldRange.fixingSubgroup ≃* (V ≃ₐ[U] V) where
   toFun σ :=
@@ -676,7 +964,7 @@ private noncomputable def relativeAutEquiv
 
 /-- A uniformizer has value `-1` for the sign convention of `ordHom`. -/
 private theorem ordHom_uniformizer
-    {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     {π : 𝒪[K]} (hπ : Irreducible π) :
     ordHom K (Units.mk0 (π : K) (by exact_mod_cast hπ.ne_zero)) =
@@ -719,7 +1007,7 @@ private theorem ordHom_uniformizer
 
 /-- In an unramified tower, the normalized order map commutes strictly with scalar extension. -/
 private theorem ordHom_algebraMap_of_unramified
-    {K E : Type}
+    {K E : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
     [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
     [Algebra K E] [FiniteDimensional K E] [IsGalois K E] [ValuativeExtension K E]
@@ -772,12 +1060,14 @@ private theorem ordHom_algebraMap_of_unramified
     rw [MonoidHom.comp_apply, ordHom_le_one_iff, ordHom_le_one_iff]
     exact hle x
 
-/-- The concrete unit-coefficient morphism attached to a field embedding. -/
-noncomputable def towerUnitsHom
-    {k U V : Type} [Field k] [Field U] [Field V]
+/-- The concrete unit-coefficient morphism attached to a field embedding, over an arbitrary
+integer coefficient ring. -/
+noncomputable def towerUnitsHomOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U V : Type u} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [FiniteDimensional k U] [IsGalois k U]
     (i : U →ₐ[k] V) :
-    Rep.res (towerAutHom i) (galUnits k U) ⟶ galUnits k V := by
+    Rep.res (towerAutHom i) (galUnitsOfCoeff R k U) ⟶ galUnitsOfCoeff R k V := by
   let E := i.fieldRange
   let e : U ≃ₐ[k] E := i.equivFieldRange
   letI : FiniteDimensional k E :=
@@ -787,7 +1077,7 @@ noncomputable def towerUnitsHom
   letI : IsGalois k E := IsGalois.of_algEquiv e
   let fA : Additive Uˣ →+ Additive Vˣ :=
     MonoidHom.toAdditive (Units.map i.toMonoidHom)
-  let fL : (galUnits k U) →ₗ[ℤ] (galUnits k V) := fA.toIntLinearMap
+  let fL : (galUnitsOfCoeff R k U) →ₗ[R] (galUnitsOfCoeff R k V) := coeffAddLinearMap fA
   refine Rep.ofHom ⟨fL, ?_⟩
   intro g
   apply LinearMap.ext
@@ -807,10 +1097,19 @@ noncomputable def towerUnitsHom
   exact AlgEquiv.restrictNormalHom_apply i.fieldRange g
     (i.equivFieldRange (((show Additive Uˣ from x).toMul : Uˣ) : U))
 
+/-- The concrete unit-coefficient morphism attached to a field embedding. -/
+noncomputable def towerUnitsHom
+    {k U V : Type} [Field k] [Field U] [Field V]
+    [Algebra k U] [Algebra k V] [FiniteDimensional k U] [IsGalois k U]
+    (i : U →ₐ[k] V) :
+    Rep.res (towerAutHom i) (galUnits k U) ⟶ galUnits k V :=
+  towerUnitsHomOfCoeff ℤ i
+
 /-- Transport across an embedding's field range followed by fixed-field inflation is the
 ordinary cohomology map attached directly to the embedding. -/
 private theorem fieldRangeInflationMap_eq_towerMap
-    {k U M : Type} [Field k] [Field U] [Field M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U M : Type u} [Field k] [Field U] [Field M]
     [Algebra k U] [Algebra k M]
     [FiniteDimensional k U] [IsGalois k U]
     [FiniteDimensional k M] [IsGalois k M]
@@ -822,10 +1121,10 @@ private theorem fieldRangeInflationMap_eq_towerMap
         intro x y h
         exact e.symm.injective h)
     letI : IsGalois k E := IsGalois.of_algEquiv e
-    (unitsGroupIsoLiteral e 2).hom ≫
+    (unitsGroupIsoLiteral (R := R) e 2).hom ≫
         groupCohomology.map (AlgEquiv.restrictNormalHom E)
-          (fixedFieldUnitsHom E) 2 =
-      groupCohomology.map (towerAutHom i) (towerUnitsHom i) 2 := by
+          (fixedFieldUnitsHom R E) 2 =
+      groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2 := by
   dsimp only
   rw [unitsGroupIsoLiteral_hom]
   rw [← groupCohomology.map_comp]
@@ -838,30 +1137,61 @@ private theorem fieldRangeInflationMap_eq_towerMap
     rfl
 
 /-- The concrete trivial-integral coefficient morphism attached to a field embedding. -/
+private noncomputable def towerOrdHomOfCoeff
+    {R : Type u} [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u} [Field k] [Field U] [Field V]
+    [Algebra k U] [Algebra k V] [FiniteDimensional k U] [IsGalois k U]
+    (i : U →ₐ[k] V) :
+    Rep.res (towerAutHom i) (Rep.trivial R (U ≃ₐ[k] U) Mo) ⟶
+      Rep.trivial R (V ≃ₐ[k] V) Mo := by
+  refine Rep.ofHom ⟨LinearMap.id, ?_⟩
+  intro g
+  rfl
+
+/-- The concrete trivial-integral coefficient morphism attached to a field embedding. -/
 private noncomputable def towerOrdHom
     {k U V : Type} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [FiniteDimensional k U] [IsGalois k U]
     (i : U →ₐ[k] V) :
     Rep.res (towerAutHom i)
         (Rep.trivial ℤ (U ≃ₐ[k] U) (ULift.{0} ℤ)) ⟶
-      Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ) := by
-  refine Rep.ofHom ⟨LinearMap.id, ?_⟩
-  intro g
-  rfl
+      Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ) :=
+  towerOrdHomOfCoeff (R := ℤ) (ULift.{0} ℤ) i
 
 /-- Inclusion of the relative Galois group into the base Galois group. -/
 private def relativeInclusionHom
-    {k U V : Type} [Field k] [Field U] [Field V]
+    {k U V : Type*} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [Algebra U V] [IsScalarTower k U V] :
     (V ≃ₐ[U] V) →* (V ≃ₐ[k] V) :=
   MonoidHom.mk' (fun σ => σ.restrictScalars k) (by intro σ τ; ext; rfl)
+
+/-- Identity on `Vˣ`, viewed as the coefficient morphism for relative restriction. -/
+private noncomputable def relativeUnitsHomOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U V : Type u} [Field k] [Field U] [Field V]
+    [Algebra k U] [Algebra k V] [Algebra U V] [IsScalarTower k U V] :
+    Rep.res (relativeInclusionHom (k := k) (U := U) (V := V)) (galUnitsOfCoeff R k V) ⟶
+      galUnitsOfCoeff R U V := by
+  refine Rep.ofHom ⟨LinearMap.id, ?_⟩
+  intro g
+  rfl
 
 /-- Identity on `Vˣ`, viewed as the coefficient morphism for relative restriction. -/
 private noncomputable def relativeUnitsHom
     {k U V : Type} [Field k] [Field U] [Field V]
     [Algebra k U] [Algebra k V] [Algebra U V] [IsScalarTower k U V] :
     Rep.res (relativeInclusionHom (k := k) (U := U) (V := V)) (galUnits k V) ⟶
-      galUnits U V := by
+      galUnits U V :=
+  relativeUnitsHomOfCoeff ℤ (k := k) (U := U) (V := V)
+
+/-- Identity on `ℤ`, viewed as the coefficient morphism for relative restriction. -/
+private noncomputable def relativeOrdHomOfCoeff
+    {R : Type u} [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u} [Field k] [Field U] [Field V]
+    [Algebra k U] [Algebra k V] [Algebra U V] [IsScalarTower k U V] :
+    Rep.res (relativeInclusionHom (k := k) (U := U) (V := V))
+        (Rep.trivial R (V ≃ₐ[k] V) Mo) ⟶
+      Rep.trivial R (V ≃ₐ[U] V) Mo := by
   refine Rep.ofHom ⟨LinearMap.id, ?_⟩
   intro g
   rfl
@@ -872,10 +1202,26 @@ private noncomputable def relativeOrdHom
     [Algebra k U] [Algebra k V] [Algebra U V] [IsScalarTower k U V] :
     Rep.res (relativeInclusionHom (k := k) (U := U) (V := V))
         (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ)) ⟶
-      Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ) := by
-  refine Rep.ofHom ⟨LinearMap.id, ?_⟩
-  intro g
-  rfl
+      Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ) :=
+  relativeOrdHomOfCoeff (R := ℤ) (ULift.{0} ℤ) (k := k) (U := U) (V := V)
+
+/-- **Unit-valued inflation in a finite Galois tower.**  This is the concrete positive-degree
+group-cohomology map induced by restriction of automorphisms and extension of units. -/
+noncomputable def unramifiedTateInfOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    (i : U →ₐ[k] V) :
+    ↥(tateCohomology (galUnitsOfCoeff R k U) 2) →+
+      ↥(tateCohomology (galUnitsOfCoeff R k V) 2) :=
+  (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k U)).hom ≫
+    groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2 ≫
+    ((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff R k V)).inv).hom.toAddMonoidHom
 
 /-- **Unit-valued inflation in a finite Galois tower.**  This is the concrete positive-degree
 group-cohomology map induced by restriction of automorphisms and extension of units. -/
@@ -888,10 +1234,26 @@ noncomputable def unramifiedTateInf
     [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
     (i : U →ₐ[k] V) :
     ↥(tateCohomology (galUnits k U) 2) →+
-      ↥(tateCohomology (galUnits k V) 2) := by
-  exact (((TateCohomology.isoGroupCohomology 2).app (galUnits k U)).hom ≫
-    groupCohomology.map (towerAutHom i) (towerUnitsHom i) 2 ≫
-    ((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).inv).hom.toAddMonoidHom
+      ↥(tateCohomology (galUnits k V) 2) :=
+  unramifiedTateInfOfCoeff ℤ i
+
+/-- **Integral-coefficient inflation in a finite Galois tower.** -/
+noncomputable def unramifiedOrdInfOfCoeff
+    (R : Type u) [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    (i : U →ₐ[k] V) :
+    ↥(tateCohomology (Rep.trivial R (U ≃ₐ[k] U) Mo) 2) →+
+      ↥(tateCohomology (Rep.trivial R (V ≃ₐ[k] V) Mo) 2) :=
+  (((TateCohomology.isoGroupCohomology 2).app
+      (Rep.trivial R (U ≃ₐ[k] U) Mo)).hom ≫
+    groupCohomology.map (towerAutHom i) (towerOrdHomOfCoeff Mo i) 2 ≫
+    ((TateCohomology.isoGroupCohomology 2).app
+      (Rep.trivial R (V ≃ₐ[k] V) Mo)).inv).hom.toAddMonoidHom
 
 /-- **Integral-coefficient inflation in a finite Galois tower.** -/
 noncomputable def unramifiedOrdInf
@@ -904,11 +1266,27 @@ noncomputable def unramifiedOrdInf
     (i : U →ₐ[k] V) :
     ↥(tateCohomology (Rep.trivial ℤ (U ≃ₐ[k] U) (ULift.{0} ℤ)) 2) →+
       ↥(tateCohomology (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ)) 2) :=
-  (((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ (U ≃ₐ[k] U) (ULift.{0} ℤ))).hom ≫
-    groupCohomology.map (towerAutHom i) (towerOrdHom i) 2 ≫
+  unramifiedOrdInfOfCoeff ℤ (ULift.{0} ℤ) i
+
+/-- **Unit-valued restriction in a finite Galois tower.**  This is the concrete positive-degree
+group-cohomology map induced by inclusion `Gal(V/U) → Gal(V/k)` and identity on `Vˣ`. -/
+noncomputable def unramifiedTateResOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    [Algebra U V] [FiniteDimensional U V] [IsGalois U V]
+    [ValuativeExtension U V] [IsScalarTower k U V] :
+    ↥(tateCohomology (galUnitsOfCoeff R k V) 2) →+
+      ↥(tateCohomology (galUnitsOfCoeff R U V) 2) :=
+  (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k V)).hom ≫
+    groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
+      (relativeUnitsHomOfCoeff R (k := k) (U := U) (V := V)) 2 ≫
     ((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ))).inv).hom.toAddMonoidHom
+      (galUnitsOfCoeff R U V)).inv).hom.toAddMonoidHom
 
 /-- **Unit-valued restriction in a finite Galois tower.**  This is the concrete positive-degree
 group-cohomology map induced by inclusion `Gal(V/U) → Gal(V/k)` and identity on `Vˣ`. -/
@@ -922,11 +1300,28 @@ noncomputable def unramifiedTateRes
     [Algebra U V] [FiniteDimensional U V] [IsGalois U V]
     [ValuativeExtension U V] [IsScalarTower k U V] :
     ↥(tateCohomology (galUnits k V) 2) →+
-      ↥(tateCohomology (galUnits U V) 2) := by
-  exact (((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).hom ≫
+      ↥(tateCohomology (galUnits U V) 2) :=
+  unramifiedTateResOfCoeff ℤ (k := k) (U := U) (V := V)
+
+/-- **Integral-coefficient restriction in a finite Galois tower.** -/
+noncomputable def unramifiedOrdResOfCoeff
+    (R : Type u) [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    [Algebra U V] [FiniteDimensional U V] [IsGalois U V]
+    [ValuativeExtension U V] [IsScalarTower k U V] :
+    ↥(tateCohomology (Rep.trivial R (V ≃ₐ[k] V) Mo) 2) →+
+      ↥(tateCohomology (Rep.trivial R (V ≃ₐ[U] V) Mo) 2) :=
+  (((TateCohomology.isoGroupCohomology 2).app
+      (Rep.trivial R (V ≃ₐ[k] V) Mo)).hom ≫
     groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
-      (relativeUnitsHom (k := k) (U := U) (V := V)) 2 ≫
-    ((TateCohomology.isoGroupCohomology 2).app (galUnits U V)).inv).hom.toAddMonoidHom
+      (relativeOrdHomOfCoeff Mo (k := k) (U := U) (V := V)) 2 ≫
+    ((TateCohomology.isoGroupCohomology 2).app
+      (Rep.trivial R (V ≃ₐ[U] V) Mo)).inv).hom.toAddMonoidHom
 
 /-- **Integral-coefficient restriction in a finite Galois tower.** -/
 noncomputable def unramifiedOrdRes
@@ -939,13 +1334,8 @@ noncomputable def unramifiedOrdRes
     [Algebra U V] [FiniteDimensional U V] [IsGalois U V]
     [ValuativeExtension U V] [IsScalarTower k U V] :
     ↥(tateCohomology (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ)) 2) →+
-      ↥(tateCohomology (Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ)) 2) := by
-  exact (((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ))).hom ≫
-    groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
-      (relativeOrdHom (k := k) (U := U) (V := V)) 2 ≫
-    ((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ))).inv).hom.toAddMonoidHom
+      ↥(tateCohomology (Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ)) 2) :=
+  unramifiedOrdResOfCoeff ℤ (ULift.{0} ℤ) (k := k) (U := U) (V := V)
 
 /-- The chosen dévissage isomorphism has the concrete Tate map induced by `valOrdHom` as its
 forward morphism. -/
@@ -962,14 +1352,61 @@ private theorem tateUnitsOrdIso_hom_eq
 
 /-- Naturality of the positive-degree Tate-to-group-cohomology comparison on elements. -/
 private theorem tateComparison_naturality_apply
-    {G : Type} [Group G] [Fintype G]
-    {A B : Rep ℤ G} (φ : A ⟶ B) (x : ↥(tateCohomology A 2)) :
+    {R G : Type u} [CommRing R] [Group G] [Fintype G]
+    {A B : Rep R G} (φ : A ⟶ B) (x : ↥(tateCohomology A 2)) :
     ((TateCohomology.isoGroupCohomology 2).app B).hom
         ((tateCohomologyFunctor 2).map φ x) =
-      (groupCohomology.functor ℤ G 2).map φ
+      (groupCohomology.functor R G 2).map φ
         (((TateCohomology.isoGroupCohomology 2).app A).hom x) := by
   exact ConcreteCategory.congr_hom
     ((TateCohomology.isoGroupCohomology 2).hom.naturality φ) x
+
+/-- Applying the positive-degree comparison after concrete unit inflation gives the corresponding
+ordinary group-cohomology map. -/
+@[simp]
+private theorem unramifiedTateInf_toGroupOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    (i : U →ₐ[k] V) (x : ↥(tateCohomology (galUnitsOfCoeff R k U) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k V)).hom
+        (unramifiedTateInfOfCoeff R i x) =
+      groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2
+        (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k U)).hom x) := by
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k V)).hom
+      (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k V)).inv _) = _
+  rw [Iso.inv_hom_id_apply]
+  rfl
+
+/-- Applying the positive-degree comparison after concrete integral inflation gives the
+corresponding ordinary group-cohomology map. -/
+@[simp]
+private theorem unramifiedOrdInf_toGroupOfCoeff
+    (R : Type u) [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    (i : U →ₐ[k] V)
+    (x : ↥(tateCohomology (Rep.trivial R (U ≃ₐ[k] U) Mo) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app
+        (Rep.trivial R (V ≃ₐ[k] V) Mo)).hom
+        (unramifiedOrdInfOfCoeff R Mo i x) =
+      groupCohomology.map (towerAutHom i) (towerOrdHomOfCoeff Mo i) 2
+        (((TateCohomology.isoGroupCohomology 2).app
+          (Rep.trivial R (U ≃ₐ[k] U) Mo)).hom x) := by
+  change ((TateCohomology.isoGroupCohomology 2).app
+      (Rep.trivial R (V ≃ₐ[k] V) Mo)).hom
+      (((TateCohomology.isoGroupCohomology 2).app
+        (Rep.trivial R (V ≃ₐ[k] V) Mo)).inv _) = _
+  rw [Iso.inv_hom_id_apply]
+  rfl
 
 /-- Applying the positive-degree comparison after concrete unit inflation gives the corresponding
 ordinary group-cohomology map. -/
@@ -985,11 +1422,8 @@ private theorem unramifiedTateInf_toGroup
     ((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).hom
         (unramifiedTateInf i x) =
       groupCohomology.map (towerAutHom i) (towerUnitsHom i) 2
-        (((TateCohomology.isoGroupCohomology 2).app (galUnits k U)).hom x) := by
-  change ((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).hom
-      (((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).inv _) = _
-  rw [Iso.inv_hom_id_apply]
-  rfl
+        (((TateCohomology.isoGroupCohomology 2).app (galUnits k U)).hom x) :=
+  unramifiedTateInf_toGroupOfCoeff ℤ i x
 
 /-- Applying the positive-degree comparison after concrete integral inflation gives the
 corresponding ordinary group-cohomology map. -/
@@ -1008,13 +1442,8 @@ private theorem unramifiedOrdInf_toGroup
         (unramifiedOrdInf i x) =
       groupCohomology.map (towerAutHom i) (towerOrdHom i) 2
         (((TateCohomology.isoGroupCohomology 2).app
-          (Rep.trivial ℤ (U ≃ₐ[k] U) (ULift.{0} ℤ))).hom x) := by
-  change ((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ))).hom
-      (((TateCohomology.isoGroupCohomology 2).app
-        (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ))).inv _) = _
-  rw [Iso.inv_hom_id_apply]
-  rfl
+          (Rep.trivial ℤ (U ≃ₐ[k] U) (ULift.{0} ℤ))).hom x) :=
+  unramifiedOrdInf_toGroupOfCoeff ℤ (ULift.{0} ℤ) i x
 
 /-- The valuation coefficient morphisms commute with unramified tower extension. -/
 private theorem tower_val_commutes
@@ -1054,6 +1483,58 @@ private theorem relative_val_commutes
 /-- Applying the positive-degree comparison after concrete unit restriction gives the
 corresponding ordinary group-cohomology map. -/
 @[simp]
+private theorem unramifiedTateRes_toGroupOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    [Algebra U V] [FiniteDimensional U V] [IsGalois U V]
+    [ValuativeExtension U V] [IsScalarTower k U V]
+    (x : ↥(tateCohomology (galUnitsOfCoeff R k V) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R U V)).hom
+        (unramifiedTateResOfCoeff R (k := k) (U := U) (V := V) x) =
+      groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
+        (relativeUnitsHomOfCoeff R (k := k) (U := U) (V := V)) 2
+        (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k V)).hom x) := by
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R U V)).hom
+      (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R U V)).inv _) = _
+  rw [Iso.inv_hom_id_apply]
+  rfl
+
+/-- Applying the positive-degree comparison after concrete integral restriction gives the
+corresponding ordinary group-cohomology map. -/
+@[simp]
+private theorem unramifiedOrdRes_toGroupOfCoeff
+    (R : Type u) [CommRing R] (Mo : Type u) [AddCommGroup Mo] [Module R Mo]
+    {k U V : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Field V] [ValuativeRel V] [TopologicalSpace V] [IsNonarchimedeanLocalField V]
+    [Algebra k V] [FiniteDimensional k V] [IsGalois k V] [ValuativeExtension k V]
+    [Algebra U V] [FiniteDimensional U V] [IsGalois U V]
+    [ValuativeExtension U V] [IsScalarTower k U V]
+    (x : ↥(tateCohomology (Rep.trivial R (V ≃ₐ[k] V) Mo) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app
+        (Rep.trivial R (V ≃ₐ[U] V) Mo)).hom
+        (unramifiedOrdResOfCoeff R Mo (k := k) (U := U) (V := V) x) =
+      groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
+        (relativeOrdHomOfCoeff Mo (k := k) (U := U) (V := V)) 2
+        (((TateCohomology.isoGroupCohomology 2).app
+          (Rep.trivial R (V ≃ₐ[k] V) Mo)).hom x) := by
+  change ((TateCohomology.isoGroupCohomology 2).app
+      (Rep.trivial R (V ≃ₐ[U] V) Mo)).hom
+      (((TateCohomology.isoGroupCohomology 2).app
+        (Rep.trivial R (V ≃ₐ[U] V) Mo)).inv _) = _
+  rw [Iso.inv_hom_id_apply]
+  rfl
+
+/-- Applying the positive-degree comparison after concrete unit restriction gives the
+corresponding ordinary group-cohomology map. -/
+@[simp]
 private theorem unramifiedTateRes_toGroup
     {k U V : Type}
     [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
@@ -1068,11 +1549,8 @@ private theorem unramifiedTateRes_toGroup
         (unramifiedTateRes (k := k) (U := U) (V := V) x) =
       groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
         (relativeUnitsHom (k := k) (U := U) (V := V)) 2
-        (((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).hom x) := by
-  change ((TateCohomology.isoGroupCohomology 2).app (galUnits U V)).hom
-      (((TateCohomology.isoGroupCohomology 2).app (galUnits U V)).inv _) = _
-  rw [Iso.inv_hom_id_apply]
-  rfl
+        (((TateCohomology.isoGroupCohomology 2).app (galUnits k V)).hom x) :=
+  unramifiedTateRes_toGroupOfCoeff ℤ (k := k) (U := U) (V := V) x
 
 /-- Applying the positive-degree comparison after concrete integral restriction gives the
 corresponding ordinary group-cohomology map. -/
@@ -1094,13 +1572,8 @@ private theorem unramifiedOrdRes_toGroup
       groupCohomology.map (relativeInclusionHom (k := k) (U := U) (V := V))
         (relativeOrdHom (k := k) (U := U) (V := V)) 2
         (((TateCohomology.isoGroupCohomology 2).app
-          (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ))).hom x) := by
-  change ((TateCohomology.isoGroupCohomology 2).app
-      (Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ))).hom
-      (((TateCohomology.isoGroupCohomology 2).app
-        (Rep.trivial ℤ (V ≃ₐ[U] V) (ULift.{0} ℤ))).inv _) = _
-  rw [Iso.inv_hom_id_apply]
-  rfl
+          (Rep.trivial ℤ (V ≃ₐ[k] V) (ULift.{0} ℤ))).hom x) :=
+  unramifiedOrdRes_toGroupOfCoeff ℤ (ULift.{0} ℤ) (k := k) (U := U) (V := V) x
 
 /-- **Naturality of the canonical valuation isomorphism.**  In an unramified tower, the
 normalized order map commutes strictly with scalar extension; the concrete inflation and
@@ -1197,7 +1670,7 @@ theorem tateUnitsOrdIso_naturality
 /-- Precomposing the first map in an exact pair with an additive equivalence preserves
 exactness. -/
 private theorem exact_precomp_addEquiv
-    {A B C D : Type} [AddGroup A] [AddGroup B] [AddGroup C] [AddGroup D]
+    {A B C D : Type*} [AddGroup A] [AddGroup B] [AddGroup C] [AddGroup D]
     (e : A ≃+ B) (f : B →+ C) (g : C →+ D) (h : Function.Exact f g) :
     Function.Exact (f.comp e.toAddMonoidHom) g := by
   intro y
@@ -1211,22 +1684,22 @@ private theorem exact_precomp_addEquiv
 
 /-- The quotient homomorphism `H / (H ∩ N) → G / N` induced by subgroup inclusion. -/
 private def resInfQuotientHom
-    {G : Type} [Group G] (N H : Subgroup G) [N.Normal] :
+    {G : Type*} [Group G] (N H : Subgroup G) [N.Normal] :
     H ⧸ N.comap H.subtype →* G ⧸ N :=
   QuotientGroup.map (N.comap H.subtype) N H.subtype (by intro x hx; exact hx)
 
 /-- Inclusion from the `N`-invariants to the `(H ∩ N)`-invariants, equivariant for the
 quotient homomorphism induced by `H → G`. -/
 private noncomputable def resInfInvariantsHom
-    {G : Type} [Group G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] (A : Rep R G)
     (N H : Subgroup G) [N.Normal] :
     Rep.res (resInfQuotientHom N H) (A.quotientToInvariants N) ⟶
       (Rep.res H.subtype A).quotientToInvariants (N.comap H.subtype) := by
   let K := N.comap H.subtype
   let AN := A.quotientToInvariants N
   let BH := (Rep.res H.subtype A).quotientToInvariants K
-  letI : Module ℤ AN := AN.hV2
-  letI : Module ℤ BH := BH.hV2
+  letI : Module R AN := AN.hV2
+  letI : Module R BH := BH.hV2
   refine Rep.ofHom ⟨?_, ?_⟩
   · refine
       { toFun := fun x => ⟨x.1, fun g => x.2 ⟨g.1.1, g.2⟩⟩
@@ -1246,7 +1719,7 @@ private noncomputable def resInfInvariantsHom
 /-- Degree-two Tate restriction--inflation base change for a normal subgroup and an arbitrary
 subgroup. -/
 private noncomputable def tateResInfBaseChange
-    {G : Type} [Group G] [Fintype G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G)
     (N H : Subgroup G) [N.Normal] [Fintype H]
     [Fintype (G ⧸ N)] :
     let K := N.comap H.subtype
@@ -1265,11 +1738,11 @@ private noncomputable def tateResInfBaseChange
 
 /-- Applying the positive-degree comparison after Tate inflation recovers ordinary inflation. -/
 private theorem tateInfH2_toGroupCohomology
-    {G : Type} [Group G] [Fintype G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G)
     (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)]
     (x : ↥(tateCohomology (A.quotientToInvariants N) 2)) :
     ((TateCohomology.isoGroupCohomology 2).app A).hom (tateInfH2 A N x) =
-      (groupCohomology.infNatTrans ℤ N 2).app A
+      (groupCohomology.infNatTrans R N 2).app A
         (((TateCohomology.isoGroupCohomology 2).app
           (A.quotientToInvariants N)).hom x) := by
   change ((TateCohomology.isoGroupCohomology 2).app A).hom
@@ -1279,16 +1752,17 @@ private theorem tateInfH2_toGroupCohomology
 /-- Applying the positive-degree comparison after intermediate-field inflation gives the literal
 ordinary map induced by normal restriction and extension of fixed-field units. -/
 private theorem tateInfH2IntermediateField_toGroup
-    {k M : Type} [Field k] [Field M] [Algebra k M]
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] {k M : Type u}
+    [Field k] [Field M] [Algebra k M]
     [FiniteDimensional k M] [IsGalois k M]
     (E : IntermediateField k M) [FiniteDimensional k E] [IsGalois k E]
-    (x : ↑(tateCohomology (galUnits k E) 2)) :
-    ((TateCohomology.isoGroupCohomology 2).app (galUnits k M)).hom
-        (tateInfH2IntermediateField E x) =
+    (x : ↑(tateCohomology (galUnitsOfCoeff R k E) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k M)).hom
+        (tateInfH2IntermediateField R E x) =
       groupCohomologyMapLiteral (AlgEquiv.restrictNormalHom E)
-        (fixedFieldUnitsHom E) 2
+        (fixedFieldUnitsHom R E) 2
         (((TateCohomology.isoGroupCohomology 2).app
-          (galUnits k E)).hom x) := by
+          (galUnitsOfCoeff R k E)).hom x) := by
   let N := E.fixingSubgroup
   letI : N.Normal := inferInstance
   letI : Fintype N := Fintype.ofFinite N
@@ -1305,34 +1779,34 @@ private theorem tateInfH2IntermediateField_toGroup
       isGalois := inferInstance }
   have hData : fixedData = fieldData :=
     galoisIntermediateFieldData_eq _ _ hfixed
-  let hT := congrArg packagedTateObject hData
-  change ((TateCohomology.isoGroupCohomology 2).app (galUnits k M)).hom
-      (tateInfH2 (galUnits k M) N
-        ((tateTwoQuotientFixedFieldIso N).inv ((eqToIso hT).inv x))) = _
+  let hT := congrArg (packagedTateObject R) hData
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k M)).hom
+      (tateInfH2 (galUnitsOfCoeff R k M) N
+        ((tateTwoQuotientFixedFieldIso R N).inv ((eqToIso hT).inv x))) = _
   rw [tateInfH2_toGroupCohomology]
-  change groupCohomologyInfAppLiteral (galUnits k M) N 2
+  change groupCohomologyInfAppLiteral (galUnitsOfCoeff R k M) N 2
       (((TateCohomology.isoGroupCohomology 2).app
-        ((galUnits k M).quotientToInvariants N)).hom
-        ((tateTwoQuotientFixedFieldIso N).inv ((eqToIso hT).inv x))) = _
+        ((galUnitsOfCoeff R k M).quotientToInvariants N)).hom
+        ((tateTwoQuotientFixedFieldIso R N).inv ((eqToIso hT).inv x))) = _
   have hnormal := ConcreteCategory.congr_hom
-    (tateTwoQuotientFixedFieldIso_inv_inf_toGroup N) ((eqToIso hT).inv x)
+    (tateTwoQuotientFixedFieldIso_inv_inf_toGroup R N) ((eqToIso hT).inv x)
   have hdependent := ConcreteCategory.congr_hom
-    (packagedDependentTateComparison_map fixedData fieldData hData) x
+    (packagedDependentTateComparison_map R fixedData fieldData hData) x
   simp only [ConcreteCategory.comp_apply] at hnormal hdependent
   change _ = groupCohomologyMapLiteral (AlgEquiv.restrictNormalHom E)
-      (fixedFieldUnitsHom E) 2
-      (((TateCohomology.isoGroupCohomology 2).app (galUnits k E)).hom x) at hdependent
+      (fixedFieldUnitsHom R E) 2
+      (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k E)).hom x) at hdependent
   exact hnormal.trans hdependent
 
 /-- Applying the positive-degree comparison after Tate restriction recovers ordinary
 restriction. -/
 private theorem tateResH2_toGroupCohomology
-    {G : Type} [Group G] [Fintype G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G)
     (H : Subgroup G) [Fintype H]
     (x : ↥(tateCohomology A 2)) :
     ((TateCohomology.isoGroupCohomology 2).app (Rep.res H.subtype A)).hom
         (tateResH2 A H x) =
-      (groupCohomology.resNatTrans ℤ H.subtype 2).app A
+      (groupCohomology.resNatTrans R H.subtype 2).app A
         (((TateCohomology.isoGroupCohomology 2).app A).hom x) := by
   change ((TateCohomology.isoGroupCohomology 2).app
       (Rep.res H.subtype A)).hom
@@ -1344,7 +1818,7 @@ private theorem tateResH2_toGroupCohomology
 /-- Applying the positive-degree comparison after Tate base change recovers the corresponding
 ordinary cohomology map. -/
 private theorem tateResInfBaseChange_toGroupCohomology
-    {G : Type} [Group G] [Fintype G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G)
     (N H : Subgroup G) [N.Normal] [Fintype H]
     [Fintype (G ⧸ N)]
     (x : ↥(tateCohomology (A.quotientToInvariants N) 2)) :
@@ -1370,26 +1844,26 @@ private theorem tateResInfBaseChange_toGroupCohomology
 /-- Ordinary restriction after inflation is base change followed by inflation from the
 intersection subgroup. -/
 private theorem resInfBaseChange_groupCohomology_commutes
-    {G : Type} [Group G] [Fintype G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G)
     (N H : Subgroup G) [N.Normal] [Fintype H]
     [Fintype (G ⧸ N)] :
     let K := N.comap H.subtype
     letI : K.Normal := inferInstance
     letI : Fintype (H ⧸ K) := Fintype.ofFinite _
-    (groupCohomology.infNatTrans ℤ N 2).app A ≫
-        (groupCohomology.resNatTrans ℤ H.subtype 2).app A =
+    (groupCohomology.infNatTrans R N 2).app A ≫
+        (groupCohomology.resNatTrans R H.subtype 2).app A =
       groupCohomology.map (resInfQuotientHom N H) (resInfInvariantsHom A N H) 2 ≫
-        (groupCohomology.infNatTrans ℤ K 2).app (Rep.res H.subtype A) := by
+        (groupCohomology.infNatTrans R K 2).app (Rep.res H.subtype A) := by
   let K := N.comap H.subtype
   letI : K.Normal := inferInstance
   letI : Fintype (H ⧸ K) := Fintype.ofFinite _
   let AN := A.quotientToInvariants N
   let AH := Rep.res H.subtype A
   let BK := AH.quotientToInvariants K
-  letI : Module ℤ A := A.hV2
-  letI : Module ℤ AN := AN.hV2
-  letI : Module ℤ AH := AH.hV2
-  letI : Module ℤ BK := BK.hV2
+  letI : Module R A := A.hV2
+  letI : Module R AN := AN.hV2
+  letI : Module R AH := AH.hV2
+  letI : Module R BK := BK.hV2
   dsimp only
   change groupCohomology.map (QuotientGroup.mk' N)
         (Rep.ofHom (A.ρ.quotientToInvariants_lift N)) 2 ≫
@@ -1407,7 +1881,7 @@ private theorem resInfBaseChange_groupCohomology_commutes
 /-- Tate restriction after inflation is base change followed by inflation from the intersection
 subgroup. -/
 private theorem tateResInfBaseChange_commutes
-    {G : Type} [Group G] [Fintype G] (A : Rep ℤ G)
+    {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep R G)
     (N H : Subgroup G) [N.Normal] [Fintype H]
     [Fintype (G ⧸ N)] :
     let K := N.comap H.subtype
@@ -1477,7 +1951,8 @@ subfields.
 The two inflation legs pass through `tateCohomology (galUnits _ _) 2`, which ties the coefficient
 ring `ℤ : Type 0`, the Galois group and the unit module into a single universe; the base fields
 therefore stay at `Type 0` here.  The universe-free field-theoretic content is the parent
-structure `SameDegreeUnramifiedCompositumFieldData`. -/
+structure `SameDegreeUnramifiedCompositumFieldData`, and the universe-free form of the whole
+package is `SameDegreeUnramifiedCompositumDataOfCoeff`. -/
 structure SameDegreeUnramifiedCompositumData (k L U : Type)
     [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
     [Field U] [Algebra k U] [FiniteDimensional k U]
@@ -1488,6 +1963,22 @@ structure SameDegreeUnramifiedCompositumData (k L U : Type)
   /-- Inflation from the general leg. -/
   infL : ↥(tateCohomology (galUnits k L) 2) →+
     ↥(tateCohomology (galUnits k M) 2)
+
+/-- A common finite Galois compositum of `L/k` and `U/k` together with its two degree-two Tate
+inflation legs, over an arbitrary integer coefficient ring.  This is the universe-free form of
+`SameDegreeUnramifiedCompositumData`: the field-theoretic content is inherited from the parent
+structure, and the legs are formed in the Tate cohomology of `galUnitsOfCoeff R`. -/
+structure SameDegreeUnramifiedCompositumDataOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R] (k L U : Type u)
+    [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
+    [Field U] [Algebra k U] [FiniteDimensional k U]
+    extends SameDegreeUnramifiedCompositumFieldData k L U where
+  /-- Inflation from the unramified leg. -/
+  infU : ↥(tateCohomology (galUnitsOfCoeff R k U) 2) →+
+    ↥(tateCohomology (galUnitsOfCoeff R k M) 2)
+  /-- Inflation from the general leg. -/
+  infL : ↥(tateCohomology (galUnitsOfCoeff R k L) 2) →+
+    ↥(tateCohomology (galUnitsOfCoeff R k M) 2)
 
 section CompositumFieldData
 
@@ -1563,7 +2054,11 @@ noncomputable def sameDegreeUnramifiedCompositumFieldData
 
 end CompositumFieldData
 
-variable {k L U : Type}
+section CompositumOfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+
+variable {k L U : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -1573,10 +2068,10 @@ variable {k L U : Type}
 /-- Construct the common compositum inside `AlgebraicClosure k` and equip it with the two genuine
 inflation maps.  The construction works for arbitrary finite Galois `L/k` and `U/k`; the
 unramifiedness and equal-degree hypotheses specify the downstream comparison situation. -/
-noncomputable def sameDegreeUnramifiedCompositum
+noncomputable def sameDegreeUnramifiedCompositumOfCoeff
     (_hU : IsUnramifiedLocalExt k U)
     (_hdegree : Module.finrank k U = Module.finrank k L) :
-    SameDegreeUnramifiedCompositumData k L U := by
+    SameDegreeUnramifiedCompositumDataOfCoeff R k L U := by
   let F := sameDegreeUnramifiedCompositumFieldData _hU _hdegree
   letI : Field F.M := F.fieldM
   letI : Algebra k F.M := F.algebraKM
@@ -1592,14 +2087,489 @@ noncomputable def sameDegreeUnramifiedCompositum
   let EU' : IntermediateField k F.M := embU.fieldRange
   letI : IsGalois k EL' := IsGalois.of_algEquiv embL.equivFieldRange
   letI : IsGalois k EU' := IsGalois.of_algEquiv embU.equivFieldRange
-  let infL' := tateInfH2IntermediateField EL'
-  let infU' := tateInfH2IntermediateField EU'
-  let eHL := tateTwoUnitsCongr embL.equivFieldRange
-  let eHU := tateTwoUnitsCongr embU.equivFieldRange
+  let infL' := tateInfH2IntermediateField R EL'
+  let infU' := tateInfH2IntermediateField R EU'
+  let eHL := tateTwoUnitsCongr (R := R) embL.equivFieldRange
+  let eHU := tateTwoUnitsCongr (R := R) embU.equivFieldRange
   exact
     { toSameDegreeUnramifiedCompositumFieldData := F
       infU := infU'.comp eHU.hom.hom.toAddMonoidHom
       infL := infL'.comp eHL.hom.hom.toAddMonoidHom }
+
+/-- Inflation from the unramified leg of the common compositum agrees, after the positive-degree
+comparison, with the ordinary cohomology map induced directly by the field embedding. -/
+theorem sameDegreeUnramifiedCompositum_infU_toGroupOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L)
+    (x : ↑(tateCohomology (galUnitsOfCoeff R k U) 2)) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra U D.M := D.algebraUM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : IsScalarTower k U D.M := D.scalarTowerKUM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let iU := IsScalarTower.toAlgHom k U D.M
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom
+        (D.infU x) =
+      groupCohomology.map (towerAutHom iU) (towerUnitsHomOfCoeff R iU) 2
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff R k U)).hom x) := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iU := IsScalarTower.toAlgHom k U D.M
+  let EU := iU.fieldRange
+  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
+  letI : FiniteDimensional k EU :=
+    FiniteDimensional.of_injective eU.symm.toLinearMap (by
+      intro a b h
+      exact eU.symm.injective h)
+  letI : IsGalois k EU := IsGalois.of_algEquiv eU
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom
+    (tateInfH2IntermediateField R EU ((tateTwoUnitsCongr (R := R) eU).hom x)) = _
+  rw [tateInfH2IntermediateField_toGroup]
+  have hsource := ConcreteCategory.congr_hom (tateTwoUnitsCongr_toGroup eU) x
+  simp only [ConcreteCategory.comp_apply] at hsource
+  rw [hsource]
+  exact ConcreteCategory.congr_hom
+    (fieldRangeInflationMap_eq_towerMap R iU)
+    (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k U)).hom x)
+
+/-- Inflation from the general leg of the common compositum agrees, after the positive-degree
+comparison, with the ordinary cohomology map induced directly by the field embedding. -/
+theorem sameDegreeUnramifiedCompositum_infL_toGroupOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L)
+    (x : ↑(tateCohomology (galUnitsOfCoeff R k L) 2)) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let iL := IsScalarTower.toAlgHom k L D.M
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom
+        (D.infL x) =
+      groupCohomology.map (towerAutHom iL) (towerUnitsHomOfCoeff R iL) 2
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff R k L)).hom x) := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iL := IsScalarTower.toAlgHom k L D.M
+  let EL := iL.fieldRange
+  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
+  letI : FiniteDimensional k EL :=
+    FiniteDimensional.of_injective eL.symm.toLinearMap (by
+      intro a b h
+      exact eL.symm.injective h)
+  letI : IsGalois k EL := IsGalois.of_algEquiv eL
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom
+    (tateInfH2IntermediateField R EL ((tateTwoUnitsCongr (R := R) eL).hom x)) = _
+  rw [tateInfH2IntermediateField_toGroup]
+  have hsource := ConcreteCategory.congr_hom (tateTwoUnitsCongr_toGroup eL) x
+  simp only [ConcreteCategory.comp_apply] at hsource
+  rw [hsource]
+  exact ConcreteCategory.congr_hom
+    (fieldRangeInflationMap_eq_towerMap R iL)
+    (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k L)).hom x)
+
+/-- Inflation from the unramified leg of the common compositum is injective. -/
+theorem sameDegreeUnramifiedCompositum_infU_injectiveOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    Function.Injective D.infU := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iU := IsScalarTower.toAlgHom k U D.M
+  let EU := iU.fieldRange
+  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
+  letI : FiniteDimensional k EU :=
+    FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
+  letI : IsGalois k EU := IsGalois.of_algEquiv eU
+  let N := EU.fixingSubgroup
+  letI : N.Normal := inferInstance
+  letI : Fintype N := Fintype.ofFinite N
+  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
+  have hfixed : IntermediateField.fixedField N = EU :=
+    IsGalois.fixedField_fixingSubgroup EU
+  let eQ : tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k EU) 2 :=
+    tateTwoQuotientFixedFieldIso R N ≪≫ eqToIso (by rw [hfixed])
+  let eSource : ↑(tateCohomology (galUnitsOfCoeff R k U) 2) ≃+
+      ↑(tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2) :=
+    (tateTwoUnitsCongr (R := R) eU).toLinearEquiv.toAddEquiv.trans
+      eQ.symm.toLinearEquiv.toAddEquiv
+  have hinfU : D.infU =
+      (tateInfH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom.comp
+        eSource.toAddMonoidHom := by
+    rfl
+  change Function.Injective D.infU
+  rw [hinfU]
+  exact (tateH2InfRes_unitsOfCoeff R N).1.comp eSource.injective
+
+/-- Inflation from the general leg of the common compositum is injective. -/
+theorem sameDegreeUnramifiedCompositum_infL_injectiveOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    Function.Injective D.infL := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iL := IsScalarTower.toAlgHom k L D.M
+  let EL := iL.fieldRange
+  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
+  letI : FiniteDimensional k EL :=
+    FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
+  letI : IsGalois k EL := IsGalois.of_algEquiv eL
+  let N := EL.fixingSubgroup
+  letI : N.Normal := inferInstance
+  letI : Fintype N := Fintype.ofFinite N
+  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
+  have hfixed : IntermediateField.fixedField N = EL :=
+    IsGalois.fixedField_fixingSubgroup EL
+  let eQ : tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k EL) 2 :=
+    tateTwoQuotientFixedFieldIso R N ≪≫ eqToIso (by rw [hfixed])
+  let eSource : ↑(tateCohomology (galUnitsOfCoeff R k L) 2) ≃+
+      ↑(tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2) :=
+    (tateTwoUnitsCongr (R := R) eL).toLinearEquiv.toAddEquiv.trans
+      eQ.symm.toLinearEquiv.toAddEquiv
+  have hinfL : D.infL =
+      (tateInfH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom.comp
+        eSource.toAddMonoidHom := by
+    rfl
+  change Function.Injective D.infL
+  rw [hinfL]
+  exact (tateH2InfRes_unitsOfCoeff R N).1.comp eSource.injective
+
+/-! ## Restriction--inflation comparison in the common compositum -/
+
+/-- Restriction of the `L`-inflation to the subgroup fixing `U` factors through inflation from
+the intersection with the subgroup fixing `L`.  This is the degree-two Tate transport of the
+ordinary restriction--inflation base-change square. -/
+theorem tateTwo_res_inf_interchangeOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : Algebra U D.M := D.algebraUM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsScalarTower k U D.M := D.scalarTowerKUM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let iL := IsScalarTower.toAlgHom k L D.M
+    let EL := iL.fieldRange
+    let eL : L ≃ₐ[k] EL := iL.equivFieldRange
+    letI : FiniteDimensional k EL :=
+      FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
+    letI : IsGalois k EL := IsGalois.of_algEquiv eL
+    let EU := (IsScalarTower.toAlgHom k U D.M).fieldRange
+    let NL := EL.fixingSubgroup
+    let H := EU.fixingSubgroup
+    let K := NL.comap H.subtype
+    letI : NL.Normal := inferInstance
+    letI : K.Normal := inferInstance
+    letI : Fintype H := Fintype.ofFinite H
+    letI : Fintype (H ⧸ K) := Fintype.ofFinite (H ⧸ K)
+    ∃ baseChangeRes : ↥(tateCohomology (galUnitsOfCoeff R k L) 2) →+
+        ↥(tateCohomology
+          ((Rep.res H.subtype (galUnitsOfCoeff R k D.M)).quotientToInvariants K) 2),
+      (tateResH2 (galUnitsOfCoeff R k D.M) H).hom.toAddMonoidHom.comp D.infL =
+        (tateInfH2 (Rep.res H.subtype (galUnitsOfCoeff R k D.M)) K).hom.toAddMonoidHom.comp
+          baseChangeRes := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iL := IsScalarTower.toAlgHom k L D.M
+  let EL := iL.fieldRange
+  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
+  letI : FiniteDimensional k EL :=
+    FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
+  letI : IsGalois k EL := IsGalois.of_algEquiv eL
+  let EU := (IsScalarTower.toAlgHom k U D.M).fieldRange
+  let NL := EL.fixingSubgroup
+  let H := EU.fixingSubgroup
+  let K := NL.comap H.subtype
+  letI : NL.Normal := inferInstance
+  letI : K.Normal := inferInstance
+  letI : Fintype NL := Fintype.ofFinite NL
+  letI : Fintype H := Fintype.ofFinite H
+  letI : Fintype (H ⧸ K) := Fintype.ofFinite (H ⧸ K)
+  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ NL) := Fintype.ofFinite _
+  have hfixed : IntermediateField.fixedField NL = EL :=
+    IsGalois.fixedField_fixingSubgroup EL
+  let eQ : tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants NL) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k EL) 2 :=
+    tateTwoQuotientFixedFieldIso R NL ≪≫ eqToIso (by rw [hfixed])
+  let eSource : ↥(tateCohomology (galUnitsOfCoeff R k L) 2) ≃+
+      ↥(tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants NL) 2) :=
+    (tateTwoUnitsCongr (R := R) eL).toLinearEquiv.toAddEquiv.trans
+      eQ.symm.toLinearEquiv.toAddEquiv
+  have hinfL : D.infL =
+      (tateInfH2 (galUnitsOfCoeff R k D.M) NL).hom.toAddMonoidHom.comp
+        eSource.toAddMonoidHom := by
+    rfl
+  refine ⟨(tateResInfBaseChange (galUnitsOfCoeff R k D.M) NL H).comp
+    eSource.toAddMonoidHom, ?_⟩
+  rw [hinfL]
+  apply AddMonoidHom.ext
+  intro x
+  simp only [AddMonoidHom.comp_apply]
+  change (tateResH2 (galUnitsOfCoeff R k D.M) H)
+      (tateInfH2 (galUnitsOfCoeff R k D.M) NL (eSource x)) =
+    tateInfH2 (Rep.res H.subtype (galUnitsOfCoeff R k D.M)) K
+      (tateResInfBaseChange (galUnitsOfCoeff R k D.M) NL H (eSource x))
+  exact DFunLike.congr_fun
+    (tateResInfBaseChange_commutes (galUnitsOfCoeff R k D.M) NL H) (eSource x)
+
+/-- Inflation from the unramified leg of the common compositum has image equal to the kernel of
+restriction to the subgroup fixing that leg. -/
+theorem tateTwo_inf_range_eq_ker_resOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra U D.M := D.algebraUM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : IsScalarTower k U D.M := D.scalarTowerKUM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let EU := (IsScalarTower.toAlgHom k U D.M).fieldRange
+    let N := EU.fixingSubgroup
+    letI : Fintype N := Fintype.ofFinite N
+    Set.range D.infU =
+      {y | tateResH2 (galUnitsOfCoeff R k D.M) N y = 0} := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iU := IsScalarTower.toAlgHom k U D.M
+  let EU := iU.fieldRange
+  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
+  letI : FiniteDimensional k EU :=
+    FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
+  letI : IsGalois k EU := IsGalois.of_algEquiv eU
+  let N := EU.fixingSubgroup
+  letI : N.Normal := inferInstance
+  letI : Fintype N := Fintype.ofFinite N
+  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
+  have hfixed : IntermediateField.fixedField N = EU :=
+    IsGalois.fixedField_fixingSubgroup EU
+  let eQ : tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k EU) 2 :=
+    tateTwoQuotientFixedFieldIso R N ≪≫ eqToIso (by rw [hfixed])
+  let eSource : ↥(tateCohomology (galUnitsOfCoeff R k U) 2) ≃+
+      ↥(tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2) :=
+    (tateTwoUnitsCongr (R := R) eU).toLinearEquiv.toAddEquiv.trans
+      eQ.symm.toLinearEquiv.toAddEquiv
+  have hinfU : D.infU =
+      (tateInfH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom.comp
+        eSource.toAddMonoidHom := by
+    rfl
+  have hExact : Function.Exact D.infU (tateResH2 (galUnitsOfCoeff R k D.M) N) := by
+    rw [hinfU]
+    exact exact_precomp_addEquiv eSource
+      (tateInfH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom
+      (tateResH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom
+      (tateH2InfRes_unitsOfCoeff R N).2
+  ext y
+  exact (hExact y).symm
+
+/-- Inflation from the general leg of the common compositum has image equal to the kernel of
+restriction to the subgroup fixing that leg. -/
+theorem sameDegreeCompositum_infL_range_eq_ker_resOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let EL := (IsScalarTower.toAlgHom k L D.M).fieldRange
+    let N := EL.fixingSubgroup
+    letI : Fintype N := Fintype.ofFinite N
+    Set.range D.infL =
+      {y | tateResH2 (galUnitsOfCoeff R k D.M) N y = 0} := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iL := IsScalarTower.toAlgHom k L D.M
+  let EL := iL.fieldRange
+  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
+  letI : FiniteDimensional k EL :=
+    FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
+  letI : IsGalois k EL := IsGalois.of_algEquiv eL
+  let N := EL.fixingSubgroup
+  letI : N.Normal := inferInstance
+  letI : Fintype N := Fintype.ofFinite N
+  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
+  have hfixed : IntermediateField.fixedField N = EL :=
+    IsGalois.fixedField_fixingSubgroup EL
+  let eQ : tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k EL) 2 :=
+    tateTwoQuotientFixedFieldIso R N ≪≫ eqToIso (by rw [hfixed])
+  let eSource : ↥(tateCohomology (galUnitsOfCoeff R k L) 2) ≃+
+      ↥(tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants N) 2) :=
+    (tateTwoUnitsCongr (R := R) eL).toLinearEquiv.toAddEquiv.trans
+      eQ.symm.toLinearEquiv.toAddEquiv
+  have hinfL : D.infL =
+      (tateInfH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom.comp
+        eSource.toAddMonoidHom := by
+    rfl
+  have hExact : Function.Exact D.infL (tateResH2 (galUnitsOfCoeff R k D.M) N) := by
+    rw [hinfL]
+    exact exact_precomp_addEquiv eSource
+      (tateInfH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom
+      (tateResH2 (galUnitsOfCoeff R k D.M) N).hom.toAddMonoidHom
+      (tateH2InfRes_unitsOfCoeff R N).2
+  ext y
+  exact (hExact y).symm
+
+/-- Restriction of the unramified inflation to the subgroup fixing `L` factors through inflation
+from the intersection with the subgroup fixing `U`. -/
+theorem tateTwo_res_infU_interchangeOfCoeff
+    (hU : IsUnramifiedLocalExt k U)
+    (hdegree : Module.finrank k U = Module.finrank k L) :
+    let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+    letI : Field D.M := D.fieldM
+    letI : Algebra k D.M := D.algebraKM
+    letI : Algebra L D.M := D.algebraLM
+    letI : Algebra U D.M := D.algebraUM
+    letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+    letI : IsScalarTower k L D.M := D.scalarTowerKLM
+    letI : IsScalarTower k U D.M := D.scalarTowerKUM
+    letI : IsGalois k D.M := D.isGaloisKM
+    let iU := IsScalarTower.toAlgHom k U D.M
+    let EU := iU.fieldRange
+    let eU : U ≃ₐ[k] EU := iU.equivFieldRange
+    letI : FiniteDimensional k EU :=
+      FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
+    letI : IsGalois k EU := IsGalois.of_algEquiv eU
+    let EL := (IsScalarTower.toAlgHom k L D.M).fieldRange
+    let NU := EU.fixingSubgroup
+    let H := EL.fixingSubgroup
+    let K := NU.comap H.subtype
+    letI : NU.Normal := inferInstance
+    letI : K.Normal := inferInstance
+    letI : Fintype H := Fintype.ofFinite H
+    letI : Fintype (H ⧸ K) := Fintype.ofFinite (H ⧸ K)
+    ∃ baseChangeRes : ↥(tateCohomology (galUnitsOfCoeff R k U) 2) →+
+        ↥(tateCohomology
+          ((Rep.res H.subtype (galUnitsOfCoeff R k D.M)).quotientToInvariants K) 2),
+      (tateResH2 (galUnitsOfCoeff R k D.M) H).hom.toAddMonoidHom.comp D.infU =
+        (tateInfH2 (Rep.res H.subtype (galUnitsOfCoeff R k D.M)) K).hom.toAddMonoidHom.comp
+          baseChangeRes := by
+  let D := sameDegreeUnramifiedCompositumOfCoeff R hU hdegree
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra L D.M := D.algebraLM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : IsScalarTower k L D.M := D.scalarTowerKLM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let iU := IsScalarTower.toAlgHom k U D.M
+  let EU := iU.fieldRange
+  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
+  letI : FiniteDimensional k EU :=
+    FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
+  letI : IsGalois k EU := IsGalois.of_algEquiv eU
+  let EL := (IsScalarTower.toAlgHom k L D.M).fieldRange
+  let NU := EU.fixingSubgroup
+  let H := EL.fixingSubgroup
+  let K := NU.comap H.subtype
+  letI : NU.Normal := inferInstance
+  letI : K.Normal := inferInstance
+  letI : Fintype NU := Fintype.ofFinite NU
+  letI : Fintype H := Fintype.ofFinite H
+  letI : Fintype (H ⧸ K) := Fintype.ofFinite (H ⧸ K)
+  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ NU) := Fintype.ofFinite _
+  have hfixed : IntermediateField.fixedField NU = EU :=
+    IsGalois.fixedField_fixingSubgroup EU
+  let eQ : tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants NU) 2 ≅
+      tateCohomology (galUnitsOfCoeff R k EU) 2 :=
+    tateTwoQuotientFixedFieldIso R NU ≪≫ eqToIso (by rw [hfixed])
+  let eSource : ↥(tateCohomology (galUnitsOfCoeff R k U) 2) ≃+
+      ↥(tateCohomology ((galUnitsOfCoeff R k D.M).quotientToInvariants NU) 2) :=
+    (tateTwoUnitsCongr (R := R) eU).toLinearEquiv.toAddEquiv.trans
+      eQ.symm.toLinearEquiv.toAddEquiv
+  have hinfU : D.infU =
+      (tateInfH2 (galUnitsOfCoeff R k D.M) NU).hom.toAddMonoidHom.comp
+        eSource.toAddMonoidHom := by
+    rfl
+  refine ⟨(tateResInfBaseChange (galUnitsOfCoeff R k D.M) NU H).comp
+    eSource.toAddMonoidHom, ?_⟩
+  rw [hinfU]
+  apply AddMonoidHom.ext
+  intro x
+  simp only [AddMonoidHom.comp_apply]
+  change (tateResH2 (galUnitsOfCoeff R k D.M) H)
+      (tateInfH2 (galUnitsOfCoeff R k D.M) NU (eSource x)) =
+    tateInfH2 (Rep.res H.subtype (galUnitsOfCoeff R k D.M)) K
+      (tateResInfBaseChange (galUnitsOfCoeff R k D.M) NU H (eSource x))
+  exact DFunLike.congr_fun
+    (tateResInfBaseChange_commutes (galUnitsOfCoeff R k D.M) NU H) (eSource x)
+
+end CompositumOfCoeff
+
+variable {k L U : Type}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+
+/-- Construct the common compositum inside `AlgebraicClosure k` and equip it with the two genuine
+inflation maps.  The construction works for arbitrary finite Galois `L/k` and `U/k`; the
+unramifiedness and equal-degree hypotheses specify the downstream comparison situation. -/
+noncomputable def sameDegreeUnramifiedCompositum
+    (_hU : IsUnramifiedLocalExt k U)
+    (_hdegree : Module.finrank k U = Module.finrank k L) :
+    SameDegreeUnramifiedCompositumData k L U :=
+  { toSameDegreeUnramifiedCompositumFieldData :=
+      (sameDegreeUnramifiedCompositumOfCoeff ℤ _hU
+        _hdegree).toSameDegreeUnramifiedCompositumFieldData
+    infU := (sameDegreeUnramifiedCompositumOfCoeff ℤ _hU _hdegree).infU
+    infL := (sameDegreeUnramifiedCompositumOfCoeff ℤ _hU _hdegree).infL }
 
 /-- Inflation from the unramified leg of the common compositum agrees, after the positive-degree
 comparison, with the ordinary cohomology map induced directly by the field embedding. -/
@@ -1619,31 +2589,8 @@ theorem sameDegreeUnramifiedCompositum_infU_toGroup
         (D.infU x) =
       groupCohomology.map (towerAutHom iU) (towerUnitsHom iU) 2
         (((TateCohomology.isoGroupCohomology 2).app
-          (galUnits k U)).hom x) := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iU := IsScalarTower.toAlgHom k U D.M
-  let EU := iU.fieldRange
-  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
-  letI : FiniteDimensional k EU :=
-    FiniteDimensional.of_injective eU.symm.toLinearMap (by
-      intro a b h
-      exact eU.symm.injective h)
-  letI : IsGalois k EU := IsGalois.of_algEquiv eU
-  change ((TateCohomology.isoGroupCohomology 2).app (galUnits k D.M)).hom
-    (tateInfH2IntermediateField EU ((tateTwoUnitsCongr eU).hom x)) = _
-  rw [tateInfH2IntermediateField_toGroup]
-  have hsource := ConcreteCategory.congr_hom (tateTwoUnitsCongr_toGroup eU) x
-  simp only [ConcreteCategory.comp_apply] at hsource
-  rw [hsource]
-  exact ConcreteCategory.congr_hom
-    (fieldRangeInflationMap_eq_towerMap iU)
-    (((TateCohomology.isoGroupCohomology 2).app (galUnits k U)).hom x)
+          (galUnits k U)).hom x) :=
+  sameDegreeUnramifiedCompositum_infU_toGroupOfCoeff ℤ hU hdegree x
 
 /-- Inflation from the general leg of the common compositum agrees, after the positive-degree
 comparison, with the ordinary cohomology map induced directly by the field embedding. -/
@@ -1663,113 +2610,24 @@ theorem sameDegreeUnramifiedCompositum_infL_toGroup
         (D.infL x) =
       groupCohomology.map (towerAutHom iL) (towerUnitsHom iL) 2
         (((TateCohomology.isoGroupCohomology 2).app
-          (galUnits k L)).hom x) := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iL := IsScalarTower.toAlgHom k L D.M
-  let EL := iL.fieldRange
-  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
-  letI : FiniteDimensional k EL :=
-    FiniteDimensional.of_injective eL.symm.toLinearMap (by
-      intro a b h
-      exact eL.symm.injective h)
-  letI : IsGalois k EL := IsGalois.of_algEquiv eL
-  change ((TateCohomology.isoGroupCohomology 2).app (galUnits k D.M)).hom
-    (tateInfH2IntermediateField EL ((tateTwoUnitsCongr eL).hom x)) = _
-  rw [tateInfH2IntermediateField_toGroup]
-  have hsource := ConcreteCategory.congr_hom (tateTwoUnitsCongr_toGroup eL) x
-  simp only [ConcreteCategory.comp_apply] at hsource
-  rw [hsource]
-  exact ConcreteCategory.congr_hom
-    (fieldRangeInflationMap_eq_towerMap iL)
-    (((TateCohomology.isoGroupCohomology 2).app (galUnits k L)).hom x)
+          (galUnits k L)).hom x) :=
+  sameDegreeUnramifiedCompositum_infL_toGroupOfCoeff ℤ hU hdegree x
 
 /-- Inflation from the unramified leg of the common compositum is injective. -/
 theorem sameDegreeUnramifiedCompositum_infU_injective
     (hU : IsUnramifiedLocalExt k U)
     (hdegree : Module.finrank k U = Module.finrank k L) :
     let D := sameDegreeUnramifiedCompositum hU hdegree
-    Function.Injective D.infU := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iU := IsScalarTower.toAlgHom k U D.M
-  let EU := iU.fieldRange
-  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
-  letI : FiniteDimensional k EU :=
-    FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
-  letI : IsGalois k EU := IsGalois.of_algEquiv eU
-  let N := EU.fixingSubgroup
-  letI : N.Normal := inferInstance
-  letI : Fintype N := Fintype.ofFinite N
-  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
-  have hfixed : IntermediateField.fixedField N = EU :=
-    IsGalois.fixedField_fixingSubgroup EU
-  let eQ : tateCohomology ((galUnits k D.M).quotientToInvariants N) 2 ≅
-      tateCohomology (galUnits k EU) 2 :=
-    tateTwoQuotientFixedFieldIso N ≪≫ eqToIso (by rw [hfixed])
-  let eSource : ↑(tateCohomology (galUnits k U) 2) ≃+
-      ↑(tateCohomology ((galUnits k D.M).quotientToInvariants N) 2) :=
-    (tateTwoUnitsCongr eU).toLinearEquiv.toAddEquiv.trans
-      eQ.symm.toLinearEquiv.toAddEquiv
-  have hinfU : D.infU =
-      (tateInfH2 (galUnits k D.M) N).hom.toAddMonoidHom.comp
-        eSource.toAddMonoidHom := by
-    rfl
-  change Function.Injective D.infU
-  rw [hinfU]
-  exact (tateH2InfRes_units N).1.comp eSource.injective
+    Function.Injective D.infU :=
+  sameDegreeUnramifiedCompositum_infU_injectiveOfCoeff ℤ hU hdegree
 
 /-- Inflation from the general leg of the common compositum is injective. -/
 theorem sameDegreeUnramifiedCompositum_infL_injective
     (hU : IsUnramifiedLocalExt k U)
     (hdegree : Module.finrank k U = Module.finrank k L) :
     let D := sameDegreeUnramifiedCompositum hU hdegree
-    Function.Injective D.infL := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iL := IsScalarTower.toAlgHom k L D.M
-  let EL := iL.fieldRange
-  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
-  letI : FiniteDimensional k EL :=
-    FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
-  letI : IsGalois k EL := IsGalois.of_algEquiv eL
-  let N := EL.fixingSubgroup
-  letI : N.Normal := inferInstance
-  letI : Fintype N := Fintype.ofFinite N
-  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
-  have hfixed : IntermediateField.fixedField N = EL :=
-    IsGalois.fixedField_fixingSubgroup EL
-  let eQ : tateCohomology ((galUnits k D.M).quotientToInvariants N) 2 ≅
-      tateCohomology (galUnits k EL) 2 :=
-    tateTwoQuotientFixedFieldIso N ≪≫ eqToIso (by rw [hfixed])
-  let eSource : ↑(tateCohomology (galUnits k L) 2) ≃+
-      ↑(tateCohomology ((galUnits k D.M).quotientToInvariants N) 2) :=
-    (tateTwoUnitsCongr eL).toLinearEquiv.toAddEquiv.trans
-      eQ.symm.toLinearEquiv.toAddEquiv
-  have hinfL : D.infL =
-      (tateInfH2 (galUnits k D.M) N).hom.toAddMonoidHom.comp
-        eSource.toAddMonoidHom := by
-    rfl
-  change Function.Injective D.infL
-  rw [hinfL]
-  exact (tateH2InfRes_units N).1.comp eSource.injective
-
-/-! ## Restriction--inflation comparison in the common compositum -/
+    Function.Injective D.infL :=
+  sameDegreeUnramifiedCompositum_infL_injectiveOfCoeff ℤ hU hdegree
 
 /-- Restriction of the `L`-inflation to the subgroup fixing `U` factors through inflation from
 the intersection with the subgroup fixing `L`.  This is the degree-two Tate transport of the
@@ -1805,57 +2663,8 @@ theorem tateTwo_res_inf_interchange
           ((Rep.res H.subtype (galUnits k D.M)).quotientToInvariants K) 2),
       (tateResH2 (galUnits k D.M) H).hom.toAddMonoidHom.comp D.infL =
         (tateInfH2 (Rep.res H.subtype (galUnits k D.M)) K).hom.toAddMonoidHom.comp
-          baseChangeRes := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iL := IsScalarTower.toAlgHom k L D.M
-  let EL := iL.fieldRange
-  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
-  letI : FiniteDimensional k EL :=
-    FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
-  letI : IsGalois k EL := IsGalois.of_algEquiv eL
-  let EU := (IsScalarTower.toAlgHom k U D.M).fieldRange
-  let NL := EL.fixingSubgroup
-  let H := EU.fixingSubgroup
-  let K := NL.comap H.subtype
-  letI : NL.Normal := inferInstance
-  letI : K.Normal := inferInstance
-  letI : Fintype NL := Fintype.ofFinite NL
-  letI : Fintype H := Fintype.ofFinite H
-  letI : Fintype (H ⧸ K) := Fintype.ofFinite (H ⧸ K)
-  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ NL) := Fintype.ofFinite _
-  have hfixed : IntermediateField.fixedField NL = EL :=
-    IsGalois.fixedField_fixingSubgroup EL
-  let eQ : tateCohomology ((galUnits k D.M).quotientToInvariants NL) 2 ≅
-      tateCohomology (galUnits k EL) 2 :=
-    tateTwoQuotientFixedFieldIso NL ≪≫ eqToIso (by rw [hfixed])
-  let eSource : ↥(tateCohomology (galUnits k L) 2) ≃+
-      ↥(tateCohomology ((galUnits k D.M).quotientToInvariants NL) 2) :=
-    (tateTwoUnitsCongr eL).toLinearEquiv.toAddEquiv.trans
-      eQ.symm.toLinearEquiv.toAddEquiv
-  have hinfL : D.infL =
-      (tateInfH2 (galUnits k D.M) NL).hom.toAddMonoidHom.comp
-        eSource.toAddMonoidHom := by
-    rfl
-  refine ⟨(tateResInfBaseChange (galUnits k D.M) NL H).comp
-    eSource.toAddMonoidHom, ?_⟩
-  rw [hinfL]
-  apply AddMonoidHom.ext
-  intro x
-  simp only [AddMonoidHom.comp_apply]
-  change (tateResH2 (galUnits k D.M) H)
-      (tateInfH2 (galUnits k D.M) NL (eSource x)) =
-    tateInfH2 (Rep.res H.subtype (galUnits k D.M)) K
-      (tateResInfBaseChange (galUnits k D.M) NL H (eSource x))
-  exact DFunLike.congr_fun
-    (tateResInfBaseChange_commutes (galUnits k D.M) NL H) (eSource x)
+          baseChangeRes :=
+  tateTwo_res_inf_interchangeOfCoeff ℤ hU hdegree
 
 /-- Inflation from the unramified leg of the common compositum has image equal to the kernel of
 restriction to the subgroup fixing that leg. -/
@@ -1873,45 +2682,8 @@ theorem tateTwo_inf_range_eq_ker_res
     let N := EU.fixingSubgroup
     letI : Fintype N := Fintype.ofFinite N
     Set.range D.infU =
-      {y | tateResH2 (galUnits k D.M) N y = 0} := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iU := IsScalarTower.toAlgHom k U D.M
-  let EU := iU.fieldRange
-  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
-  letI : FiniteDimensional k EU :=
-    FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
-  letI : IsGalois k EU := IsGalois.of_algEquiv eU
-  let N := EU.fixingSubgroup
-  letI : N.Normal := inferInstance
-  letI : Fintype N := Fintype.ofFinite N
-  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
-  have hfixed : IntermediateField.fixedField N = EU :=
-    IsGalois.fixedField_fixingSubgroup EU
-  let eQ : tateCohomology ((galUnits k D.M).quotientToInvariants N) 2 ≅
-      tateCohomology (galUnits k EU) 2 :=
-    tateTwoQuotientFixedFieldIso N ≪≫ eqToIso (by rw [hfixed])
-  let eSource : ↥(tateCohomology (galUnits k U) 2) ≃+
-      ↥(tateCohomology ((galUnits k D.M).quotientToInvariants N) 2) :=
-    (tateTwoUnitsCongr eU).toLinearEquiv.toAddEquiv.trans
-      eQ.symm.toLinearEquiv.toAddEquiv
-  have hinfU : D.infU =
-      (tateInfH2 (galUnits k D.M) N).hom.toAddMonoidHom.comp
-        eSource.toAddMonoidHom := by
-    rfl
-  have hExact : Function.Exact D.infU (tateResH2 (galUnits k D.M) N) := by
-    rw [hinfU]
-    exact exact_precomp_addEquiv eSource
-      (tateInfH2 (galUnits k D.M) N).hom.toAddMonoidHom
-      (tateResH2 (galUnits k D.M) N).hom.toAddMonoidHom
-      (tateH2InfRes_units N).2
-  ext y
-  exact (hExact y).symm
+      {y | tateResH2 (galUnits k D.M) N y = 0} :=
+  tateTwo_inf_range_eq_ker_resOfCoeff ℤ hU hdegree
 
 /-- Inflation from the general leg of the common compositum has image equal to the kernel of
 restriction to the subgroup fixing that leg. -/
@@ -1929,45 +2701,8 @@ theorem sameDegreeCompositum_infL_range_eq_ker_res
     let N := EL.fixingSubgroup
     letI : Fintype N := Fintype.ofFinite N
     Set.range D.infL =
-      {y | tateResH2 (galUnits k D.M) N y = 0} := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iL := IsScalarTower.toAlgHom k L D.M
-  let EL := iL.fieldRange
-  let eL : L ≃ₐ[k] EL := iL.equivFieldRange
-  letI : FiniteDimensional k EL :=
-    FiniteDimensional.of_injective eL.symm.toLinearMap eL.symm.injective
-  letI : IsGalois k EL := IsGalois.of_algEquiv eL
-  let N := EL.fixingSubgroup
-  letI : N.Normal := inferInstance
-  letI : Fintype N := Fintype.ofFinite N
-  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ N) := Fintype.ofFinite _
-  have hfixed : IntermediateField.fixedField N = EL :=
-    IsGalois.fixedField_fixingSubgroup EL
-  let eQ : tateCohomology ((galUnits k D.M).quotientToInvariants N) 2 ≅
-      tateCohomology (galUnits k EL) 2 :=
-    tateTwoQuotientFixedFieldIso N ≪≫ eqToIso (by rw [hfixed])
-  let eSource : ↥(tateCohomology (galUnits k L) 2) ≃+
-      ↥(tateCohomology ((galUnits k D.M).quotientToInvariants N) 2) :=
-    (tateTwoUnitsCongr eL).toLinearEquiv.toAddEquiv.trans
-      eQ.symm.toLinearEquiv.toAddEquiv
-  have hinfL : D.infL =
-      (tateInfH2 (galUnits k D.M) N).hom.toAddMonoidHom.comp
-        eSource.toAddMonoidHom := by
-    rfl
-  have hExact : Function.Exact D.infL (tateResH2 (galUnits k D.M) N) := by
-    rw [hinfL]
-    exact exact_precomp_addEquiv eSource
-      (tateInfH2 (galUnits k D.M) N).hom.toAddMonoidHom
-      (tateResH2 (galUnits k D.M) N).hom.toAddMonoidHom
-      (tateH2InfRes_units N).2
-  ext y
-  exact (hExact y).symm
+      {y | tateResH2 (galUnits k D.M) N y = 0} :=
+  sameDegreeCompositum_infL_range_eq_ker_resOfCoeff ℤ hU hdegree
 
 /-- Restriction of the unramified inflation to the subgroup fixing `L` factors through inflation
 from the intersection with the subgroup fixing `U`. -/
@@ -2002,56 +2737,7 @@ theorem tateTwo_res_infU_interchange
           ((Rep.res H.subtype (galUnits k D.M)).quotientToInvariants K) 2),
       (tateResH2 (galUnits k D.M) H).hom.toAddMonoidHom.comp D.infU =
         (tateInfH2 (Rep.res H.subtype (galUnits k D.M)) K).hom.toAddMonoidHom.comp
-          baseChangeRes := by
-  let D := sameDegreeUnramifiedCompositum hU hdegree
-  letI : Field D.M := D.fieldM
-  letI : Algebra k D.M := D.algebraKM
-  letI : Algebra L D.M := D.algebraLM
-  letI : Algebra U D.M := D.algebraUM
-  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
-  letI : IsScalarTower k L D.M := D.scalarTowerKLM
-  letI : IsScalarTower k U D.M := D.scalarTowerKUM
-  letI : IsGalois k D.M := D.isGaloisKM
-  let iU := IsScalarTower.toAlgHom k U D.M
-  let EU := iU.fieldRange
-  let eU : U ≃ₐ[k] EU := iU.equivFieldRange
-  letI : FiniteDimensional k EU :=
-    FiniteDimensional.of_injective eU.symm.toLinearMap eU.symm.injective
-  letI : IsGalois k EU := IsGalois.of_algEquiv eU
-  let EL := (IsScalarTower.toAlgHom k L D.M).fieldRange
-  let NU := EU.fixingSubgroup
-  let H := EL.fixingSubgroup
-  let K := NU.comap H.subtype
-  letI : NU.Normal := inferInstance
-  letI : K.Normal := inferInstance
-  letI : Fintype NU := Fintype.ofFinite NU
-  letI : Fintype H := Fintype.ofFinite H
-  letI : Fintype (H ⧸ K) := Fintype.ofFinite (H ⧸ K)
-  letI : Fintype ((D.M ≃ₐ[k] D.M) ⧸ NU) := Fintype.ofFinite _
-  have hfixed : IntermediateField.fixedField NU = EU :=
-    IsGalois.fixedField_fixingSubgroup EU
-  let eQ : tateCohomology ((galUnits k D.M).quotientToInvariants NU) 2 ≅
-      tateCohomology (galUnits k EU) 2 :=
-    tateTwoQuotientFixedFieldIso NU ≪≫ eqToIso (by rw [hfixed])
-  let eSource : ↥(tateCohomology (galUnits k U) 2) ≃+
-      ↥(tateCohomology ((galUnits k D.M).quotientToInvariants NU) 2) :=
-    (tateTwoUnitsCongr eU).toLinearEquiv.toAddEquiv.trans
-      eQ.symm.toLinearEquiv.toAddEquiv
-  have hinfU : D.infU =
-      (tateInfH2 (galUnits k D.M) NU).hom.toAddMonoidHom.comp
-        eSource.toAddMonoidHom := by
-    rfl
-  refine ⟨(tateResInfBaseChange (galUnits k D.M) NU H).comp
-    eSource.toAddMonoidHom, ?_⟩
-  rw [hinfU]
-  apply AddMonoidHom.ext
-  intro x
-  simp only [AddMonoidHom.comp_apply]
-  change (tateResH2 (galUnits k D.M) H)
-      (tateInfH2 (galUnits k D.M) NU (eSource x)) =
-    tateInfH2 (Rep.res H.subtype (galUnits k D.M)) K
-      (tateResInfBaseChange (galUnits k D.M) NU H (eSource x))
-  exact DFunLike.congr_fun
-    (tateResInfBaseChange_commutes (galUnits k D.M) NU H) (eSource x)
+          baseChangeRes :=
+  tateTwo_res_infU_interchangeOfCoeff ℤ hU hdegree
 
 end LocalFieldBasics
