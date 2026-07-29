@@ -33,6 +33,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-! ## Ĥ⁻² 端点の関手性 -/
 
 section MinusTwo
@@ -83,11 +85,62 @@ theorem tateMinusTwoTrivialMap_surjective {f : G →* G'}
 
 end MinusTwo
 
+/-! ## Ĥ⁻² 端点の関手性（任意の整数係数環上） -/
+
+section MinusTwoGeneral
+
+variable {R G G' G'' : Type u} [CommRing R] [IsIntegerRing R]
+  [Group G] [Group G'] [Group G'']
+  [Fintype G] [Fintype G'] [Fintype G'']
+
+/-- Ĥ⁻² 端点写像は合成と両立する（任意の整数係数環上）。 -/
+theorem tateMinusTwoTrivialMapGeneral_comp (f : G →* G') (g : G' →* G'') :
+    tateMinusTwoTrivialMapGeneral (R := R) (g.comp f) =
+      tateMinusTwoTrivialMapGeneral (R := R) f ≫
+        tateMinusTwoTrivialMapGeneral (R := R) g := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  apply tateMinusTwoTrivialIsoAbelianizationGeneral.injective
+  rw [tateMinusTwoTrivialIsoAbelianizationGeneral_map]
+  change _ = tateMinusTwoTrivialIsoAbelianizationGeneral
+    (tateMinusTwoTrivialMapGeneral (R := R) g
+      (tateMinusTwoTrivialMapGeneral (R := R) f x))
+  rw [tateMinusTwoTrivialIsoAbelianizationGeneral_map,
+    tateMinusTwoTrivialIsoAbelianizationGeneral_map]
+  rw [← Abelianization.map_comp]
+  rfl
+
+/-- 全射準同型の Ĥ⁻² 端点写像は全射（任意の整数係数環上）。 -/
+theorem tateMinusTwoTrivialMapGeneral_surjective {f : G →* G'}
+    (hf : Function.Surjective f) :
+    Function.Surjective (tateMinusTwoTrivialMapGeneral (R := R) f) := by
+  intro y
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_surjective
+    (Additive.toMul (α := Abelianization G')
+      (tateMinusTwoTrivialIsoAbelianizationGeneral y))
+  obtain ⟨g, rfl⟩ := hf h
+  refine ⟨tateMinusTwoTrivialIsoAbelianizationGeneral.symm
+    (Additive.ofMul (Abelianization.of g)), ?_⟩
+  apply tateMinusTwoTrivialIsoAbelianizationGeneral.injective
+  rw [tateMinusTwoTrivialIsoAbelianizationGeneral_map, AddEquiv.apply_symm_apply]
+  have hmap : (Abelianization.map f) (Abelianization.of g) =
+      Abelianization.of (f g) := Abelianization.map_of f g
+  calc
+    (Abelianization.map f).toAdditive (Additive.ofMul (Abelianization.of g)) =
+        Additive.ofMul (Abelianization.of (f g)) := congrArg Additive.ofMul hmap
+    _ = Additive.ofMul (Additive.toMul (α := Abelianization G')
+        (tateMinusTwoTrivialIsoAbelianizationGeneral y)) :=
+      congrArg Additive.ofMul hh
+    _ = tateMinusTwoTrivialIsoAbelianizationGeneral y := rfl
+
+end MinusTwoGeneral
+
 /-! ## cross-base の度 0 端点 -/
 
 section CrossEndpoints
 
-variable {K L U W : Type} [Field K] [Field L] [Field U] [Field W]
+variable {K L U W : Type u} [Field K] [Field L] [Field U] [Field W]
   [Algebra K L] [FiniteDimensional K L]
   [Algebra K U] [FiniteDimensional K U]
   [Algebra K W] [FiniteDimensional K W]
@@ -148,6 +201,18 @@ noncomputable def crossNormQuotientCoresModule :
         Additive.ofMul ((q x.toMul) ^ n)
       rw [map_zpow] }
 
+end CrossEndpoints
+
+section CrossTateEndpoints
+
+variable {K L U W : Type} [Field K] [Field L] [Field U] [Field W]
+  [Algebra K L] [FiniteDimensional K L]
+  [Algebra K U] [FiniteDimensional K U]
+  [Algebra K W] [FiniteDimensional K W]
+  [Algebra L W] [FiniteDimensional L W]
+  [Algebra U W] [FiniteDimensional U W]
+  [IsScalarTower K L W] [IsScalarTower K U W]
+
 /-- **cross-base の度 0 Tate corestriction**（norm-quotient 座標）。 -/
 noncomputable def tateZeroUnitsCrossCores
     [IsGalois K U] [IsGalois L W] :
@@ -173,7 +238,57 @@ omit [FiniteDimensional K W] in
       (eW.hom x))) = _
   exact eU.inv_hom_id_apply _
 
-end CrossEndpoints
+end CrossTateEndpoints
+
+/-! ## cross-base の度 0 端点（任意の整数係数環上） -/
+
+section CrossEndpointsOfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {K L U W : Type u} [Field K] [Field L] [Field U] [Field W]
+  [Algebra K L] [FiniteDimensional K L]
+  [Algebra K U] [FiniteDimensional K U]
+  [Algebra K W] [FiniteDimensional K W]
+  [Algebra L W] [FiniteDimensional L W]
+  [Algebra U W] [FiniteDimensional U W]
+  [IsScalarTower K L W] [IsScalarTower K U W]
+
+/-- cross-base corestriction の `R`-線形化。 -/
+noncomputable def crossNormQuotientCoresModuleOfCoeff :
+    ModuleCat.of R
+        (Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := W)).range)) ⟶
+      ModuleCat.of R
+        (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := U)).range)) :=
+  ModuleCat.ofHom (coeffAddLinearMap
+    (MonoidHom.toAdditive
+      (crossNormQuotientCores (K := K) (L := L) (U := U) (W := W))))
+
+/-- **cross-base の度 0 Tate corestriction**（任意の整数係数環上・norm-quotient 座標）。 -/
+noncomputable def tateZeroUnitsCrossCoresOfCoeff
+    [IsGalois K U] [IsGalois L W] :
+    tateCohomology (galUnitsOfCoeff R L W) 0 ⟶
+      tateCohomology (galUnitsOfCoeff R K U) 0 :=
+  (tate_zero_units_iso_normQuotientOfCoeff R (k := L) (L := W)).hom ≫
+    crossNormQuotientCoresModuleOfCoeff R (K := K) (L := L) (U := U) (W := W) ≫
+    (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := U)).inv
+
+omit [FiniteDimensional K W] in
+/-- norm-quotient 座標での表示。 -/
+@[simp] theorem tateZeroUnitsCrossCoresOfCoeff_normQuotient
+    [IsGalois K U] [IsGalois L W]
+    (x : tateCohomology (galUnitsOfCoeff R L W) 0) :
+    (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := U)).hom
+        (tateZeroUnitsCrossCoresOfCoeff R (K := K) (L := L) (U := U) (W := W) x) =
+      crossNormQuotientCoresModuleOfCoeff R (K := K) (L := L) (U := U) (W := W)
+        ((tate_zero_units_iso_normQuotientOfCoeff R (k := L) (L := W)).hom x) := by
+  let eW := tate_zero_units_iso_normQuotientOfCoeff R (k := L) (L := W)
+  let eU := tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := U)
+  change eU.hom (eU.inv
+    (crossNormQuotientCoresModuleOfCoeff R (K := K) (L := L) (U := U) (W := W)
+      (eW.hom x))) = _
+  exact eU.inv_hom_id_apply _
+
+end CrossEndpointsOfCoeff
 
 /-! ## cross-base 版 Nakayama 正方形（層降下の抽象形） -/
 
@@ -388,5 +503,212 @@ theorem fundamentalClassGeneral_nakayamaMap_crossCores
       rw [← h3]
 
 end CrossSquare
+
+/-! ## cross-base 版 Nakayama 正方形（任意の整数係数環上） -/
+
+section CrossSquareOfCoeff
+
+variable (Rc : Type u) [CommRing Rc] [IsIntegerCoeffRing Rc]
+variable {K L U W : Type u}
+  [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+  [Field W] [ValuativeRel W] [TopologicalSpace W] [IsNonarchimedeanLocalField W]
+  [Algebra K L] [FiniteDimensional K L] [ValuativeExtension K L]
+  [Algebra K U] [FiniteDimensional K U] [IsGalois K U] [ValuativeExtension K U]
+  [Algebra K W] [FiniteDimensional K W] [ValuativeExtension K W]
+  [Algebra L W] [FiniteDimensional L W] [IsGalois L W] [ValuativeExtension L W]
+  [Algebra U W] [FiniteDimensional U W]
+  [IsScalarTower K L W] [IsScalarTower K U W]
+
+set_option maxHeartbeats 1600000 in
+-- 屋根の letI 束が大きいため既定値では elaborate しきれない。
+set_option synthInstance.maxHeartbeats 400000 in
+/-- **cross-base 版 Nakayama 正方形（任意の整数係数環上）**: 制限準同型に沿った `Ĥ⁻²` の
+押し出しと `u_{U/K}` の Nakayama 写像の合成は、`u_{W/L}` の Nakayama 写像と cross-base
+corestriction の合成に一致する。compositum 条件も p 進パッケージも不要。p 進パッケージを外すと
+正標数も射程に入るため、`L/K` の分離性のみ明示的に仮定する。 -/
+theorem fundamentalClassGeneralOfCoeff_nakayamaMap_crossCores
+    [Algebra.IsSeparable K L] :
+    tateMinusTwoTrivialMapGeneral (R := Rc)
+        (compositumRestrictionHom (k := K) (L := L) (U := U) (M := W)) ≫
+      nakayamaMapGeneral (galUnitsOfCoeff Rc K U)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc K U) =
+    nakayamaMapGeneral (galUnitsOfCoeff Rc L W)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc L W) ≫
+      tateZeroUnitsCrossCoresOfCoeff Rc (K := K) (L := L) (U := U) (W := W) := by
+  classical
+  letI : Algebra.IsSeparable K W := Algebra.IsSeparable.trans K L W
+  -- 屋根 Ro := W の K 上正規閉包
+  letI : Algebra.IsAlgebraic K W := Algebra.IsAlgebraic.of_finite K W
+  letI : Algebra.IsAlgebraic K (AlgebraicClosure W) :=
+    Algebra.IsAlgebraic.trans K (AlgebraicClosure W) (S := W)
+  letI : IsAlgClosure K (AlgebraicClosure W) :=
+    ⟨inferInstance, inferInstance⟩
+  let Ro : Type u := ↥(IntermediateField.normalClosure K W (AlgebraicClosure W))
+  have hsepRo : IntermediateField.normalClosure K W (AlgebraicClosure W) ≤
+      separableClosure K (AlgebraicClosure W) :=
+    normalClosure_le_iff.2 fun i =>
+      have : Algebra.IsSeparable K i.fieldRange :=
+        AlgEquiv.Algebra.isSeparable (AlgEquiv.ofInjectiveField i)
+      le_separableClosure K (AlgebraicClosure W) _
+  letI : Algebra.IsSeparable K Ro :=
+    (le_separableClosure_iff K (AlgebraicClosure W) _).1 hsepRo
+  letI : IsGalois K Ro := ⟨⟩
+  letI : Algebra L Ro := ((algebraMap W Ro).comp (algebraMap L W)).toAlgebra
+  letI : IsScalarTower L W Ro := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : IsScalarTower K L Ro := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap K Ro x = algebraMap W Ro (algebraMap L W (algebraMap K L x))
+    rw [← IsScalarTower.algebraMap_apply K L W,
+      ← IsScalarTower.algebraMap_apply K W Ro]
+  letI : Algebra U Ro := ((algebraMap W Ro).comp (algebraMap U W)).toAlgebra
+  letI : IsScalarTower U W Ro := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : IsScalarTower K U Ro := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap K Ro x = algebraMap W Ro (algebraMap U W (algebraMap K U x))
+    rw [← IsScalarTower.algebraMap_apply K U W,
+      ← IsScalarTower.algebraMap_apply K W Ro]
+  letI : FiniteDimensional L Ro := FiniteDimensional.right K L Ro
+  letI : FiniteDimensional U Ro := FiniteDimensional.right K U Ro
+  letI : FiniteDimensional W Ro := FiniteDimensional.right K W Ro
+  letI : IsGalois L Ro := IsGalois.tower_top_of_isGalois K L Ro
+  letI : IsGalois U Ro := IsGalois.tower_top_of_isGalois K U Ro
+  letI : IsGalois W Ro := IsGalois.tower_top_of_isGalois K W Ro
+  let PR := finiteExtensionLocalPackage K Ro
+  letI : ValuativeRel Ro := PR.valuativeRelE
+  letI : TopologicalSpace Ro := PR.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField Ro := PR.localFieldE
+  letI : ValuativeExtension K Ro := PR.valuativeExtensionKE
+  letI : ValuativeExtension W Ro :=
+    valuativeExtension_of_local_tower_general (K := K) (E := W) (M := Ro)
+  letI : ValuativeExtension L Ro :=
+    valuativeExtension_trans_of_tower (A := L) (K := W) (E := Ro)
+  -- 記号
+  let φUW := compositumRestrictionHom (k := K) (L := L) (U := U) (M := W)
+  let φR := compositumRestrictionHom (k := K) (L := L) (U := Ro) (M := Ro)
+  let twU := towerAutHom (IsScalarTower.toAlgHom K U Ro)
+  let twW := towerAutHom (IsScalarTower.toAlgHom L W Ro)
+  -- 群論的可換: 屋根から U への 2 経路
+  have hgroup : twU.comp φR = φUW.comp twW := by
+    apply MonoidHom.ext
+    intro σ
+    apply AlgEquiv.ext
+    intro w
+    apply (algebraMap U Ro).injective
+    have hL : algebraMap U Ro (twU (φR σ) w) = (φR σ) (algebraMap U Ro w) :=
+      towerAutHom_commutes (IsScalarTower.toAlgHom K U Ro) (φR σ) w
+    have hφR : ∀ z : Ro, φR σ z = σ z := fun z =>
+      compositumRestrictionHom_commutes (k := K) (L := L) (U := Ro) (W := Ro) σ z
+    have hφUW : algebraMap U W (φUW (twW σ) w) = (twW σ) (algebraMap U W w) :=
+      compositumRestrictionHom_commutes (k := K) (L := L) (U := U) (W := W)
+        (twW σ) w
+    have htwW : algebraMap W Ro ((twW σ) (algebraMap U W w)) =
+        σ (algebraMap W Ro (algebraMap U W w)) :=
+      towerAutHom_commutes (IsScalarTower.toAlgHom L W Ro) σ (algebraMap U W w)
+    calc
+      algebraMap U Ro ((twU.comp φR) σ w) = (φR σ) (algebraMap U Ro w) := hL
+      _ = σ (algebraMap U Ro w) := hφR _
+      _ = σ (algebraMap W Ro (algebraMap U W w)) := by
+        rw [IsScalarTower.algebraMap_apply U W Ro]
+      _ = algebraMap W Ro ((twW σ) (algebraMap U W w)) := htwW.symm
+      _ = algebraMap W Ro (algebraMap U W (φUW (twW σ) w)) := by rw [hφUW]
+      _ = algebraMap U Ro ((φUW.comp twW) σ w) := by
+        rw [← IsScalarTower.algebraMap_apply U W Ro]
+        rfl
+  -- ノルム側可換: 商レベル
+  have hnorm : tateZeroUnitsCorestrictionOfCoeff Rc (K := K) (L := L) (N := Ro) ≫
+      tateZeroUnitsDeflationOfCoeff Rc (K := K) (E := U) (M := Ro) =
+    tateZeroUnitsDeflationOfCoeff Rc (K := L) (E := W) (M := Ro) ≫
+      tateZeroUnitsCrossCoresOfCoeff Rc (K := K) (L := L) (U := U) (W := W) := by
+    have hq : ∀ t : Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := Ro)).range),
+        normQuotientTransitionModuleOfCoeff Rc (K := K) (E := U) (M := Ro)
+            (normQuotientCorestrictionModuleOfCoeff Rc (K := K) (L := L) (N := Ro) t) =
+          crossNormQuotientCoresModuleOfCoeff Rc (K := K) (L := L) (U := U) (W := W)
+            (normQuotientTransitionModuleOfCoeff Rc (K := L) (E := W) (M := Ro) t) := by
+      intro t
+      obtain ⟨x, hx⟩ := QuotientGroup.mk_surjective
+        (Additive.toMul (α := Lˣ ⧸ (fieldNormUnits (k := L) (L := Ro)).range) t)
+      have ht : t = Additive.ofMul
+          ((QuotientGroup.mk' (fieldNormUnits (k := L) (L := Ro)).range) x) := by
+        rw [QuotientGroup.mk'_apply, hx]
+        rfl
+      rw [ht]
+      rfl
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro z
+    change tateZeroUnitsDeflationOfCoeff Rc (K := K) (E := U) (M := Ro)
+        (tateZeroUnitsCorestrictionOfCoeff Rc (K := K) (L := L) (N := Ro) z) =
+      tateZeroUnitsCrossCoresOfCoeff Rc (K := K) (L := L) (U := U) (W := W)
+        (tateZeroUnitsDeflationOfCoeff Rc (K := L) (E := W) (M := Ro) z)
+    apply (ModuleCat.mono_iff_injective
+      (tate_zero_units_iso_normQuotientOfCoeff Rc (k := K) (L := U)).hom).mp inferInstance
+    rw [tateZeroUnitsDeflationOfCoeff_normQuotient,
+      tateZeroUnitsCorestrictionOfCoeff_normQuotient,
+      tateZeroUnitsCrossCoresOfCoeff_normQuotient,
+      tateZeroUnitsDeflationOfCoeff_normQuotient]
+    exact hq ((tate_zero_units_iso_normQuotientOfCoeff Rc (k := L) (L := Ro)).hom z)
+  -- Ĥ⁻² 全射で貼り合わせ
+  have hsurj : Function.Surjective twW := by
+    change Function.Surjective (towerAutHom (IsScalarTower.toAlgHom L W Ro))
+    rw [towerAutHom_scalarTower_eq_restrictNormalHom]
+    exact AlgEquiv.restrictNormalHom_surjective (F := L) (K₁ := W) (E := Ro)
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro y₀
+  obtain ⟨y, rfl⟩ := tateMinusTwoTrivialMapGeneral_surjective (R := Rc) hsurj y₀
+  -- 5 枚の正方形の要素ごとの貼り合わせ
+  have h1 := ConcreteCategory.congr_hom
+    (fundamentalClassGeneralOfCoeff_nakayamaMap_corestriction Rc
+      (K := K) (L := L) (N := Ro)) y
+  have h2 := ConcreteCategory.congr_hom
+    (fundamentalClassGeneralOfCoeff_nakayamaMap_tower Rc (K := K) (E := U) (M := Ro))
+    (tateMinusTwoTrivialMapGeneral (R := Rc) φR y)
+  have h3 := ConcreteCategory.congr_hom
+    (fundamentalClassGeneralOfCoeff_nakayamaMap_tower Rc (K := L) (E := W) (M := Ro)) y
+  have hnormE := ConcreteCategory.congr_hom hnorm
+    (nakayamaMapGeneral (galUnitsOfCoeff Rc L Ro)
+      (fundamentalClassGeneralOfCoeff_of_localField Rc L Ro) y)
+  have hcomp1 := ConcreteCategory.congr_hom
+    (tateMinusTwoTrivialMapGeneral_comp (R := Rc) twW φUW) y
+  have hcomp2 := ConcreteCategory.congr_hom
+    (tateMinusTwoTrivialMapGeneral_comp (R := Rc) φR twU) y
+  simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply]
+    at h1 h2 h3 hnormE hcomp1 hcomp2
+  have hgroupT : tateMinusTwoTrivialMapGeneral (R := Rc) (φUW.comp twW) y =
+      tateMinusTwoTrivialMapGeneral (R := Rc) (twU.comp φR) y := by
+    rw [hgroup]
+  calc
+    nakayamaMapGeneral (galUnitsOfCoeff Rc K U)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc K U)
+        (tateMinusTwoTrivialMapGeneral (R := Rc) φUW
+          (tateMinusTwoTrivialMapGeneral (R := Rc) twW y)) =
+      nakayamaMapGeneral (galUnitsOfCoeff Rc K U)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc K U)
+        (tateMinusTwoTrivialMapGeneral (R := Rc) (φUW.comp twW) y) := by rw [hcomp1]
+    _ = nakayamaMapGeneral (galUnitsOfCoeff Rc K U)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc K U)
+        (tateMinusTwoTrivialMapGeneral (R := Rc) twU
+          (tateMinusTwoTrivialMapGeneral (R := Rc) φR y)) := by
+      rw [hgroupT, hcomp2]
+    _ = tateZeroUnitsDeflationOfCoeff Rc (K := K) (E := U) (M := Ro)
+        (nakayamaMapGeneral (galUnitsOfCoeff Rc K Ro)
+          (fundamentalClassGeneralOfCoeff_of_localField Rc K Ro)
+          (tateMinusTwoTrivialMapGeneral (R := Rc) φR y)) := h2
+    _ = tateZeroUnitsDeflationOfCoeff Rc (K := K) (E := U) (M := Ro)
+        (tateZeroUnitsCorestrictionOfCoeff Rc (K := K) (L := L) (N := Ro)
+          (nakayamaMapGeneral (galUnitsOfCoeff Rc L Ro)
+            (fundamentalClassGeneralOfCoeff_of_localField Rc L Ro) y)) := by
+      rw [h1]
+    _ = tateZeroUnitsCrossCoresOfCoeff Rc (K := K) (L := L) (U := U) (W := W)
+        (tateZeroUnitsDeflationOfCoeff Rc (K := L) (E := W) (M := Ro)
+          (nakayamaMapGeneral (galUnitsOfCoeff Rc L Ro)
+            (fundamentalClassGeneralOfCoeff_of_localField Rc L Ro) y)) := hnormE
+    _ = tateZeroUnitsCrossCoresOfCoeff Rc (K := K) (L := L) (U := U) (W := W)
+        (nakayamaMapGeneral (galUnitsOfCoeff Rc L W)
+          (fundamentalClassGeneralOfCoeff_of_localField Rc L W)
+          (tateMinusTwoTrivialMapGeneral (R := Rc) twW y)) := by
+      rw [← h3]
+
+end CrossSquareOfCoeff
 
 end LocalFieldBasics

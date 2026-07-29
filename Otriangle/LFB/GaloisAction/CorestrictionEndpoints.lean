@@ -1,5 +1,6 @@
 import Otriangle.LFB.Extension.FieldNorm
 import Otriangle.LFB.GaloisAction.GaloisDeepUnits
+import Otriangle.LFB.GaloisAction.NormQuotientOfCoeff
 
 /-!
 # Corestriction endpoints for the restriction-side Nakayama square
@@ -26,9 +27,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 section CorestrictionEndpoints
 
-variable {K L N : Type} [Field K] [Field L] [Field N]
+variable {K L N : Type u} [Field K] [Field L] [Field N]
   [Algebra K L] [FiniteDimensional K L]
   [Algebra K N] [FiniteDimensional K N]
   [Algebra L N] [FiniteDimensional L N] [IsScalarTower K L N]
@@ -87,6 +90,15 @@ noncomputable def normQuotientCorestrictionModule :
         Additive.ofMul ((q x.toMul) ^ n)
       rw [map_zpow] }
 
+end CorestrictionEndpoints
+
+section CorestrictionTateEndpoints
+
+variable {K L N : Type} [Field K] [Field L] [Field N]
+  [Algebra K L] [FiniteDimensional K L]
+  [Algebra K N] [FiniteDimensional K N]
+  [Algebra L N] [FiniteDimensional L N] [IsScalarTower K L N]
+
 /-- **度 0 Tate corestriction**（norm-quotient 座標で定義）。 -/
 noncomputable def tateZeroUnitsCorestriction
     [IsGalois K N] [IsGalois L N] :
@@ -111,13 +123,58 @@ noncomputable def tateZeroUnitsCorestriction
       (eL.hom x))) = _
   exact eK.inv_hom_id_apply _
 
-end CorestrictionEndpoints
+end CorestrictionTateEndpoints
+
+/-! ## 度 0 corestriction（任意の整数係数環上） -/
+
+section CorestrictionEndpointsOfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {K L N : Type u} [Field K] [Field L] [Field N]
+  [Algebra K L] [FiniteDimensional K L]
+  [Algebra K N] [FiniteDimensional K N]
+  [Algebra L N] [FiniteDimensional L N] [IsScalarTower K L N]
+
+/-- corestriction の `R`-線形化。 -/
+noncomputable def normQuotientCorestrictionModuleOfCoeff :
+    ModuleCat.of R
+        (Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := N)).range)) ⟶
+      ModuleCat.of R
+        (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range)) :=
+  ModuleCat.ofHom (coeffAddLinearMap
+    (MonoidHom.toAdditive (normQuotientCorestriction (K := K) (L := L) (N := N))))
+
+/-- **度 0 Tate corestriction**（任意の整数係数環上・norm-quotient 座標で定義）。 -/
+noncomputable def tateZeroUnitsCorestrictionOfCoeff
+    [IsGalois K N] [IsGalois L N] :
+    tateCohomology (galUnitsOfCoeff R L N) 0 ⟶
+      tateCohomology (galUnitsOfCoeff R K N) 0 :=
+  (tate_zero_units_iso_normQuotientOfCoeff R (k := L) (L := N)).hom ≫
+    normQuotientCorestrictionModuleOfCoeff R (K := K) (L := L) (N := N) ≫
+    (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := N)).inv
+
+/-- norm-quotient 座標では度 0 corestriction はノルム誘導の商写像そのもの。 -/
+@[simp] theorem tateZeroUnitsCorestrictionOfCoeff_normQuotient
+    [IsGalois K N] [IsGalois L N]
+    (x : tateCohomology (galUnitsOfCoeff R L N) 0) :
+    (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := N)).hom
+        (tateZeroUnitsCorestrictionOfCoeff R (K := K) (L := L) (N := N) x) =
+      normQuotientCorestrictionModuleOfCoeff R (K := K) (L := L) (N := N)
+        ((tate_zero_units_iso_normQuotientOfCoeff R (k := L) (L := N)).hom x) := by
+  let eL := tate_zero_units_iso_normQuotientOfCoeff R (k := L) (L := N)
+  let eK := tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := N)
+  change eK.hom (eK.inv
+    (normQuotientCorestrictionModuleOfCoeff R (K := K) (L := L) (N := N)
+      (eL.hom x))) = _
+  exact eK.inv_hom_id_apply _
+
+end CorestrictionEndpointsOfCoeff
 
 /-! ## 剰余類代表によるノルム分解（C2' — chain 橋の新規計算） -/
 
 section CosetNorm
 
-variable {K L N : Type} [Field K] [Field L] [Field N]
+variable {K L N : Type u} [Field K] [Field L] [Field N]
   [Algebra K L] [FiniteDimensional K L]
   [Algebra K N] [FiniteDimensional K N] [IsGalois K N]
   [Algebra L N] [FiniteDimensional L N] [IsScalarTower K L N]

@@ -1,5 +1,6 @@
 import Otriangle.LFB.Extension.FieldNorm
 import Otriangle.LFB.GaloisAction.GaloisDeepUnits
+import Otriangle.LFB.GaloisAction.NormQuotientOfCoeff
 
 /-!
 # Finite Artin naturality endpoints
@@ -15,9 +16,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 section DeflationEndpoints
 
-variable {K E M : Type} [Field K] [Field E] [Field M]
+variable {K E M : Type u} [Field K] [Field E] [Field M]
   [Algebra K E] [FiniteDimensional K E]
   [Algebra K M] [FiniteDimensional K M]
   [Algebra E M] [FiniteDimensional E M] [IsScalarTower K E M]
@@ -68,6 +71,15 @@ noncomputable def normQuotientTransitionModule :
         Additive.ofMul ((q x.toMul) ^ n)
       rw [map_zpow] }
 
+end DeflationEndpoints
+
+section DeflationTateEndpoints
+
+variable {K E M : Type} [Field K] [Field E] [Field M]
+  [Algebra K E] [FiniteDimensional K E]
+  [Algebra K M] [FiniteDimensional K M]
+  [Algebra E M] [FiniteDimensional E M] [IsScalarTower K E M]
+
 /-- Degree-zero Tate deflation in a finite Galois tower, defined in norm-quotient coordinates. -/
 noncomputable def tateZeroUnitsDeflation
     [IsGalois K E] [IsGalois K M] :
@@ -93,11 +105,58 @@ transition. -/
       (eM.hom x))) = _
   exact eE.inv_hom_id_apply _
 
-end DeflationEndpoints
+end DeflationTateEndpoints
+
+/-! ## Degree-zero deflation over an arbitrary integer coefficient ring -/
+
+section DeflationEndpointsOfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {K E M : Type u} [Field K] [Field E] [Field M]
+  [Algebra K E] [FiniteDimensional K E]
+  [Algebra K M] [FiniteDimensional K M]
+  [Algebra E M] [FiniteDimensional E M] [IsScalarTower K E M]
+
+/-- The `R`-linear map underlying the canonical transition of norm quotients. -/
+noncomputable def normQuotientTransitionModuleOfCoeff :
+    ModuleCat.of R
+        (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := M)).range)) ⟶
+      ModuleCat.of R
+        (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range)) :=
+  ModuleCat.ofHom (coeffAddLinearMap
+    (MonoidHom.toAdditive (normQuotientTransition (K := K) (E := E) (M := M))))
+
+/-- Degree-zero Tate deflation in a finite Galois tower over an arbitrary integer coefficient
+ring, defined in norm-quotient coordinates. -/
+noncomputable def tateZeroUnitsDeflationOfCoeff
+    [IsGalois K E] [IsGalois K M] :
+    tateCohomology (galUnitsOfCoeff R K M) 0 ⟶
+      tateCohomology (galUnitsOfCoeff R K E) 0 :=
+  (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := M)).hom ≫
+    normQuotientTransitionModuleOfCoeff R (K := K) (E := E) (M := M) ≫
+    (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := E)).inv
+
+/-- In norm-quotient coordinates, degree-zero Tate deflation is exactly the canonical quotient
+transition. -/
+@[simp] theorem tateZeroUnitsDeflationOfCoeff_normQuotient
+    [IsGalois K E] [IsGalois K M]
+    (x : tateCohomology (galUnitsOfCoeff R K M) 0) :
+    (tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := E)).hom
+        (tateZeroUnitsDeflationOfCoeff R (K := K) (E := E) (M := M) x) =
+      normQuotientTransitionModuleOfCoeff R (K := K) (E := E) (M := M)
+        ((tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := M)).hom x) := by
+  let eM := tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := M)
+  let eE := tate_zero_units_iso_normQuotientOfCoeff R (k := K) (L := E)
+  change eE.hom (eE.inv
+    (normQuotientTransitionModuleOfCoeff R (K := K) (E := E) (M := M)
+      (eM.hom x))) = _
+  exact eE.inv_hom_id_apply _
+
+end DeflationEndpointsOfCoeff
 
 section TowerRestriction
 
-variable {K E M : Type} [Field K] [Field E] [Field M]
+variable {K E M : Type*} [Field K] [Field E] [Field M]
   [Algebra K E] [FiniteDimensional K E] [IsGalois K E]
   [Algebra K M]
   [Algebra E M] [IsScalarTower K E M]
