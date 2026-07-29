@@ -17,7 +17,9 @@ open scoped ValuativeRel
 
 namespace LocalFieldBasics
 
-variable {K N : Type}
+universe u
+
+variable {K N : Type u}
   [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
   [Field N] [ValuativeRel N] [TopologicalSpace N]

@@ -150,6 +150,78 @@ theorem fundamentalClassGeneralOfCoeff_of_localField_restrictionOrder :
   rw [hcard]
   exact fundamentalClassGeneralOfCoeff_of_localField_addOrderOf R
 
+/-- **The general fundamental class over an integer coefficient ring is a Tate fundamental
+class**: after restriction to every finite subgroup, it generates the entire degree-two Tate
+cohomology group.  This is `fundamentalClassGeneral_isTateFundamentalClass` for a base field in
+any universe. -/
+theorem fundamentalClassGeneralOfCoeff_isTateFundamentalClass
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    IsTateFundamentalClass (galUnitsOfCoeff R k L)
+      (fundamentalClassGeneralOfCoeff_of_localField R k L) :=
+  IsTateFundamentalClass.of_restrictionOrder_of_card_le
+    (galUnitsOfCoeff R k L) (fundamentalClassGeneralOfCoeff_of_localField R k L)
+    (fun H => tateTwoUnitsRestrictFiniteOfCoeff R p H)
+    (fun H => tateTwoUnitsRestrictCardLeOfCoeff R p H)
+    (fundamentalClassGeneralOfCoeff_of_localField_restrictionOrder R k L)
+
+/-- **The Tate--Nakayama dimension shift attached to the general local fundamental class over an
+integer coefficient ring is bijective.**  This is
+`fundamentalClassGeneral_nakayamaDimensionShift_bijective` for a base field in any universe. -/
+theorem fundamentalClassGeneralOfCoeff_nakayamaDimensionShift_bijective
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    Function.Bijective
+      (nakayamaDimensionShift (galUnitsOfCoeff R k L)
+        (fundamentalClassGeneralOfCoeff_of_localField R k L)) :=
+  nakayamaDimensionShift_galUnitsOfCoeff_bijective_of_restrictionOrder_auto R p
+    (fundamentalClassGeneralOfCoeff_of_localField R k L)
+    (fundamentalClassGeneralOfCoeff_of_localField_restrictionOrder R k L)
+
+variable (k L) in
+/-- **The concrete general local Tate--Nakayama isomorphism over an integer coefficient ring**,
+attached to the canonical descended fundamental class.  This is `tateNakayamaLocalGeneralIso` for
+a base field in any universe. -/
+noncomputable def tateNakayamaLocalGeneralIsoOfCoeff
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    tateCohomology (Rep.trivial R (L ≃ₐ[k] L) (ULift.{u} R)) (-2) ≅
+      tateCohomology (galUnitsOfCoeff R k L) 0 := by
+  let f := nakayamaDimensionShift (galUnitsOfCoeff R k L)
+    (fundamentalClassGeneralOfCoeff_of_localField R k L)
+  have hf : Function.Bijective f :=
+    fundamentalClassGeneralOfCoeff_nakayamaDimensionShift_bijective R p
+  letI : Mono f := (ModuleCat.mono_iff_injective f).2 hf.1
+  letI : Epi f := (ModuleCat.epi_iff_surjective f).2 hf.2
+  letI : IsIso f := isIso_of_mono_of_epi f
+  exact asIso f
+
+variable (k L) in
+/-- The forward map of the concrete general Tate--Nakayama isomorphism over an integer coefficient
+ring is the canonical dimension-shifting morphism attached to the descended fundamental class. -/
+@[simp] theorem tateNakayamaLocalGeneralIsoOfCoeff_hom
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (tateNakayamaLocalGeneralIsoOfCoeff R k L p).hom =
+      nakayamaDimensionShift (galUnitsOfCoeff R k L)
+        (fundamentalClassGeneralOfCoeff_of_localField R k L) := rfl
+
+variable (k L) in
+/-- The general local Tate--Nakayama isomorphism over an integer coefficient ring, retained as an
+existence wrapper.  This is `tateNakayama_local_general` for a base field in any universe. -/
+theorem tateNakayama_local_generalOfCoeff
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    Nonempty
+      (tateCohomology (Rep.trivial R (L ≃ₐ[k] L) (ULift.{u} R)) (-2) ≅
+        tateCohomology (galUnitsOfCoeff R k L) 0) :=
+  ⟨tateNakayamaLocalGeneralIsoOfCoeff R k L p⟩
+
 end OfCoeff
 
 end LocalFieldBasics

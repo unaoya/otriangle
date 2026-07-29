@@ -22,7 +22,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {K N : Type}
+universe u
+
+variable {K N : Type u}
   [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
   [Field N] [ValuativeRel N] [TopologicalSpace N]
@@ -556,7 +558,7 @@ theorem finiteRamificationGroup_terminates
 
 /-- A group is a p-group when the kernel and range of a homomorphism are p-groups. -/
 private theorem isPGroup_of_ker_range
-    {G A : Type} [Group G] [Group A] (p : ℕ) (f : G →* A)
+    {G A : Type*} [Group G] [Group A] (p : ℕ) (f : G →* A)
     (hker : IsPGroup p f.ker) (hrange : IsPGroup p f.range) :
     IsPGroup p G := by
   intro g

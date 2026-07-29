@@ -17,9 +17,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 section ValuationBridges
 
-variable {k L : Type} [Field k] [Field L] [ValuativeRel L] [Algebra k L]
+variable {k L : Type u} [Field k] [Field L] [ValuativeRel L] [Algebra k L]
 
 /-- The valuation of `L` restricted to the fixed field `Lᴴ`.
 
@@ -63,7 +65,7 @@ end ValuationBridges
 
 section FixedFieldTopology
 
-variable {k L : Type}
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [ValuativeExtension k L]
@@ -139,7 +141,7 @@ end FixedFieldTopology
 
 section FixedFieldClosed
 
-variable {k L : Type}
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]
@@ -190,7 +192,7 @@ end FixedFieldClosed
 
 section FixedFieldNontrivial
 
-variable {k L : Type}
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [Algebra k L] [ValuativeExtension k L]
 
@@ -215,7 +217,7 @@ end FixedFieldNontrivial
 
 section FixedFieldParents
 
-variable {k L : Type}
+variable {k L : Type u}
   [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [FiniteDimensional k L] [IsGalois k L] [ValuativeExtension k L]

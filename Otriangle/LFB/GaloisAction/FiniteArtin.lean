@@ -154,4 +154,157 @@ theorem finiteArtinHom_ker
       x ∈ (fieldNormUnits (k := K) (L := E)).range
   exact QuotientGroup.eq_one_iff x
 
+/-! ## The finite Artin homomorphism over an arbitrary integer coefficient ring
+
+`tateCohomology` forces the coefficient ring, the group and the carrier into a single universe, so
+the construction above pins the base field to `Type 0`.  The companions below run the same
+construction over an arbitrary `IsIntegerCoeffRing`, and hence for a base field in any universe.
+-/
+
+section OfCoeff
+
+universe u
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {K E : Type u} [Field K] [Field E] [Algebra K E]
+  [FiniteDimensional K E] [IsAbelianGalois K E]
+
+/-- **The additive equivalence from the field-norm quotient to the finite abelian Galois group**,
+over an arbitrary integer coefficient ring.  This is `finiteArtinQuotientAddEquiv` for a base
+field in any universe. -/
+noncomputable def finiteArtinQuotientAddEquivOfCoeff
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range) ≃+
+      Additive (E ≃ₐ[K] E) := by
+  letI : CommGroup (E ≃ₐ[K] E) :=
+    { (inferInstance : Group (E ≃ₐ[K] E)) with
+      mul_comm := IsMulCommutative.is_comm.comm }
+  letI : FiniteDimensional ℚ_[p] E :=
+    FiniteDimensional.trans ℚ_[p] K E
+  let eQ0 :
+      Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range) ≃+
+        ↑(tateCohomology (galUnitsOfCoeff R K E) 0) :=
+    (tate_zero_units_iso_normQuotientOfCoeff R
+      (k := K) (L := E)).symm.toLinearEquiv.toAddEquiv
+  let eNak :
+      ↑(tateCohomology (galUnitsOfCoeff R K E) 0) ≃+
+        ↑(tateCohomology
+          (Rep.trivial R (E ≃ₐ[K] E) (ULift.{u} R)) (-2)) :=
+    (tateNakayamaLocalGeneralIsoOfCoeff R K E p).symm.toLinearEquiv.toAddEquiv
+  let eAb :
+      ↑(tateCohomology
+        (Rep.trivial R (E ≃ₐ[K] E) (ULift.{u} R)) (-2)) ≃+
+        Additive (Abelianization (E ≃ₐ[K] E)) :=
+    tateMinusTwoTrivialIsoAbelianizationGeneral
+  let eComm :
+      Additive (Abelianization (E ≃ₐ[K] E)) ≃+
+        Additive (E ≃ₐ[K] E) :=
+    MulEquiv.toAdditive (Abelianization.equivOfComm.symm)
+  exact eQ0.trans (eNak.trans (eAb.trans eComm))
+
+/-- The multiplicative homomorphism underlying the additive finite-Artin quotient equivalence,
+over an arbitrary integer coefficient ring. -/
+noncomputable def finiteArtinQuotientHomOfCoeff
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range) →*
+      (E ≃ₐ[K] E) := by
+  let e := finiteArtinQuotientAddEquivOfCoeff R (K := K) (E := E) p
+  exact {
+    toFun x := (e (Additive.ofMul x)).toMul
+    map_one' := by
+      change (e 0).toMul = 1
+      rw [map_zero]
+      rfl
+    map_mul' x y := by
+      change (e (Additive.ofMul x + Additive.ofMul y)).toMul =
+        (e (Additive.ofMul x)).toMul * (e (Additive.ofMul y)).toMul
+      rw [map_add]
+      rfl }
+
+/-- **The finite-layer local Artin homomorphism over an arbitrary integer coefficient ring.**
+This is `finiteArtinHom` for a base field in any universe. -/
+noncomputable def finiteArtinHomOfCoeff
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    Kˣ →* (E ≃ₐ[K] E) :=
+  (finiteArtinQuotientHomOfCoeff R (K := K) (E := E) p).comp
+    (QuotientGroup.mk' (fieldNormUnits (k := K) (L := E)).range)
+
+/-- The finite Artin homomorphism over an integer coefficient ring factors through the field-norm
+quotient by construction. -/
+theorem finiteArtinHomOfCoeff_eq_quotient_comp
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    finiteArtinHomOfCoeff R (K := K) (E := E) p =
+      (finiteArtinQuotientHomOfCoeff R (K := K) (E := E) p).comp
+        (QuotientGroup.mk' (fieldNormUnits (k := K) (L := E)).range) := rfl
+
+/-- Evaluation of the finite Artin homomorphism over an integer coefficient ring on a base-field
+unit through its norm-quotient class and the additive Tate--Nakayama coordinate. -/
+@[simp] theorem finiteArtinHomOfCoeff_apply
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E]
+    (x : Kˣ) :
+    finiteArtinHomOfCoeff R (K := K) (E := E) p x =
+      (finiteArtinQuotientAddEquivOfCoeff R (K := K) (E := E) p
+        (Additive.ofMul
+          ((QuotientGroup.mk'
+            (fieldNormUnits (k := K) (L := E)).range) x))).toMul := rfl
+
+/-- **The kernel of the finite Artin homomorphism over an integer coefficient ring is exactly the
+image of the field norm.** -/
+theorem finiteArtinHomOfCoeff_ker
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    (finiteArtinHomOfCoeff R (K := K) (E := E) p).ker =
+      (fieldNormUnits (k := K) (L := E)).range := by
+  ext x
+  let e := finiteArtinQuotientAddEquivOfCoeff R (K := K) (E := E) p
+  change
+    (e (Additive.ofMul ((QuotientGroup.mk'
+      (fieldNormUnits (k := K) (L := E)).range) x))).toMul = 1 ↔
+      x ∈ (fieldNormUnits (k := K) (L := E)).range
+  change
+    e (Additive.ofMul ((QuotientGroup.mk'
+      (fieldNormUnits (k := K) (L := E)).range) x)) = 0 ↔
+      x ∈ (fieldNormUnits (k := K) (L := E)).range
+  have he0 : e
+      (0 : Additive
+        (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range)) = 0 := by
+    simp [e]
+  rw [← he0, e.injective.eq_iff]
+  change
+    ((QuotientGroup.mk'
+      (fieldNormUnits (k := K) (L := E)).range) x) = 1 ↔
+      x ∈ (fieldNormUnits (k := K) (L := E)).range
+  exact QuotientGroup.eq_one_iff x
+
+end OfCoeff
+
 end LocalFieldBasics
