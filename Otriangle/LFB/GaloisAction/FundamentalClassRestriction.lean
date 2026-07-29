@@ -37,6 +37,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-! ## 一般 inflation の単射性 -/
 
 
@@ -574,5 +576,520 @@ theorem fundamentalClassGeneral_compositumTateRes_crossBase
     smul_smul]
   congr 1
   exact_mod_cast (Module.finrank_mul_finrank U W R).symm
+
+
+/-! ## 任意の整数係数環上の要石
+
+`tateCohomology` は係数環・群・台加群を一つの universe に押し込めるので、上の宣言はすべて
+`Type 0` の基礎体に固定されている。以下の `…OfCoeff` 版は同じ議論を任意の
+`IsIntegerCoeffRing` 上で辿り、しかも p 進パッケージを一切要求しない。 -/
+
+section InfInjectiveOfCoeff
+
+variable (Rc : Type u) [CommRing Rc] [IsIntegerCoeffRing Rc]
+
+variable {K E M : Type u}
+  [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+  [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [Algebra K E] [FiniteDimensional K E] [IsGalois K E] [ValuativeExtension K E]
+  [Algebra K M] [FiniteDimensional K M] [IsGalois K M] [ValuativeExtension K M]
+
+/-- 有限 Galois 塔の units 係数 `Ĥ²` inflation は単射（整数係数環版）。 -/
+theorem unramifiedTateInfOfCoeff_injective (i : E →ₐ[K] M) :
+    Function.Injective (unramifiedTateInfOfCoeff Rc i) := by
+  letI : Fintype (towerAutHom i).ker := Fintype.ofFinite _
+  letI : Fintype ((M ≃ₐ[K] M) ⧸ (towerAutHom i).ker) := Fintype.ofFinite _
+  rw [← towerQuotientTateInfOfCoeff_eq_unramifiedTateInfOfCoeff Rc i]
+  intro x y hxy
+  have hxy' : tateInfH2 (galUnitsOfCoeff Rc K M) (towerAutHom i).ker
+      ((towerQuotientTateIsoOfCoeff Rc i).inv x) =
+    tateInfH2 (galUnitsOfCoeff Rc K M) (towerAutHom i).ker
+      ((towerQuotientTateIsoOfCoeff Rc i).inv y) := hxy
+  have h1 : (towerQuotientTateIsoOfCoeff Rc i).inv x =
+      (towerQuotientTateIsoOfCoeff Rc i).inv y :=
+    (tateH2InfRes_unitsOfCoeff Rc (towerAutHom i).ker).1 hxy'
+  calc
+    x = (towerQuotientTateIsoOfCoeff Rc i).hom
+        ((towerQuotientTateIsoOfCoeff Rc i).inv x) :=
+      ((towerQuotientTateIsoOfCoeff Rc i).inv_hom_id_apply x).symm
+    _ = (towerQuotientTateIsoOfCoeff Rc i).hom
+        ((towerQuotientTateIsoOfCoeff Rc i).inv y) := by rw [h1]
+    _ = y := (towerQuotientTateIsoOfCoeff Rc i).inv_hom_id_apply y
+
+end InfInjectiveOfCoeff
+
+section InterchangeOfCoeff
+
+variable (Rc : Type u) [CommRing Rc] [IsIntegerCoeffRing Rc]
+
+variable {k L X Y Ro : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Field X] [ValuativeRel X] [TopologicalSpace X] [IsNonarchimedeanLocalField X]
+  [Field Y] [ValuativeRel Y] [TopologicalSpace Y] [IsNonarchimedeanLocalField Y]
+  [Field Ro] [ValuativeRel Ro] [TopologicalSpace Ro] [IsNonarchimedeanLocalField Ro]
+  [Algebra k L] [FiniteDimensional k L] [ValuativeExtension k L]
+  [Algebra k X] [FiniteDimensional k X] [IsGalois k X] [ValuativeExtension k X]
+  [Algebra k Y] [FiniteDimensional k Y]
+  [Algebra L Y] [FiniteDimensional L Y] [IsGalois L Y] [ValuativeExtension L Y]
+  [Algebra k Ro] [FiniteDimensional k Ro] [IsGalois k Ro] [ValuativeExtension k Ro]
+  [Algebra L Ro] [FiniteDimensional L Ro] [IsGalois L Ro] [ValuativeExtension L Ro]
+  [Algebra X Y] [Algebra X Ro] [Algebra Y Ro]
+  [FiniteDimensional X Y] [FiniteDimensional X Ro] [FiniteDimensional Y Ro]
+  [IsScalarTower k L Y] [IsScalarTower k L Ro]
+  [IsScalarTower k X Y] [IsScalarTower k X Ro] [IsScalarTower L Y Ro]
+  [IsScalarTower X Y Ro]
+
+omit [FiniteDimensional k L] [ValuativeExtension k L] [FiniteDimensional k Y]
+  [FiniteDimensional X Y] [FiniteDimensional X Ro] [FiniteDimensional Y Ro] in
+/-- **res/inf interchange**（整数係数環版）。 -/
+theorem compositumTateResOfCoeff_unramifiedTateInfOfCoeff_interchange
+    (x : ↥(tateCohomology (galUnitsOfCoeff Rc k X) 2)) :
+    compositumTateResOfCoeff Rc (k := k) (L := L) (U := Ro) (W := Ro)
+        (unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom k X Ro) x) =
+      unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom L Y Ro)
+        (compositumTateResOfCoeff Rc (k := k) (L := L) (U := X) (W := Y) x) := by
+  apply (ModuleCat.mono_iff_injective
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc L Ro)).hom).mp
+      inferInstance
+  have hL :
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc L Ro)).hom
+        (compositumTateResOfCoeff Rc (k := k) (L := L) (U := Ro) (W := Ro)
+          (unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom k X Ro) x)) =
+      groupCohomology.map
+        (compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro))
+        (compositumUnitsHomOfCoeff Rc (k := k) (L := L) (U := Ro) (M := Ro)) 2
+        (groupCohomology.map
+          (towerAutHom (IsScalarTower.toAlgHom k X Ro))
+          (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom k X Ro)) 2
+          (((TateCohomology.isoGroupCohomology 2).app
+            (galUnitsOfCoeff Rc k X)).hom x)) := by
+    rw [compositumTateResOfCoeff_toGroup]
+    apply congrArg
+    change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc k Ro)).hom
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff Rc k Ro)).inv _) = _
+    rw [Iso.inv_hom_id_apply]
+    rfl
+  have hR :
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc L Ro)).hom
+        (unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom L Y Ro)
+          (compositumTateResOfCoeff Rc (k := k) (L := L) (U := X) (W := Y) x)) =
+      groupCohomology.map
+        (towerAutHom (IsScalarTower.toAlgHom L Y Ro))
+        (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom L Y Ro)) 2
+        (groupCohomology.map
+          (compositumRestrictionHom (k := k) (L := L) (U := X) (M := Y))
+          (compositumUnitsHomOfCoeff Rc (k := k) (L := L) (U := X) (M := Y)) 2
+          (((TateCohomology.isoGroupCohomology 2).app
+            (galUnitsOfCoeff Rc k X)).hom x)) := by
+    have h1 : ((TateCohomology.isoGroupCohomology 2).app
+        (galUnitsOfCoeff Rc L Ro)).hom
+        (unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom L Y Ro)
+          (compositumTateResOfCoeff Rc (k := k) (L := L) (U := X) (W := Y) x)) =
+        groupCohomology.map
+          (towerAutHom (IsScalarTower.toAlgHom L Y Ro))
+          (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom L Y Ro)) 2
+          (((TateCohomology.isoGroupCohomology 2).app
+            (galUnitsOfCoeff Rc L Y)).hom
+            (compositumTateResOfCoeff Rc (k := k) (L := L) (U := X) (W := Y) x)) := by
+      change ((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff Rc L Ro)).hom
+          (((TateCohomology.isoGroupCohomology 2).app
+            (galUnitsOfCoeff Rc L Ro)).inv _) = _
+      rw [Iso.inv_hom_id_apply]
+      rfl
+    rw [h1, compositumTateResOfCoeff_toGroup]
+  rw [hL, hR]
+  have hmaps :
+      groupCohomology.map
+          (towerAutHom (IsScalarTower.toAlgHom k X Ro))
+          (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom k X Ro)) 2 ≫
+        groupCohomology.map
+          (compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro))
+          (compositumUnitsHomOfCoeff Rc (k := k) (L := L) (U := Ro) (M := Ro)) 2 =
+      groupCohomology.map
+          (compositumRestrictionHom (k := k) (L := L) (U := X) (M := Y))
+          (compositumUnitsHomOfCoeff Rc (k := k) (L := L) (U := X) (M := Y)) 2 ≫
+        groupCohomology.map
+          (towerAutHom (IsScalarTower.toAlgHom L Y Ro))
+          (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom L Y Ro)) 2 := by
+    rw [← groupCohomology.map_comp, ← groupCohomology.map_comp]
+    apply groupCohomology.map_congr
+    · apply MonoidHom.ext
+      intro σ
+      apply AlgEquiv.ext
+      intro y
+      apply (algebraMap X Ro).injective
+      have hXR : algebraMap X Ro
+          (towerAutHom (IsScalarTower.toAlgHom k X Ro)
+            (compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro) σ) y) =
+          (compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro) σ)
+            (algebraMap X Ro y) :=
+        towerAutHom_commutes (IsScalarTower.toAlgHom k X Ro) _ y
+      have hRR : ∀ z : Ro,
+          compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro) σ z = σ z := by
+        intro z
+        have := compositumRestrictionHom_commutes
+          (k := k) (L := L) (U := Ro) (W := Ro) σ z
+        simpa using this
+      have hXY : ∀ y' : X, algebraMap X Y
+          (compositumRestrictionHom (k := k) (L := L) (U := X) (M := Y)
+            (towerAutHom (IsScalarTower.toAlgHom L Y Ro) σ) y') =
+          (towerAutHom (IsScalarTower.toAlgHom L Y Ro) σ) (algebraMap X Y y') :=
+        fun y' => compositumRestrictionHom_commutes
+          (k := k) (L := L) (U := X) (W := Y) _ y'
+      have hYR : ∀ z : Y, algebraMap Y Ro
+          (towerAutHom (IsScalarTower.toAlgHom L Y Ro) σ z) = σ (algebraMap Y Ro z) :=
+        fun z => towerAutHom_commutes (IsScalarTower.toAlgHom L Y Ro) σ z
+      calc
+        algebraMap X Ro
+            ((MonoidHom.comp
+              (towerAutHom (IsScalarTower.toAlgHom k X Ro))
+              (compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro))) σ y) =
+            (compositumRestrictionHom (k := k) (L := L) (U := Ro) (M := Ro) σ)
+              (algebraMap X Ro y) := hXR
+        _ = σ (algebraMap X Ro y) := hRR _
+        _ = σ (algebraMap Y Ro (algebraMap X Y y)) := by
+          rw [IsScalarTower.algebraMap_apply X Y Ro]
+        _ = algebraMap Y Ro
+            (towerAutHom (IsScalarTower.toAlgHom L Y Ro) σ (algebraMap X Y y)) :=
+          (hYR _).symm
+        _ = algebraMap Y Ro
+            (algebraMap X Y
+              (compositumRestrictionHom (k := k) (L := L) (U := X) (M := Y)
+                (towerAutHom (IsScalarTower.toAlgHom L Y Ro) σ) y)) := by
+          rw [hXY]
+        _ = algebraMap X Ro
+            ((MonoidHom.comp
+              (compositumRestrictionHom (k := k) (L := L) (U := X) (M := Y))
+              (towerAutHom (IsScalarTower.toAlgHom L Y Ro))) σ y) := by
+          rw [← IsScalarTower.algebraMap_apply X Y Ro]
+          rfl
+    · apply LinearMap.ext
+      intro z
+      apply (Additive.toMul (α := Roˣ)).injective
+      apply Units.ext
+      change algebraMap X Ro ((Additive.toMul (α := Xˣ) z : Xˣ) : X) =
+        algebraMap Y Ro (algebraMap X Y ((Additive.toMul (α := Xˣ) z : Xˣ) : X))
+      rw [IsScalarTower.algebraMap_apply X Y Ro]
+  exact ConcreteCategory.congr_hom hmaps
+    (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc k X)).hom x)
+
+end InterchangeOfCoeff
+
+section KeystoneOfCoeff
+
+variable (Rc : Type u) [CommRing Rc] [IsIntegerCoeffRing Rc]
+
+variable {k L M : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [Algebra k L] [FiniteDimensional k L] [ValuativeExtension k L]
+  [Algebra k M] [FiniteDimensional k M] [IsGalois k M] [ValuativeExtension k M]
+  [Algebra L M] [FiniteDimensional L M] [IsGalois L M] [ValuativeExtension L M]
+  [IsScalarTower k L M]
+
+set_option maxHeartbeats 1600000 in
+-- 屋根 compositum・不分岐脚・付値構造の letI 束が大きく、既定値では elaborate しきれない。
+-- 単体部品は全て既定内で elaborate する。
+set_option synthInstance.maxHeartbeats 400000 in
+/-- **要石（res 基本類、整数係数環版）**: 有限 Galois 拡大 `M/k` と中間体 `L` について、基本類
+`u_{M/k}` の `Gal(M/L)` への制限は `u_{M/L}` に一致する。`L/k` の Galois 性も p 進パッケージも
+不要。 -/
+theorem fundamentalClassGeneralOfCoeff_compositumTateRes :
+    compositumTateResOfCoeff Rc (k := k) (L := L) (U := M) (W := M)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc k M) =
+      fundamentalClassGeneralOfCoeff_of_localField Rc L M := by
+  -- 中間体 L は k 上分離的（M/k が Galois なので）
+  letI : Algebra.IsSeparable k L :=
+    Algebra.isSeparable_tower_bot_of_isSeparable k L M
+  -- 次数 [M:k] の正準不分岐層 U
+  let nM := finrankCanonicalUnramifiedDegree k M
+  let U : Type u := ↥(canonicalUnramifiedLayer (k := k) nM.val)
+  let PU := canonicalUnramifiedLayer_package (k := k) nM
+  letI : ValuativeRel U := PU.valuativeRel
+  letI : TopologicalSpace U := PU.topologicalSpace
+  letI : IsNonarchimedeanLocalField U := PU.localField
+  letI : FiniteDimensional k U := PU.finiteDimensional
+  letI : IsGalois k U := PU.isGalois
+  letI : ValuativeExtension k U := PU.valuativeExtension
+  -- 屋根 DK.M（k 上の正準 same-degree compositum）
+  let DK := sameDegreeUnramifiedCompositumOfCoeff Rc PU.unramified PU.finrank_eq
+  letI : Field DK.M := DK.fieldM
+  letI : Algebra k DK.M := DK.algebraKM
+  letI : Algebra M DK.M := DK.algebraLM
+  letI : Algebra U DK.M := DK.algebraUM
+  letI : FiniteDimensional k DK.M := DK.finiteDimensionalKM
+  letI : FiniteDimensional M DK.M := DK.finiteDimensionalLM
+  letI : FiniteDimensional U DK.M := DK.finiteDimensionalUM
+  letI : IsScalarTower k M DK.M := DK.scalarTowerKLM
+  letI : IsScalarTower k U DK.M := DK.scalarTowerKUM
+  letI : IsGalois k DK.M := DK.isGaloisKM
+  let PDK := sameDegreeCompositumLocalFieldPackageOfCoeff Rc PU.unramified PU.finrank_eq
+  letI : ValuativeRel DK.M := PDK.valuativeRelM
+  letI : TopologicalSpace DK.M := PDK.topologicalSpaceM
+  letI : IsNonarchimedeanLocalField DK.M := PDK.localFieldM
+  letI : ValuativeExtension M DK.M := PDK.valuativeExtensionLM
+  letI : ValuativeExtension k DK.M := PDK.valuativeExtensionKM
+  letI : IsGalois M DK.M := PDK.isGaloisLM
+  -- 屋根への L-側構造
+  letI : Algebra L DK.M := ((algebraMap M DK.M).comp (algebraMap L M)).toAlgebra
+  letI : IsScalarTower L M DK.M := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : IsScalarTower k L DK.M := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap k DK.M x =
+      algebraMap M DK.M (algebraMap L M (algebraMap k L x))
+    rw [← IsScalarTower.algebraMap_apply k L M,
+      ← IsScalarTower.algebraMap_apply k M DK.M]
+  letI : FiniteDimensional L DK.M := FiniteDimensional.right k L DK.M
+  letI : IsGalois L DK.M := IsGalois.tower_top_of_isGalois k L DK.M
+  letI : ValuativeExtension L DK.M :=
+    valuativeExtension_trans_of_tower (A := L) (K := M) (E := DK.M)
+  -- 屋根内の不分岐脚 W = L·U
+  let Wf := compositumLegField (L := L) (U := U) (R := DK.M)
+  let W : Type u := ↥Wf
+  letI : Algebra U W :=
+    (compositumLegHom (k := k) (L := L) (U := U) (R := DK.M)).toRingHom.toAlgebra
+  letI : IsScalarTower U W DK.M := IsScalarTower.of_algebraMap_eq fun x =>
+    (compositumLegHom_val (k := k) (L := L) (U := U) (R := DK.M) x).symm
+  letI : IsScalarTower k U W := IsScalarTower.of_algebraMap_eq fun x =>
+    Subtype.ext (by
+      change algebraMap k DK.M x = algebraMap U DK.M (algebraMap k U x)
+      rw [← IsScalarTower.algebraMap_apply k U DK.M])
+  letI : FiniteDimensional k W := FiniteDimensional.trans k L W
+  letI : FiniteDimensional U W := FiniteDimensional.right k U W
+  -- W の局所体構造（スペクトル付値）
+  let PW := finiteExtensionLocalPackage L W
+  letI : ValuativeRel W := PW.valuativeRelE
+  letI : TopologicalSpace W := PW.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField W := PW.localFieldE
+  letI : ValuativeExtension L W := PW.valuativeExtensionKE
+  letI : IsGalois L W :=
+    compositumLegField_isGalois (k := k) (L := L) (U := U) (R := DK.M)
+  letI : Algebra.IsSeparable k W := Algebra.IsSeparable.trans k L W
+  letI : Algebra.IsSeparable U W :=
+    Algebra.isSeparable_tower_top_of_isSeparable k U W
+  letI : ValuativeExtension k W :=
+    valuativeExtension_trans_of_tower (A := k) (K := L) (E := W)
+  letI : ValuativeExtension U W :=
+    valuativeExtension_of_local_tower_general (K := k) (E := U) (M := W)
+  -- W = L·U の compositum 性と不分岐性
+  have hcompW : Algebra.adjoin k
+      (Set.range (algebraMap L W) ∪ Set.range (algebraMap U W)) = ⊤ :=
+    compositumLegField_compositum (k := k) (L := L) (U := U) (R := DK.M)
+  have hWL : IsUnramifiedLocalExt L W :=
+    unramified_of_compositum_with_unramified_left (k := k) PU.unramified hcompW
+  -- 剰余塔
+  letI : IsScalarTower 𝓀[k] 𝓀[L] 𝓀[W] :=
+    residueScalarTower_of_local_tower_general (K := k) (E := L) (M := W)
+  letI : IsScalarTower 𝓀[k] 𝓀[U] 𝓀[W] :=
+    residueScalarTower_of_local_tower_general (K := k) (E := U) (M := W)
+  -- Frobenius・次数・付値倍率
+  have hfrob := compositumRestrictionHom_arithFrobenius
+    (k := k) (L := L) (U := U) (W := W) PU.unramified hWL
+  have hfI : Ideal.inertiaDeg' 𝓂[k] 𝓂[L] = Module.finrank 𝓀[k] 𝓀[L] := by
+    rw [Ideal.inertiaDeg'_algebraMap]
+    apply Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl _) (RingEquiv.refl _)
+    ext x
+    rfl
+  have hdvd : Module.finrank 𝓀[k] 𝓀[L] ∣ Module.finrank k U := by
+    rw [PU.finrank_eq]
+    have hfundL := finrank_eq_ramificationIdx_mul_inertiaDeg_ext k L
+    have hfdvdL : Module.finrank 𝓀[k] 𝓀[L] ∣ Module.finrank k L :=
+      ⟨Ideal.ramificationIdx' 𝓂[k] 𝓂[L], by rw [hfundL, hfI]; ring⟩
+    exact hfdvdL.trans ⟨Module.finrank L M, (Module.finrank_mul_finrank k L M).symm⟩
+  have hd : Module.finrank L W * Module.finrank 𝓀[k] 𝓀[L] = Module.finrank k U :=
+    compositum_unramified_finrank_mul (k := k) PU.unramified hWL hcompW hdvd
+  have hord : ∀ u : Uˣ,
+      Multiplicative.toAdd (ordHom W (Units.map (algebraMap U W).toMonoidHom u)) =
+        ((Ideal.ramificationIdx' 𝓂[U] 𝓂[W] : ℕ) : ℤ) *
+          Multiplicative.toAdd (ordHom U u) :=
+    fun u => ordHom_map_eq_ramificationIdx u
+  -- エンジン: cross-base 制限は分岐指数倍
+  have hengine := compositumTateRes_explicitUnramifiedFundamentalClassOfCoeff
+    Rc (k := k) (L := L) (U := U) (W := W) PU.unramified hWL hd hfrob hord
+  -- e = [W:U]（W/U は完全分岐）
+  have hWLeq : Module.finrank 𝓀[L] 𝓀[W] = Module.finrank L W := hWL
+  have hUeq : Module.finrank 𝓀[k] 𝓀[U] = Module.finrank k U := PU.unramified
+  have hfUW1 : Module.finrank 𝓀[U] 𝓀[W] = 1 := by
+    have h1 := Module.finrank_mul_finrank 𝓀[k] 𝓀[L] 𝓀[W]
+    have h2 := Module.finrank_mul_finrank 𝓀[k] 𝓀[U] 𝓀[W]
+    have h3 : Module.finrank 𝓀[k] 𝓀[W] = Module.finrank k U := by
+      rw [← h1, hWLeq, mul_comm]
+      exact hd
+    rw [hUeq, h3] at h2
+    have hpos : 0 < Module.finrank k U := Module.finrank_pos
+    exact Nat.eq_of_mul_eq_mul_left hpos (h2.trans (mul_one _).symm)
+  have hfIUW : Ideal.inertiaDeg' 𝓂[U] 𝓂[W] = 1 := by
+    have : Ideal.inertiaDeg' 𝓂[U] 𝓂[W] = Module.finrank 𝓀[U] 𝓀[W] := by
+      rw [Ideal.inertiaDeg'_algebraMap]
+      apply Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl _) (RingEquiv.refl _)
+      ext x
+      rfl
+    rw [this, hfUW1]
+  have heUW : Ideal.ramificationIdx' 𝓂[U] 𝓂[W] = Module.finrank U W := by
+    have hfund := finrank_eq_ramificationIdx_mul_inertiaDeg_ext U W
+    rw [hfIUW, mul_one] at hfund
+    exact hfund.symm
+  -- k 上の正準 descent 等式
+  have hdesc : DK.infL (fundamentalClassGeneralOfCoeff_of_localField Rc k M) =
+      DK.infU (explicitUnramifiedFundamentalClassOfCoeff_of_unramified Rc
+        PU.unramified) := by
+    change IsCanonicalUnramifiedDescentOfCoeff_of_localField Rc k M
+      (fundamentalClassGeneralOfCoeff_of_localField Rc k M)
+    exact fundamentalClassGeneralOfCoeff_of_localField_spec Rc
+  -- infL/infU の具体 inflation 表示
+  have hinfL : DK.infL (fundamentalClassGeneralOfCoeff_of_localField Rc k M) =
+      unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom k M DK.M)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc k M) := by
+    apply (ModuleCat.mono_iff_injective
+      ((TateCohomology.isoGroupCohomology 2).app
+        (galUnitsOfCoeff Rc k DK.M)).hom).mp inferInstance
+    rw [sameDegreeUnramifiedCompositum_infL_toGroupOfCoeff Rc PU.unramified PU.finrank_eq]
+    change groupCohomology.map
+        (towerAutHom (IsScalarTower.toAlgHom k M DK.M))
+        (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom k M DK.M)) 2
+        (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc k M)).hom
+          (fundamentalClassGeneralOfCoeff_of_localField Rc k M)) =
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc k DK.M)).hom
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff Rc k DK.M)).inv _)
+    exact (((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff Rc k DK.M)).inv_hom_id_apply _).symm
+  have hinfU : DK.infU (explicitUnramifiedFundamentalClassOfCoeff_of_unramified Rc
+        PU.unramified) =
+      unramifiedTateInfOfCoeff Rc (IsScalarTower.toAlgHom k U DK.M)
+        (explicitUnramifiedFundamentalClassOfCoeff_of_unramified Rc PU.unramified) := by
+    apply (ModuleCat.mono_iff_injective
+      ((TateCohomology.isoGroupCohomology 2).app
+        (galUnitsOfCoeff Rc k DK.M)).hom).mp inferInstance
+    rw [sameDegreeUnramifiedCompositum_infU_toGroupOfCoeff Rc PU.unramified PU.finrank_eq]
+    change groupCohomology.map
+        (towerAutHom (IsScalarTower.toAlgHom k U DK.M))
+        (towerUnitsHomOfCoeff Rc (IsScalarTower.toAlgHom k U DK.M)) 2
+        (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc k U)).hom
+          (explicitUnramifiedFundamentalClassOfCoeff_of_unramified Rc PU.unramified)) =
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff Rc k DK.M)).hom
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff Rc k DK.M)).inv _)
+    exact (((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff Rc k DK.M)).inv_hom_id_apply _).symm
+  -- descent 等式を L へ制限し interchange
+  have hkey := congrArg
+    (compositumTateResOfCoeff Rc (k := k) (L := L) (U := DK.M) (W := DK.M)) hdesc
+  rw [hinfL, hinfU,
+    compositumTateResOfCoeff_unramifiedTateInfOfCoeff_interchange
+      Rc (k := k) (L := L) (X := M) (Y := M) (Ro := DK.M),
+    compositumTateResOfCoeff_unramifiedTateInfOfCoeff_interchange
+      Rc (k := k) (L := L) (X := U) (Y := W) (Ro := DK.M),
+    hengine, map_zsmul,
+    explicitUnramifiedFundamentalClassOfCoeff_eq_fundamentalClassGeneralOfCoeff Rc hWL,
+    fundamentalClassGeneralOfCoeff_of_localField_tower_inflation Rc
+      (K := L) (E := W) (M := DK.M)]
+    at hkey
+  -- 係数の同定: e·[R:W] = [R:M]
+  have hcoeff : Ideal.ramificationIdx' 𝓂[U] 𝓂[W] * Module.finrank W DK.M =
+      Module.finrank M DK.M := by
+    rw [heUW, Module.finrank_mul_finrank U W DK.M]
+    apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := k) (M := U))
+    calc
+      Module.finrank k U * Module.finrank U DK.M = Module.finrank k DK.M :=
+        Module.finrank_mul_finrank k U DK.M
+      _ = Module.finrank k M * Module.finrank M DK.M :=
+        (Module.finrank_mul_finrank k M DK.M).symm
+      _ = Module.finrank k U * Module.finrank M DK.M := by
+        rw [PU.finrank_eq]
+        rfl
+  -- (†)-トリック: 両辺とも [R:M] 倍の u_{R/L}
+  apply unramifiedTateInfOfCoeff_injective Rc (IsScalarTower.toAlgHom L M DK.M)
+  rw [hkey, fundamentalClassGeneralOfCoeff_of_localField_tower_inflation Rc
+      (K := L) (E := M) (M := DK.M),
+    smul_smul]
+  congr 1
+  exact_mod_cast hcoeff
+
+end KeystoneOfCoeff
+
+/-- **cross-base 要石（整数係数環版）**: `U/k` 有限 Galois・`W/L` 有限 Galois・`U ⊆ W` の塔に
+対し、基本類の cross-base 制限は相対次数倍の基本類。compositum 条件も p 進パッケージも不要。 -/
+theorem fundamentalClassGeneralOfCoeff_compositumTateRes_crossBase
+    (Rc : Type u) [CommRing Rc] [IsIntegerCoeffRing Rc]
+    {k L U W : Type u}
+    [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+    [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    [Field U] [ValuativeRel U] [TopologicalSpace U] [IsNonarchimedeanLocalField U]
+    [Field W] [ValuativeRel W] [TopologicalSpace W] [IsNonarchimedeanLocalField W]
+    [Algebra k L] [FiniteDimensional k L] [ValuativeExtension k L]
+    [Algebra k U] [FiniteDimensional k U] [IsGalois k U] [ValuativeExtension k U]
+    [Algebra k W] [FiniteDimensional k W] [ValuativeExtension k W]
+    [Algebra L W] [FiniteDimensional L W] [IsGalois L W] [ValuativeExtension L W]
+    [Algebra U W] [FiniteDimensional U W]
+    [IsScalarTower k L W] [IsScalarTower k U W]
+    [Algebra.IsSeparable k L] :
+    compositumTateResOfCoeff Rc (k := k) (L := L) (U := U) (W := W)
+        (fundamentalClassGeneralOfCoeff_of_localField Rc k U) =
+      (Module.finrank U W : ℤ) •
+        fundamentalClassGeneralOfCoeff_of_localField Rc L W := by
+  letI : Algebra.IsSeparable k W := Algebra.IsSeparable.trans k L W
+  -- 屋根 Ro := W の k 上正規閉包（AlgebraicClosure W 内）
+  letI : Algebra.IsAlgebraic k W := Algebra.IsAlgebraic.of_finite k W
+  letI : Algebra.IsAlgebraic k (AlgebraicClosure W) :=
+    Algebra.IsAlgebraic.trans k (AlgebraicClosure W) (S := W)
+  letI : IsAlgClosure k (AlgebraicClosure W) :=
+    ⟨inferInstance, inferInstance⟩
+  let Ro : Type u := ↥(IntermediateField.normalClosure k W (AlgebraicClosure W))
+  -- 正規閉包は k 上分離的（W が k 上分離的なので）、したがって Galois
+  have hsepRo : IntermediateField.normalClosure k W (AlgebraicClosure W) ≤
+      separableClosure k (AlgebraicClosure W) :=
+    normalClosure_le_iff.2 fun i =>
+      have : Algebra.IsSeparable k i.fieldRange :=
+        AlgEquiv.Algebra.isSeparable (AlgEquiv.ofInjectiveField i)
+      le_separableClosure k (AlgebraicClosure W) _
+  letI : Algebra.IsSeparable k Ro :=
+    (le_separableClosure_iff k (AlgebraicClosure W) _).1 hsepRo
+  letI : IsGalois k Ro := ⟨⟩
+  letI : Algebra L Ro := ((algebraMap W Ro).comp (algebraMap L W)).toAlgebra
+  letI : IsScalarTower L W Ro := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : IsScalarTower k L Ro := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap k Ro x = algebraMap W Ro (algebraMap L W (algebraMap k L x))
+    rw [← IsScalarTower.algebraMap_apply k L W,
+      ← IsScalarTower.algebraMap_apply k W Ro]
+  letI : Algebra U Ro := ((algebraMap W Ro).comp (algebraMap U W)).toAlgebra
+  letI : IsScalarTower U W Ro := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : IsScalarTower k U Ro := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap k Ro x = algebraMap W Ro (algebraMap U W (algebraMap k U x))
+    rw [← IsScalarTower.algebraMap_apply k U W,
+      ← IsScalarTower.algebraMap_apply k W Ro]
+  letI : FiniteDimensional L Ro := FiniteDimensional.right k L Ro
+  letI : FiniteDimensional U Ro := FiniteDimensional.right k U Ro
+  letI : FiniteDimensional W Ro := FiniteDimensional.right k W Ro
+  letI : IsGalois L Ro := IsGalois.tower_top_of_isGalois k L Ro
+  -- Ro の局所体構造（スペクトル付値）
+  let PR := finiteExtensionLocalPackage k Ro
+  letI : ValuativeRel Ro := PR.valuativeRelE
+  letI : TopologicalSpace Ro := PR.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField Ro := PR.localFieldE
+  letI : ValuativeExtension k Ro := PR.valuativeExtensionKE
+  letI : ValuativeExtension W Ro :=
+    valuativeExtension_of_local_tower_general (K := k) (E := W) (M := Ro)
+  letI : ValuativeExtension L Ro :=
+    valuativeExtension_trans_of_tower (A := L) (K := W) (E := Ro)
+  -- 主計算: 屋根上の要石 + interchange + 両側 tower inflation
+  apply unramifiedTateInfOfCoeff_injective Rc (IsScalarTower.toAlgHom L W Ro)
+  rw [← compositumTateResOfCoeff_unramifiedTateInfOfCoeff_interchange
+      Rc (k := k) (L := L) (X := U) (Y := W) (Ro := Ro)
+      (fundamentalClassGeneralOfCoeff_of_localField Rc k U),
+    fundamentalClassGeneralOfCoeff_of_localField_tower_inflation Rc
+      (K := k) (E := U) (M := Ro),
+    map_zsmul,
+    fundamentalClassGeneralOfCoeff_compositumTateRes Rc (k := k) (L := L) (M := Ro),
+    map_zsmul,
+    fundamentalClassGeneralOfCoeff_of_localField_tower_inflation Rc
+      (K := L) (E := W) (M := Ro),
+    smul_smul]
+  congr 1
+  exact_mod_cast (Module.finrank_mul_finrank U W Ro).symm
 
 end LocalFieldBasics

@@ -24,6 +24,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The explicit carry-cocycle fundamental class satisfies canonical same-degree unramified
 descent.  The proof compares both compositum legs with genuine unramified inflation and uses
 the equality of their relative degrees. -/
@@ -174,5 +176,136 @@ theorem explicitUnramifiedFundamentalClass_eq_fundamentalClassGeneral
       fundamentalClassGeneral (k := k) (L := E) p :=
   fundamentalClassGeneral_unique p
     (explicitUnramifiedFundamentalClass_canonicalDescent p hE)
+
+
+/-! ## Comparison over an arbitrary integer coefficient ring
+
+`tateCohomology` pins the two statements above to a base field in `Type 0`.  The companions below
+carry the same comparison over an arbitrary `IsIntegerCoeffRing`, and drop the p-adic package:
+the canonical unramified layer and the same-degree common compositum are
+characteristic-neutral. -/
+
+section OfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {k E : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+  [Algebra k E] [FiniteDimensional k E] [IsGalois k E] [ValuativeExtension k E]
+
+/-- The explicit carry-cocycle fundamental class over an integer coefficient ring satisfies
+canonical same-degree unramified descent. -/
+theorem explicitUnramifiedFundamentalClassOfCoeff_canonicalDescent
+    (hE : IsUnramifiedLocalExt k E) :
+    IsCanonicalUnramifiedDescentOfCoeff_of_localField R k E
+      (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R hE) := by
+  let n : CanonicalUnramifiedDegree :=
+    ⟨Module.finrank k E, Module.finrank_pos.ne'⟩
+  let U : Type u := ↑(canonicalUnramifiedLayer (k := k) n.val)
+  let PU := canonicalUnramifiedLayer_package (k := k) n
+  letI : ValuativeRel U := PU.valuativeRel
+  letI : TopologicalSpace U := PU.topologicalSpace
+  letI : IsNonarchimedeanLocalField U := PU.localField
+  letI : FiniteDimensional k U := PU.finiteDimensional
+  letI : IsGalois k U := PU.isGalois
+  letI : ValuativeExtension k U := PU.valuativeExtension
+  let D := sameDegreeUnramifiedCompositumOfCoeff R PU.unramified PU.finrank_eq
+  letI : Field D.M := D.fieldM
+  letI : Algebra k D.M := D.algebraKM
+  letI : Algebra E D.M := D.algebraLM
+  letI : Algebra U D.M := D.algebraUM
+  letI : FiniteDimensional k D.M := D.finiteDimensionalKM
+  letI : FiniteDimensional E D.M := D.finiteDimensionalLM
+  letI : FiniteDimensional U D.M := D.finiteDimensionalUM
+  letI : IsScalarTower k E D.M := D.scalarTowerKLM
+  letI : IsScalarTower k U D.M := D.scalarTowerKUM
+  letI : IsGalois k D.M := D.isGaloisKM
+  let PD := sameDegreeCompositumLocalFieldPackageOfCoeff R PU.unramified PU.finrank_eq
+  letI : ValuativeRel D.M := PD.valuativeRelM
+  letI : TopologicalSpace D.M := PD.topologicalSpaceM
+  letI : IsNonarchimedeanLocalField D.M := PD.localFieldM
+  letI : ValuativeExtension E D.M := PD.valuativeExtensionLM
+  letI : ValuativeExtension k D.M := PD.valuativeExtensionKM
+  letI : IsGalois E D.M := PD.isGaloisLM
+  letI : IsGalois U D.M := IsGalois.tower_top_of_isGalois k U D.M
+  letI : ValuativeExtension U D.M :=
+    finiteLocalTowerValuativeExtension (k := k) (L := U) (M := D.M)
+  have hED : IsUnramifiedLocalExt E D.M :=
+    sameDegreeUnramifiedCompositum_isUnramifiedOfCoeff R PU.unramified PU.finrank_eq
+  have hUD : IsUnramifiedLocalExt U D.M := by
+    apply unramified_of_compositum_with_unramified (k := k) (L := U)
+      (U := E) (M := D.M) hE
+    rw [Set.union_comm]
+    exact D.compositum
+  letI : IsScalarTower 𝓀[k] 𝓀[E] 𝓀[D.M] :=
+    finiteLocalTowerResidueScalarTower (k := k) (L := E) (M := D.M)
+  have hKD : IsUnramifiedLocalExt k D.M := by
+    unfold IsUnramifiedLocalExt at hE hED ⊢
+    calc
+      Module.finrank 𝓀[k] 𝓀[D.M] =
+          Module.finrank 𝓀[k] 𝓀[E] * Module.finrank 𝓀[E] 𝓀[D.M] :=
+        (Module.finrank_mul_finrank 𝓀[k] 𝓀[E] 𝓀[D.M]).symm
+      _ = Module.finrank k E * Module.finrank E D.M := by rw [hE, hED]
+      _ = Module.finrank k D.M := Module.finrank_mul_finrank k E D.M
+  have hrel : Module.finrank E D.M = Module.finrank U D.M := by
+    apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := k) (M := E))
+    calc
+      Module.finrank k E * Module.finrank E D.M = Module.finrank k D.M :=
+        Module.finrank_mul_finrank k E D.M
+      _ = Module.finrank k U * Module.finrank U D.M :=
+        (Module.finrank_mul_finrank k U D.M).symm
+      _ = Module.finrank k E * Module.finrank U D.M := by rw [PU.finrank_eq]
+  let iE := IsScalarTower.toAlgHom k E D.M
+  let iU := IsScalarTower.toAlgHom k U D.M
+  have hinfE : D.infL (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R hE) =
+      unramifiedTateInfOfCoeff R iE
+        (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R hE) := by
+    apply (ModuleCat.mono_iff_injective
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom).mp
+        inferInstance
+    rw [sameDegreeUnramifiedCompositum_infL_toGroupOfCoeff R PU.unramified PU.finrank_eq]
+    change groupCohomology.map (towerAutHom iE) (towerUnitsHomOfCoeff R iE) 2
+        (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k E)).hom
+          (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R hE)) =
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff R k D.M)).inv _)
+    exact (((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff R k D.M)).inv_hom_id_apply _).symm
+  have hinfU : D.infU (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R
+        PU.unramified) =
+      unramifiedTateInfOfCoeff R iU
+        (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R PU.unramified) := by
+    apply (ModuleCat.mono_iff_injective
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom).mp
+        inferInstance
+    rw [sameDegreeUnramifiedCompositum_infU_toGroupOfCoeff R PU.unramified PU.finrank_eq]
+    change groupCohomology.map (towerAutHom iU) (towerUnitsHomOfCoeff R iU) 2
+        (((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k U)).hom
+          (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R PU.unramified)) =
+      ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R k D.M)).hom
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff R k D.M)).inv _)
+    exact (((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff R k D.M)).inv_hom_id_apply _).symm
+  change D.infL (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R hE) =
+    D.infU (explicitUnramifiedFundamentalClassOfCoeff_of_unramified R PU.unramified)
+  rw [hinfE, hinfU,
+    explicitUnramifiedFundamentalClassOfCoeff_of_unramified_tower_inflation R hE hKD hED,
+    explicitUnramifiedFundamentalClassOfCoeff_of_unramified_tower_inflation R
+      PU.unramified hKD hUD,
+    hrel]
+
+/-- For a finite unramified extension the explicit carry-cocycle fundamental class over an integer
+coefficient ring equals the general fundamental class, by uniqueness of canonical unramified
+descent. -/
+theorem explicitUnramifiedFundamentalClassOfCoeff_eq_fundamentalClassGeneralOfCoeff
+    (hE : IsUnramifiedLocalExt k E) :
+    explicitUnramifiedFundamentalClassOfCoeff_of_unramified R hE =
+      fundamentalClassGeneralOfCoeff_of_localField R k E :=
+  fundamentalClassGeneralOfCoeff_of_localField_unique R
+    (explicitUnramifiedFundamentalClassOfCoeff_canonicalDescent R hE)
+
+end OfCoeff
 
 end LocalFieldBasics

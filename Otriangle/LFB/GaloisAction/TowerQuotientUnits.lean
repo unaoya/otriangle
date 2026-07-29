@@ -1,4 +1,5 @@
 import Otriangle.LFB.GaloisAction.GaloisDeepUnits
+import Otriangle.LFB.GaloisAction.InvGeneral
 
 /-!
 # Quotients in finite Galois towers and invariant units
@@ -29,9 +30,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Restriction of automorphisms along a finite Galois field embedding is surjective. -/
 theorem towerAutHom_surjective
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [IsGalois K E] [IsGalois K M]
     (i : E →ₐ[K] M) : Function.Surjective (towerAutHom i) := by
@@ -48,7 +51,7 @@ theorem towerAutHom_surjective
 
 /-- The kernel of tower restriction is the subgroup fixing the embedded field range. -/
 theorem towerAutHom_ker_eq_fixingSubgroup
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [IsGalois K E]
     (i : E →ₐ[K] M) :
@@ -66,7 +69,7 @@ theorem towerAutHom_ker_eq_fixingSubgroup
 
 /-- The fixed field of the tower-restriction kernel is the field range of the embedding. -/
 theorem fixedField_towerAutHom_ker
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -77,7 +80,7 @@ theorem fixedField_towerAutHom_ker
 
 /-- The quotient of the top Galois group by the restriction kernel is the middle Galois group. -/
 noncomputable def towerAutQuotientEquiv
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [IsGalois K E] [IsGalois K M]
     (i : E →ₐ[K] M) :
@@ -87,7 +90,7 @@ noncomputable def towerAutQuotientEquiv
 
 /-- The fixed field of the restriction kernel, transported back to the source field of `i`. -/
 private noncomputable def towerFixedFieldEquiv
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -99,7 +102,7 @@ private noncomputable def towerFixedFieldEquiv
 /-- Applying `towerFixedFieldEquiv` and then embedding into the top field recovers the original
 fixed-field element. -/
 private theorem towerFixedFieldEquiv_commutes
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -114,7 +117,7 @@ private theorem towerFixedFieldEquiv_commutes
 
 /-- The inverse fixed-field transport embeds into the top field as the original embedding. -/
 private theorem towerFixedFieldEquiv_symm_commutes
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -127,7 +130,7 @@ private theorem towerFixedFieldEquiv_symm_commutes
 
 /-- Restriction through a field embedding commutes with that embedding. -/
 private theorem towerAutHom_commutes_internal
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [IsGalois K E]
     (i : E →ₐ[K] M) (g : M ≃ₐ[K] M) (x : E) :
@@ -148,7 +151,7 @@ private theorem towerAutHom_commutes_internal
 
 /-- The unit-carrier linear equivalence induced by an algebra equivalence. -/
 private noncomputable def unitsCarrierLinearEquiv
-    {K A B : Type} [Field K] [Field A] [Field B]
+    {K A B : Type u} [Field K] [Field A] [Field B]
     [Algebra K A] [Algebra K B]
     [FiniteDimensional K A] [FiniteDimensional K B]
     (e : A ≃ₐ[K] B) :
@@ -177,7 +180,7 @@ private noncomputable def unitsCarrierLinearEquiv
 
 /-- The unit-carrier equivalence intertwines the conjugate Galois actions. -/
 private theorem unitsCarrierLinearEquiv_intertwines
-    {K A B : Type} [Field K] [Field A] [Field B]
+    {K A B : Type u} [Field K] [Field A] [Field B]
     [Algebra K A] [Algebra K B]
     [FiniteDimensional K A] [FiniteDimensional K B]
     (e : A ≃ₐ[K] B) (g : A ≃ₐ[K] A) :
@@ -196,7 +199,7 @@ private theorem unitsCarrierLinearEquiv_intertwines
 
 /-- The quotient equivalence agrees with fixed-field restriction after transport back to `E`. -/
 private theorem towerAutQuotientEquiv_coherence
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -233,7 +236,7 @@ private theorem towerAutQuotientEquiv_coherence
 
 /-- Fixed-field units transported to `E` intertwine the two quotient-group actions. -/
 private noncomputable def towerFixedFieldUnitsRepIso
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -254,7 +257,7 @@ private noncomputable def towerFixedFieldUnitsRepIso
 /-- Units of the top field fixed by the restriction kernel are the middle-field unit
 representation, after restricting along the canonical quotient equivalence. -/
 noncomputable def towerQuotientUnitsRepIso
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -267,7 +270,7 @@ noncomputable def towerQuotientUnitsRepIso
 /-- The quotient-units representation isomorphism sends a fixed top-field unit to the
 middle-field unit whose extension along `i` is the original unit. -/
 theorem towerQuotientUnitsRepIso_hom_toMul
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [Algebra K M]
     [FiniteDimensional K E] [FiniteDimensional K M]
     [IsGalois K E] [IsGalois K M]
@@ -288,5 +291,132 @@ theorem towerQuotientUnitsRepIso_hom_toMul
     ((show Additive Mˣ from x.1).toMul : M)
   rw [towerFixedFieldEquiv_commutes]
   rfl
+
+
+/-! ## Quotient units over an arbitrary integer coefficient ring
+
+`groupCohomology` and `tateCohomology` force the coefficient ring, the Galois group and the unit
+module into one universe, so `galUnits` (whose coefficients are `ℤ : Type 0`) can only be used
+cohomologically for a base field in `Type 0`.  The companions below rebuild the quotient-unit
+identification over an arbitrary `IsIntegerCoeffRing`. -/
+
+section OfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+
+/-- The unit-carrier linear equivalence induced by an algebra equivalence, over an integer
+coefficient ring. -/
+private noncomputable def unitsCarrierLinearEquivOfCoeff
+    {K A B : Type u} [Field K] [Field A] [Field B]
+    [Algebra K A] [Algebra K B]
+    [FiniteDimensional K A] [FiniteDimensional K B]
+    (e : A ≃ₐ[K] B) :
+    (galUnitsOfCoeff R K A).V ≃ₗ[R] (galUnitsOfCoeff R K B).V := by
+  let fA : Additive Aˣ →+ Additive Bˣ :=
+    MonoidHom.toAdditive (Units.map e.toMonoidHom)
+  let gA : Additive Bˣ →+ Additive Aˣ :=
+    MonoidHom.toAdditive (Units.map e.symm.toMonoidHom)
+  let fL : (galUnitsOfCoeff R K A).V →ₗ[R] (galUnitsOfCoeff R K B).V :=
+    coeffAddLinearMap fA
+  let gL : (galUnitsOfCoeff R K B).V →ₗ[R] (galUnitsOfCoeff R K A).V :=
+    coeffAddLinearMap gA
+  exact
+    { toFun := fL
+      invFun := gL
+      left_inv := by
+        intro x
+        apply (Additive.toMul (α := Aˣ)).injective
+        apply Units.ext
+        exact e.symm_apply_apply _
+      right_inv := by
+        intro x
+        apply (Additive.toMul (α := Bˣ)).injective
+        apply Units.ext
+        exact e.apply_symm_apply _
+      map_add' := fL.map_add
+      map_smul' := fL.map_smul }
+
+/-- The unit-carrier equivalence over an integer coefficient ring intertwines the conjugate
+Galois actions. -/
+private theorem unitsCarrierLinearEquivOfCoeff_intertwines
+    {K A B : Type u} [Field K] [Field A] [Field B]
+    [Algebra K A] [Algebra K B]
+    [FiniteDimensional K A] [FiniteDimensional K B]
+    (e : A ≃ₐ[K] B) (g : A ≃ₐ[K] A) :
+    (unitsCarrierLinearEquivOfCoeff R e).toLinearMap.comp ((galUnitsOfCoeff R K A).ρ g) =
+      ((galUnitsOfCoeff R K B).ρ ((AlgEquiv.autCongr e) g)).comp
+        (unitsCarrierLinearEquivOfCoeff R e).toLinearMap := by
+  apply LinearMap.ext
+  intro x
+  change (unitsCarrierLinearEquivOfCoeff R e) (((galUnitsOfCoeff R K A).ρ g) x) =
+    (galUnitsOfCoeff R K B).ρ ((AlgEquiv.autCongr e) g)
+      (unitsCarrierLinearEquivOfCoeff R e x)
+  apply (Additive.toMul (α := Bˣ)).injective
+  apply Units.ext
+  change e (g ((Additive.toMul (α := Aˣ) x : Aˣ) : A)) =
+    e (g (e.symm (e ((Additive.toMul (α := Aˣ) x : Aˣ) : A))))
+  rw [e.symm_apply_apply]
+
+/-- Fixed-field units transported to `E` intertwine the two quotient-group actions, over an
+integer coefficient ring. -/
+private noncomputable def towerFixedFieldUnitsRepIsoOfCoeff
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M) :
+    Rep.res
+        (IsGalois.normalAutEquivQuotient (towerAutHom i).ker).toMonoidHom
+        (galUnitsOfCoeff R K ↥(IntermediateField.fixedField (towerAutHom i).ker)) ≅
+      Rep.res (towerAutQuotientEquiv i).toMonoidHom (galUnitsOfCoeff R K E) := by
+  let e := towerFixedFieldEquiv i
+  exact Rep.mkIso <| Representation.Equiv.mk
+    (unitsCarrierLinearEquivOfCoeff R e) (by
+      intro q
+      have h := unitsCarrierLinearEquivOfCoeff_intertwines R e
+        (IsGalois.normalAutEquivQuotient (towerAutHom i).ker q)
+      rw [towerAutQuotientEquiv_coherence i q] at h
+      exact h)
+
+/-- Units of the top field fixed by the restriction kernel are the middle-field unit
+representation over an integer coefficient ring, after restricting along the canonical quotient
+equivalence. -/
+noncomputable def towerQuotientUnitsRepIsoOfCoeff
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M) :
+    (galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker ≅
+      Rep.res (towerAutQuotientEquiv i).toMonoidHom (galUnitsOfCoeff R K E) :=
+  galUnitsOfCoeff_quotientToInvariantsIso_fixedField (R := R) (towerAutHom i).ker ≪≫
+    towerFixedFieldUnitsRepIsoOfCoeff R i
+
+/-- The quotient-units representation isomorphism over an integer coefficient ring sends a fixed
+top-field unit to the middle-field unit whose extension along `i` is the original unit. -/
+theorem towerQuotientUnitsRepIsoOfCoeff_hom_toMul
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M)
+    (x : (galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker) :
+    Units.map i.toMonoidHom
+        (Additive.toMul (α := Eˣ) ((towerQuotientUnitsRepIsoOfCoeff R i).hom x)) =
+      Additive.toMul (α := Mˣ) x.1 := by
+  apply Units.ext
+  let y : Additive
+      (IntermediateField.fixedField (towerAutHom i).ker)ˣ :=
+    (galUnitsOfCoeff_quotientToInvariantsIso_fixedField (R := R)
+      (towerAutHom i).ker).hom x
+  change i (towerFixedFieldEquiv i
+      ((Additive.toMul (α := (IntermediateField.fixedField (towerAutHom i).ker)ˣ) y :
+          (IntermediateField.fixedField (towerAutHom i).ker)ˣ) :
+          IntermediateField.fixedField (towerAutHom i).ker)) =
+    ((Additive.toMul (α := Mˣ) x.1 : Mˣ) : M)
+  rw [towerFixedFieldEquiv_commutes]
+  rfl
+
+end OfCoeff
 
 end LocalFieldBasics

@@ -59,6 +59,32 @@ noncomputable def compositumUnitsHom
     g (algebraMap U M (((show Additive Uˣ from x).toMul : Uˣ) : U))
   exact (MulSemiringAction.toAlgEquiv k M g).restrictNormal_commutes U _
 
+/-- Extension of units from one compositum leg to the total field, equivariant for restriction of
+relative automorphisms to that leg, over an integer coefficient ring. -/
+noncomputable def compositumUnitsHomOfCoeff
+    (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+    {k L U M : Type u} [Field k] [Field L] [Field U] [Field M]
+    [Algebra k L] [Algebra k U] [Algebra k M]
+    [Algebra L M] [Algebra U M]
+    [IsScalarTower k L M] [IsScalarTower k U M]
+    [FiniteDimensional k U] [IsGalois k U] :
+    Rep.res (compositumRestrictionHom (k := k) (L := L) (U := U) (M := M))
+        (galUnitsOfCoeff R k U) ⟶ galUnitsOfCoeff R L M := by
+  let fA : Additive Uˣ →+ Additive Mˣ :=
+    MonoidHom.toAdditive (Units.map (algebraMap U M).toMonoidHom)
+  let fL : (galUnitsOfCoeff R k U) →ₗ[R] (galUnitsOfCoeff R L M) := coeffAddLinearMap fA
+  refine Rep.ofHom ⟨fL, ?_⟩
+  intro g
+  apply LinearMap.ext
+  intro x
+  apply (Additive.toMul (α := Mˣ)).injective
+  apply Units.ext
+  change algebraMap U M
+      ((compositumRestrictionHom (k := k) (L := L) (U := U) (M := M) g)
+        ((Additive.toMul (α := Uˣ) x : Uˣ) : U)) =
+    g (algebraMap U M ((Additive.toMul (α := Uˣ) x : Uˣ) : U))
+  exact (MulSemiringAction.toAlgEquiv k M g).restrictNormal_commutes U _
+
 /-! ## Public compositum package -/
 
 /-- Local-field tower data for a finite Galois compositum over the general leg. -/

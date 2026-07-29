@@ -20,10 +20,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The restriction kernel in a finite Galois tower has cardinality equal to the relative
 degree of the top field over the middle field. -/
 private theorem natCard_towerAutHom_ker_eq_finrank
-    {K E M : Type} [Field K] [Field E] [Field M]
+    {K E M : Type u} [Field K] [Field E] [Field M]
     [Algebra K E] [FiniteDimensional K E] [IsGalois K E]
     [Algebra K M] [FiniteDimensional K M] [IsGalois K M]
     [Algebra E M] [FiniteDimensional E M] [IsScalarTower K E M] :
@@ -93,6 +95,60 @@ theorem fundamentalClassGeneral_awTateClass
   rw [← hcomp]
   rw [towerQuotientTateInf_eq_unramifiedTateInf i]
   rw [fundamentalClassGeneral_tower_inflation p]
+  rw [natCard_towerAutHom_ker_eq_finrank]
+
+
+/-! ## Akizuki--Witt descent over an arbitrary integer coefficient ring
+
+`tateCohomology` pins the statement above to a base field in `Type 0`, and the p-adic package is
+only there to name the fundamental class.  The companion below drops both. -/
+
+/-- Akizuki--Witt descent of the top general fundamental class over an integer coefficient ring in
+a finite local-field tower is the middle general fundamental class. -/
+theorem fundamentalClassGeneralOfCoeff_awTateClass
+    (Rc : Type u) [CommRing Rc] [IsIntegerCoeffRing Rc]
+    {K E M : Type u}
+    [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K]
+    [Field E] [ValuativeRel E] [TopologicalSpace E]
+    [IsNonarchimedeanLocalField E]
+    [Field M] [ValuativeRel M] [TopologicalSpace M]
+    [IsNonarchimedeanLocalField M]
+    [Algebra K E] [FiniteDimensional K E] [IsGalois K E]
+    [ValuativeExtension K E]
+    [Algebra K M] [FiniteDimensional K M] [IsGalois K M]
+    [ValuativeExtension K M]
+    [Algebra E M] [FiniteDimensional E M] [IsScalarTower K E M] :
+    let i := IsScalarTower.toAlgHom K E M
+    (towerQuotientTateIsoOfCoeff Rc i).hom
+        (awTateClass (galUnitsOfCoeff Rc K M) (towerAutHom i).ker
+          (fundamentalClassGeneralOfCoeff_of_localField Rc K M)) =
+      fundamentalClassGeneralOfCoeff_of_localField Rc K E := by
+  dsimp only
+  let i := IsScalarTower.toAlgHom K E M
+  let N := (towerAutHom i).ker
+  let uM := fundamentalClassGeneralOfCoeff_of_localField Rc K M
+  let uE := fundamentalClassGeneralOfCoeff_of_localField Rc K E
+  letI : Fintype N := Fintype.ofFinite N
+  letI : Fintype ((M ≃ₐ[K] M) ⧸ N) := Fintype.ofFinite _
+  change (towerQuotientTateIsoOfCoeff Rc i).hom
+      (awTateClass (galUnitsOfCoeff Rc K M) N uM) = uE
+  have hinv : Function.Injective (towerQuotientTateIsoOfCoeff Rc i).inv := by
+    intro x y hxy
+    have h := congrArg (fun z => (towerQuotientTateIsoOfCoeff Rc i).hom z) hxy
+    simpa only [Iso.inv_hom_id_apply] using h
+  apply hinv
+  rw [(towerQuotientTateIsoOfCoeff Rc i).hom_inv_id_apply]
+  apply (tateH2InfRes_unitsOfCoeff Rc (k := K) (L := M) N).1
+  rw [tateInfH2_awTateClass_eq_natCard_smul]
+  have hcomp :
+      ((towerQuotientTateIsoOfCoeff Rc i).inv ≫
+        tateInfH2 (galUnitsOfCoeff Rc K M) N).hom.toAddMonoidHom uE =
+      tateInfH2 (galUnitsOfCoeff Rc K M) N
+        ((towerQuotientTateIsoOfCoeff Rc i).inv uE) := rfl
+  rw [← hcomp]
+  rw [towerQuotientTateInfOfCoeff_eq_unramifiedTateInfOfCoeff Rc i]
+  rw [fundamentalClassGeneralOfCoeff_of_localField_tower_inflation Rc]
   rw [natCard_towerAutHom_ker_eq_finrank]
 
 end LocalFieldBasics

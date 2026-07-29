@@ -356,4 +356,231 @@ theorem towerQuotientTateInf_eq_unramifiedTateInf
         (galUnits K E)).hom x)
   exact towerQuotientGroupCohomologyIso_inv_inf_apply_literal i _
 
+
+/-! ## Tower quotient coordinates over an arbitrary integer coefficient ring
+
+`groupCohomology` and `tateCohomology` force the coefficient ring, the group and the carrier into
+one universe, so the statements above are pinned to a base field in `Type 0`.  The companions
+below carry the same coordinates over an arbitrary `IsIntegerCoeffRing`. -/
+
+section OfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+
+/-- Ordinary degree-two cohomology of invariant top-field units over an integer coefficient ring,
+expressed in middle-field coordinates. -/
+noncomputable def towerQuotientGroupCohomologyIsoOfCoeff
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M) :
+    groupCohomology
+        ((galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker) 2 ≅
+      groupCohomology (galUnitsOfCoeff R K E) 2 :=
+  (groupCohomology.functor R
+      ((M ≃ₐ[K] M) ⧸ (towerAutHom i).ker) 2).mapIso
+        (towerQuotientUnitsRepIsoOfCoeff R i) ≪≫
+    c2ResEquivIsoLiteral
+      (towerAutQuotientEquiv i) (galUnitsOfCoeff R K E) 2
+
+/-- In middle-field coordinates, ordinary quotient inflation over an integer coefficient ring is
+the concrete map induced by restriction of automorphisms and extension of units. -/
+theorem towerQuotientGroupCohomologyIsoOfCoeff_inv_inf
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M) :
+    (towerQuotientGroupCohomologyIsoOfCoeff R i).inv ≫
+        (groupCohomology.infNatTrans R (towerAutHom i).ker 2).app
+          (galUnitsOfCoeff R K M) =
+      groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2 := by
+  simp only [towerQuotientGroupCohomologyIsoOfCoeff, Iso.trans_inv,
+    Functor.mapIso_inv, Category.assoc]
+  rw [c2ResEquivIsoLiteral_inv]
+  rw [c2FunctorMap_eq_literal]
+  change c2MapLiteral (towerAutQuotientEquiv i).toMonoidHom
+      (𝟙 (Rep.res (towerAutQuotientEquiv i).toMonoidHom
+        (galUnitsOfCoeff R K E))) 2 ≫
+    c2MapLiteral (MonoidHom.id
+        ((M ≃ₐ[K] M) ⧸ (towerAutHom i).ker))
+      (towerQuotientUnitsRepIsoOfCoeff R i).inv 2 ≫
+    c2InfLiteral (galUnitsOfCoeff R K M) (towerAutHom i).ker 2 =
+      groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2
+  rw [c2InfLiteral_eq_map]
+  rw [← c2MapLiteral_comp, ← c2MapLiteral_comp]
+  apply c2MapLiteral_congr
+  · apply MonoidHom.ext
+    intro g
+    rfl
+  · apply LinearMap.ext
+    intro x
+    rfl
+
+attribute [irreducible] towerQuotientGroupCohomologyIsoOfCoeff
+
+/-- Degree-two Tate cohomology of invariant top-field units over an integer coefficient ring,
+expressed in middle-field coordinates. -/
+noncomputable def towerQuotientTateIsoOfCoeff
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M) :
+    tateCohomology
+        ((galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker) 2 ≅
+      tateCohomology (galUnitsOfCoeff R K E) 2 :=
+  (TateCohomology.isoGroupCohomology 2).app
+      ((galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker) ≪≫
+    towerQuotientGroupCohomologyIsoOfCoeff R i ≪≫
+    ((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff R K E)).symm
+
+attribute [irreducible] towerQuotientTateIsoOfCoeff
+
+/-- The tower ordinary comparison over an integer coefficient ring, evaluated after fixing
+literal cohomology objects. -/
+private theorem towerQuotientGroupCohomologyIsoOfCoeff_inv_inf_apply_literal
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M)
+    (x : ↑((groupCohomology.functor R (E ≃ₐ[K] E) 2).obj
+      (galUnitsOfCoeff R K E))) :
+    c2HomLiteral
+        ((towerQuotientGroupCohomologyIsoOfCoeff R i).inv ≫
+          (groupCohomology.infNatTrans R (towerAutHom i).ker 2).app
+            (galUnitsOfCoeff R K M)) x =
+      c2HomLiteral
+        (groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2) x := by
+  exact c2HomEq_apply_literal
+    (towerQuotientGroupCohomologyIsoOfCoeff_inv_inf R i) x
+
+omit [IsIntegerCoeffRing R] in
+/-- Applying ordinary comparison after Tate inflation cancels the target comparison inverse,
+over an integer coefficient ring. -/
+private theorem c2bTateInfH2OfCoeff_toGroup
+    {G : Type u} [Group G] [Fintype G] (A : Rep R G)
+    (N : Subgroup G) [N.Normal] [Fintype (G ⧸ N)]
+    (x : ↑(tateCohomology (A.quotientToInvariants N) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app A).hom
+        (tateInfH2 A N x) =
+      (groupCohomology.infNatTrans R N 2).app A
+        (((TateCohomology.isoGroupCohomology 2).app
+          (A.quotientToInvariants N)).hom x) := by
+  change ((TateCohomology.isoGroupCohomology 2).app A).hom
+      (((TateCohomology.isoGroupCohomology 2).app A).inv _) = _
+  exact ((TateCohomology.isoGroupCohomology 2).app A).inv_hom_id_apply _
+
+/-- The inverse quotient Tate coordinates over an integer coefficient ring cancel their quotient
+comparison component. -/
+private theorem c2bTowerQuotientTateIsoOfCoeff_inv_toGroup
+    {K E M : Type u} [Field K] [Field E] [Field M]
+    [Algebra K E] [Algebra K M]
+    [FiniteDimensional K E] [FiniteDimensional K M]
+    [IsGalois K E] [IsGalois K M]
+    (i : E →ₐ[K] M)
+    (x : ↑(tateCohomology (galUnitsOfCoeff R K E) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app
+        ((galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker)).hom
+        ((towerQuotientTateIsoOfCoeff R i).inv x) =
+      (towerQuotientGroupCohomologyIsoOfCoeff R i).inv
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff R K E)).hom x) := by
+  unfold towerQuotientTateIsoOfCoeff
+  change ((TateCohomology.isoGroupCohomology 2).app
+      ((galUnitsOfCoeff R K M).quotientToInvariants (towerAutHom i).ker)).hom
+      (((TateCohomology.isoGroupCohomology 2).app
+        ((galUnitsOfCoeff R K M).quotientToInvariants
+          (towerAutHom i).ker)).inv _) = _
+  rw [Iso.inv_hom_id_apply]
+  rfl
+
+/-- Applying ordinary comparison after concrete tower inflation over an integer coefficient ring
+cancels the target comparison inverse. -/
+private theorem c2bUnramifiedTateInfOfCoeff_toGroup
+    {K E M : Type u}
+    [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K]
+    [Field E] [ValuativeRel E] [TopologicalSpace E]
+    [IsNonarchimedeanLocalField E]
+    [Algebra K E] [FiniteDimensional K E] [IsGalois K E]
+    [ValuativeExtension K E]
+    [Field M] [ValuativeRel M] [TopologicalSpace M]
+    [IsNonarchimedeanLocalField M]
+    [Algebra K M] [FiniteDimensional K M] [IsGalois K M]
+    [ValuativeExtension K M]
+    (i : E →ₐ[K] M)
+    (x : ↑(tateCohomology (galUnitsOfCoeff R K E) 2)) :
+    ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R K M)).hom
+        (unramifiedTateInfOfCoeff R i x) =
+      groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2
+        (((TateCohomology.isoGroupCohomology 2).app
+          (galUnitsOfCoeff R K E)).hom x) := by
+  change ((TateCohomology.isoGroupCohomology 2).app (galUnitsOfCoeff R K M)).hom
+      (((TateCohomology.isoGroupCohomology 2).app
+        (galUnitsOfCoeff R K M)).inv _) = _
+  exact ((TateCohomology.isoGroupCohomology 2).app
+    (galUnitsOfCoeff R K M)).inv_hom_id_apply _
+
+omit [IsIntegerCoeffRing R] in
+/-- The positive-degree Tate comparison is injective on points, over an integer coefficient
+ring. -/
+private theorem c2bTateComparisonHomOfCoeff_injective
+    {G : Type u} [Group G] [Fintype G] (A : Rep R G) :
+    Function.Injective
+      ((TateCohomology.isoGroupCohomology 2).app A).hom := by
+  intro x y hxy
+  have h := congrArg
+    (fun z => ((TateCohomology.isoGroupCohomology 2).app A).inv z) hxy
+  simpa only [Iso.hom_inv_id_apply] using h
+
+/-- Quotient-model inflation is tower inflation in middle-field unit coordinates, over an integer
+coefficient ring. -/
+theorem towerQuotientTateInfOfCoeff_eq_unramifiedTateInfOfCoeff
+    {K E M : Type u}
+    [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K]
+    [Field E] [ValuativeRel E] [TopologicalSpace E]
+    [IsNonarchimedeanLocalField E]
+    [Algebra K E] [FiniteDimensional K E] [IsGalois K E]
+    [ValuativeExtension K E]
+    [Field M] [ValuativeRel M] [TopologicalSpace M]
+    [IsNonarchimedeanLocalField M]
+    [Algebra K M] [FiniteDimensional K M] [IsGalois K M]
+    [ValuativeExtension K M]
+    (i : E →ₐ[K] M) :
+    ((towerQuotientTateIsoOfCoeff R i).inv ≫
+        tateInfH2 (galUnitsOfCoeff R K M)
+          (towerAutHom i).ker).hom.toAddMonoidHom =
+      unramifiedTateInfOfCoeff R i := by
+  apply AddMonoidHom.ext
+  intro x
+  apply c2bTateComparisonHomOfCoeff_injective R (galUnitsOfCoeff R K M)
+  change ((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff R K M)).hom
+      (tateInfH2 (galUnitsOfCoeff R K M) (towerAutHom i).ker
+        ((towerQuotientTateIsoOfCoeff R i).inv x)) =
+    ((TateCohomology.isoGroupCohomology 2).app
+      (galUnitsOfCoeff R K M)).hom
+      (unramifiedTateInfOfCoeff R i x)
+  rw [c2bTateInfH2OfCoeff_toGroup]
+  rw [c2bTowerQuotientTateIsoOfCoeff_inv_toGroup R i x]
+  rw [c2bUnramifiedTateInfOfCoeff_toGroup R i x]
+  change c2HomLiteral
+      ((towerQuotientGroupCohomologyIsoOfCoeff R i).inv ≫
+        (groupCohomology.infNatTrans R (towerAutHom i).ker 2).app
+          (galUnitsOfCoeff R K M))
+      (((TateCohomology.isoGroupCohomology 2).app
+        (galUnitsOfCoeff R K E)).hom x) =
+    c2HomLiteral
+      (groupCohomology.map (towerAutHom i) (towerUnitsHomOfCoeff R i) 2)
+      (((TateCohomology.isoGroupCohomology 2).app
+        (galUnitsOfCoeff R K E)).hom x)
+  exact towerQuotientGroupCohomologyIsoOfCoeff_inv_inf_apply_literal R i _
+
+end OfCoeff
+
 end LocalFieldBasics
