@@ -33,7 +33,9 @@ namespace LocalFieldBasics
 
 open IntermediateField
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L]
+universe u
+
+variable {k L : Type u} [Field k] [Field L] [Algebra k L]
 variable (E : FiniteAbelianIntermediateField k (AlgebraicClosure k))
 
 
@@ -399,5 +401,213 @@ theorem finiteArtin_baseNorm_restrict
   exact h₂
 
 end BaseNormRestrict
+
+/-! ## Base-change compatibility over an arbitrary integer coefficient ring
+
+The two statements above pin the base field to `Type 0` through `tateCohomology`.  The companions
+below carry the same compatibility over an arbitrary `IsIntegerCoeffRing`, and hence for a base
+field in any universe.  The p-adic packaging is retained, so separability of `L/k` still comes
+free from characteristic zero.
+-/
+
+section LayerRestrictionOfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {k L : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [ValuativeExtension k L]
+
+/-- **N0 手順 2 核心（任意の整数係数環上）**: 輸送層 `E₀` の基本類の cross-base 制限は、
+base-change 層 `EL` の基本類の相対次数 `[EL:E₀]` 倍。これは
+`fundamentalClassGeneral_layerBaseChange_restrict` の任意宇宙版。 -/
+theorem fundamentalClassGeneralOfCoeff_layerBaseChange_restrict
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] k] [FiniteDimensional ℚ_[p] L]
+    [ValuativeExtension ℚ_[p] k] [ValuativeExtension ℚ_[p] L]
+    (ι : AlgebraicClosure L ≃ₐ[k] AlgebraicClosure k)
+    (E : FiniteAbelianIntermediateField k (AlgebraicClosure k)) :
+    let E₀ : Type u := ↥(layerBaseChangeImage (k := k) (L := L) ι E)
+    let W : Type u := ↥(finiteAbelianLayerBaseChangeCarrier (k := k) (L := L) E)
+    letI : CharZero k :=
+      charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+    let P₀ := finiteExtensionLocalPackage k E₀
+    let PW := finiteExtensionLocalPackage L W
+    letI : ValuativeRel E₀ := P₀.valuativeRelE
+    letI : TopologicalSpace E₀ := P₀.topologicalSpaceE
+    letI : IsNonarchimedeanLocalField E₀ := P₀.localFieldE
+    letI : ValuativeExtension k E₀ := P₀.valuativeExtensionKE
+    letI : ValuativeRel W := PW.valuativeRelE
+    letI : TopologicalSpace W := PW.topologicalSpaceE
+    letI : IsNonarchimedeanLocalField W := PW.localFieldE
+    letI : ValuativeExtension L W := PW.valuativeExtensionKE
+    letI : IsGalois L W :=
+      ((finiteAbelianLayerBaseChange (k := k) (L := L) ι E).2).toIsGalois
+    letI : ValuativeExtension k W :=
+      valuativeExtension_trans_of_tower (A := k) (K := L) (E := W)
+    letI : FiniteDimensional k W := FiniteDimensional.trans k L W
+    letI : FiniteDimensional E₀ W := FiniteDimensional.right k E₀ W
+    letI : FiniteDimensional ℚ_[p] E₀ := FiniteDimensional.trans ℚ_[p] k E₀
+    letI : FiniteDimensional ℚ_[p] W := FiniteDimensional.trans ℚ_[p] L W
+    letI : ValuativeExtension ℚ_[p] E₀ :=
+      valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := k) (E := E₀)
+    letI : ValuativeExtension ℚ_[p] W :=
+      valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := L) (E := W)
+    compositumTateResOfCoeff R (k := k) (L := L) (U := E₀) (W := W)
+        (fundamentalClassGeneralOfCoeff_of_localField R k E₀) =
+      (Module.finrank E₀ W : ℤ) •
+        fundamentalClassGeneralOfCoeff_of_localField R L W := by
+  intro E₀ W
+  letI : CharZero k :=
+    charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  intro P₀ PW
+  letI : ValuativeRel E₀ := P₀.valuativeRelE
+  letI : TopologicalSpace E₀ := P₀.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField E₀ := P₀.localFieldE
+  letI : ValuativeExtension k E₀ := P₀.valuativeExtensionKE
+  letI : ValuativeRel W := PW.valuativeRelE
+  letI : TopologicalSpace W := PW.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField W := PW.localFieldE
+  letI : ValuativeExtension L W := PW.valuativeExtensionKE
+  letI : IsGalois L W :=
+    ((finiteAbelianLayerBaseChange (k := k) (L := L) ι E).2).toIsGalois
+  letI : ValuativeExtension k W :=
+    valuativeExtension_trans_of_tower (A := k) (K := L) (E := W)
+  letI : FiniteDimensional k W := FiniteDimensional.trans k L W
+  letI : FiniteDimensional E₀ W := FiniteDimensional.right k E₀ W
+  letI : FiniteDimensional ℚ_[p] E₀ := FiniteDimensional.trans ℚ_[p] k E₀
+  letI : FiniteDimensional ℚ_[p] W := FiniteDimensional.trans ℚ_[p] L W
+  letI : ValuativeExtension ℚ_[p] E₀ :=
+    valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := k) (E := E₀)
+  letI : ValuativeExtension ℚ_[p] W :=
+    valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := L) (E := W)
+  exact fundamentalClassGeneralOfCoeff_compositumTateRes_crossBase R
+    (k := k) (L := L) (U := E₀) (W := W)
+
+end LayerRestrictionOfCoeff
+
+section BaseNormRestrictOfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+variable {k L : Type u}
+  [Field k] [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [ValuativeExtension k L]
+
+/-- **N0（任意の整数係数環上）**: 有限アーベル層 `E/k` の base change `EL/L` について、
+制限準同型と有限 Artin 写像の合成はノルムと有限 Artin 写像の合成に一致する。これは
+`finiteArtin_baseNorm_restrict` の任意宇宙版。 -/
+theorem finiteArtinOfCoeff_baseNorm_restrict
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] k] [FiniteDimensional ℚ_[p] L]
+    [ValuativeExtension ℚ_[p] k] [ValuativeExtension ℚ_[p] L]
+    [CharZero k]
+    (ι : AlgebraicClosure L ≃ₐ[k] AlgebraicClosure k)
+    (E : FiniteAbelianIntermediateField k (AlgebraicClosure k)) :
+    (finiteAbelianLayerRestriction (k := k) (L := L) ι E).comp
+        (finiteLayerArtinHomOfCoeff R (k := L) p
+          (finiteAbelianLayerBaseChange (k := k) (L := L) ι E)) =
+      (finiteLayerArtinHomOfCoeff R (k := k) p E).comp
+        (fieldNormUnits (k := k) (L := L)) := by
+  classical
+  let PE := finiteExtensionLocalPackage k ↥E.1
+  letI : ValuativeRel ↥E.1 := PE.valuativeRelE
+  letI : TopologicalSpace ↥E.1 := PE.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField ↥E.1 := PE.localFieldE
+  letI : ValuativeExtension k ↥E.1 := PE.valuativeExtensionKE
+  letI : IsAbelianGalois k ↥E.1 := E.2
+  letI : FiniteDimensional ℚ_[p] ↥E.1 := FiniteDimensional.trans ℚ_[p] k ↥E.1
+  letI : ValuativeExtension ℚ_[p] ↥E.1 :=
+    valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := k) (E := ↥E.1)
+  let W : Type u := ↥(finiteAbelianLayerBaseChangeCarrier (k := k) (L := L) E)
+  let PW := finiteExtensionLocalPackage L W
+  letI : ValuativeRel W := PW.valuativeRelE
+  letI : TopologicalSpace W := PW.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField W := PW.localFieldE
+  letI : ValuativeExtension L W := PW.valuativeExtensionKE
+  letI : IsAbelianGalois L W :=
+    (finiteAbelianLayerBaseChange (k := k) (L := L) ι E).2
+  letI : ValuativeExtension k W :=
+    valuativeExtension_trans_of_tower (A := k) (K := L) (E := W)
+  letI : FiniteDimensional k W := FiniteDimensional.trans k L W
+  letI : FiniteDimensional ℚ_[p] W := FiniteDimensional.trans ℚ_[p] L W
+  letI : ValuativeExtension ℚ_[p] W :=
+    valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := L) (E := W)
+  let E₀ : Type u := ↥(layerBaseChangeImage (k := k) (L := L) ι E)
+  let e₀ := layerBaseChangeImageEquiv (k := k) (L := L) ι E
+  let P₀ := finiteExtensionLocalPackage k E₀
+  letI : ValuativeRel E₀ := P₀.valuativeRelE
+  letI : TopologicalSpace E₀ := P₀.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField E₀ := P₀.localFieldE
+  letI : ValuativeExtension k E₀ := P₀.valuativeExtensionKE
+  letI : IsMulCommutative (E₀ ≃ₐ[k] E₀) := by
+    constructor
+    constructor
+    intro a b
+    apply (AlgEquiv.autCongr e₀).symm.injective
+    rw [map_mul, map_mul]
+    exact IsMulCommutative.is_comm.comm _ _
+  letI : IsAbelianGalois k E₀ := {}
+  letI : FiniteDimensional ℚ_[p] E₀ := FiniteDimensional.trans ℚ_[p] k E₀
+  letI : ValuativeExtension ℚ_[p] E₀ :=
+    valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := k) (E := E₀)
+  letI : FiniteDimensional E₀ W := FiniteDimensional.right k E₀ W
+  letI : ValuativeExtension k k := by
+    constructor
+    intro a b
+    rfl
+  letI : Algebra ↥E.1 E₀ := e₀.toAlgHom.toRingHom.toAlgebra
+  letI : IsScalarTower k ↥E.1 E₀ := IsScalarTower.of_algebraMap_eq fun x => by
+    change algebraMap k E₀ x = e₀ (algebraMap k ↥E.1 x)
+    exact (e₀.commutes x).symm
+  letI : FiniteDimensional ↥E.1 E₀ :=
+    FiniteDimensional.right k ↥E.1 E₀
+  apply MonoidHom.ext
+  intro x
+  have h₁ := DFunLike.congr_fun
+    (finiteArtinOfCoeff_cross_restrict R (K := k) (L := L) (U := E₀) (W := W) p) x
+  have h₂ := DFunLike.congr_fun
+    (finiteArtinOfCoeff_cross_restrict R (K := k) (L := k) (U := ↥E.1) (W := E₀) p)
+    (fieldNormUnits (k := k) (L := L) x)
+  simp only [MonoidHom.comp_apply] at h₁ h₂
+  have hid : fieldNormUnits (k := k) (L := k)
+      (fieldNormUnits (k := k) (L := L) x) =
+      fieldNormUnits (k := k) (L := L) x := by
+    apply Units.ext
+    change Algebra.norm k ((fieldNormUnits (k := k) (L := L) x : kˣ) : k) = _
+    rw [Algebra.norm_self]
+    rfl
+  rw [hid] at h₂
+  change finiteAbelianLayerRestrictionHom (k := k) (L := L) ι E
+      (finiteArtinHomOfCoeff R (K := L) (E := W) p x) =
+    finiteArtinHomOfCoeff R (K := k) (E := ↥E.1) p
+      (fieldNormUnits (k := k) (L := L) x)
+  rw [finiteAbelianLayerRestrictionHom_eq_compositum (k := k) (L := L) ι E]
+  rw [h₁]
+  have hbridge : ∀ σ : E₀ ≃ₐ[k] E₀,
+      (AlgEquiv.autCongr e₀.symm) σ =
+        compositumRestrictionHom (k := k) (L := k) (U := ↥E.1) (M := E₀) σ := by
+    intro σ
+    apply AlgEquiv.ext
+    intro z
+    apply e₀.injective
+    have hcomm := compositumRestrictionHom_commutes
+      (k := k) (L := k) (U := ↥E.1) (W := E₀) σ z
+    calc
+      e₀ ((AlgEquiv.autCongr e₀.symm) σ z) =
+          e₀ (e₀.symm (σ (e₀ z))) := rfl
+      _ = σ (e₀ z) := e₀.apply_symm_apply _
+      _ = σ (algebraMap ↥E.1 E₀ z) := rfl
+      _ = algebraMap ↥E.1 E₀
+          (compositumRestrictionHom (k := k) (L := k)
+            (U := ↥E.1) (M := E₀) σ z) := hcomm.symm
+      _ = e₀ (compositumRestrictionHom (k := k) (L := k)
+          (U := ↥E.1) (M := E₀) σ z) := rfl
+  rw [hbridge]
+  exact h₂
+
+end BaseNormRestrictOfCoeff
 
 end LocalFieldBasics

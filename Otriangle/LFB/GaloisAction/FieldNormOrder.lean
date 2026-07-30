@@ -19,7 +19,7 @@ namespace LocalFieldBasics
 /-- In a finite Galois extension of nonarchimedean local fields, the order of a field norm is
 the residue degree times the order of the original element. -/
 theorem ordHom_fieldNormUnits
-    {K E : Type}
+    {K E : Type*}
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field E] [ValuativeRel E] [TopologicalSpace E]

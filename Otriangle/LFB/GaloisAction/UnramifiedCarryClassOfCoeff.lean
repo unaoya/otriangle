@@ -525,6 +525,71 @@ theorem explicitUnramifiedFundamentalClassOfCoeff_of_unramified_toGroupCohomolog
     ← mapCocycles₂_valOrd_unramifiedCarryCocycleOfCoeff R 0 hU]
   exact hH2Val.symm
 
+/-- **The valuation of the Nakayama sum of the unramified carry cocycle over an integer
+coefficient ring** is the standard integer representative of the Frobenius exponent.  This is
+`unramifiedCarry_nakayamaCocycleSum_val` for a base field in any universe. -/
+theorem unramifiedCarry_nakayamaCocycleSum_valOfCoeff
+    (p : ℕ) (hU : IsUnramifiedLocalExt k U) (g : U ≃ₐ[k] U) :
+    valOrdHomOfCoeff R k U
+        (nakayamaCocycleSum
+          (galUnitsOfCoeff R k U) (unramifiedCarryCocycleOfCoeff R p hU) g) =
+      ULift.up ((Multiplicative.toAdd (unramifiedGalZMod hU g)).val : ℤ) := by
+  rw [nakayamaCocycleSum, map_sum]
+  have hpoint (x : U ≃ₐ[k] U) :
+      valOrdHomOfCoeff R k U ((unramifiedCarryCocycleOfCoeff R p hU) (x, g)) =
+        ULift.up (unramifiedIntegerCarryInt hU (x, g)) := by
+    change (carryIntToUnitsHomOfCoeff R hU ≫ valOrdHomOfCoeff R k U).hom.toLinearMap
+        (unramifiedIntegerCarryCocycleOfCoeff R hU (x, g)) =
+      ULift.up (unramifiedIntegerCarryInt hU (x, g))
+    rw [valOrdHomOfCoeff_comp_carryIntToUnitsHomOfCoeff]
+    change ULift.up
+        (intRingEquiv R (unramifiedIntegerCarryOfCoeff R hU (x, g))) = _
+    change ULift.up
+        (intRingEquiv R
+          ((intRingEquiv R).symm (unramifiedIntegerCarryInt hU (x, g)))) = _
+    rw [RingEquiv.apply_symm_apply]
+  simp_rw [hpoint]
+  change (∑ x : U ≃ₐ[k] U,
+      (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm
+        (unramifiedIntegerCarryInt hU (x, g))) =
+    (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm
+      ((Multiplicative.toAdd (unramifiedGalZMod hU g)).val : ℤ)
+  rw [← map_sum]
+  apply congrArg (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm
+  have hn : (Module.finrank k U : ℤ) ≠ 0 := by
+    exact_mod_cast (Module.finrank_pos (R := k) (M := U)).ne'
+  apply mul_left_cancel₀ hn
+  have hperm :
+      (∑ x : U ≃ₐ[k] U, carryExponentLiftInt hU (x * g)) =
+        ∑ x : U ≃ₐ[k] U, carryExponentLiftInt hU x := by
+    simpa using Equiv.sum_comp (Equiv.mulRight g) (carryExponentLiftInt hU)
+  calc
+    (Module.finrank k U : ℤ) *
+        (∑ x : U ≃ₐ[k] U, unramifiedIntegerCarryInt hU (x, g)) =
+      ∑ x : U ≃ₐ[k] U,
+        (Module.finrank k U : ℤ) * unramifiedIntegerCarryInt hU (x, g) := by
+          rw [Finset.mul_sum]
+    _ = ∑ x : U ≃ₐ[k] U, carryNumeratorInt hU (x, g) := by
+      apply Finset.sum_congr rfl
+      intro x _
+      change (Module.finrank k U : ℤ) *
+          (carryNumeratorInt hU (x, g) / (Module.finrank k U : ℤ)) =
+        carryNumeratorInt hU (x, g)
+      exact Int.mul_ediv_cancel' (finrank_dvd_carryNumeratorInt hU (x, g))
+    _ = (∑ _x : U ≃ₐ[k] U, carryExponentLiftInt hU g) -
+        (∑ x : U ≃ₐ[k] U, carryExponentLiftInt hU (x * g)) +
+        ∑ x : U ≃ₐ[k] U, carryExponentLiftInt hU x := by
+      simp only [carryNumeratorInt, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    _ = ∑ _x : U ≃ₐ[k] U, carryExponentLiftInt hU g := by
+      rw [hperm]
+      abel
+    _ = (Fintype.card (U ≃ₐ[k] U) : ℤ) * carryExponentLiftInt hU g := by
+      simp
+    _ = (Module.finrank k U : ℤ) *
+        ((Multiplicative.toAdd (unramifiedGalZMod hU g)).val : ℤ) := by
+      rw [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank]
+      rfl
+
 end IntegerCarry
 
 end LocalFieldBasics

@@ -30,7 +30,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L]
+universe u
+
+variable {k L : Type u} [Field k] [Field L] [Algebra k L]
 
 /-! ## The canonical finite Galois roof -/
 
@@ -154,7 +156,7 @@ noncomputable def transferFiniteGaloisRoofRelativeSubgroup
 
 /-- Restriction along a finite Galois embedding commutes with that embedding. -/
 private theorem towerAutHom_commutes_finiteCoordinate
-    {K E N : Type} [Field K] [Field E] [Field N]
+    {K E N : Type u} [Field K] [Field E] [Field N]
     [Algebra K E] [Algebra K N]
     [FiniteDimensional K E] [IsGalois K E]
     (i : E →ₐ[K] N) (g : N ≃ₐ[K] N) (x : E) :
@@ -340,7 +342,7 @@ theorem absoluteFiniteLayerCoefficient_roof_factor
 
 /-- Restriction along a finite Galois embedding into an algebraic closure is continuous. -/
 private theorem towerAutHom_continuous_finiteCoordinate
-    {K E : Type} [Field K] [Field E]
+    {K E : Type u} [Field K] [Field E]
     [Algebra K E] [FiniteDimensional K E] [IsGalois K E]
     (i : E →ₐ[K] AlgebraicClosure K) :
     Continuous (towerAutHom i) := by
@@ -361,7 +363,7 @@ private theorem towerAutHom_continuous_finiteCoordinate
 /-- The coordinate of an absolute topological abelianization in the abelianization of a finite
 Galois group.  The finite target is given its discrete topology only inside this construction. -/
 noncomputable def absoluteFiniteGaloisAbelianizedCoordinate
-    {K N : Type} [Field K] [Field N] [Algebra K N]
+    {K N : Type u} [Field K] [Field N] [Algebra K N]
     [FiniteDimensional K N] [IsGalois K N]
     (i : N →ₐ[K] AlgebraicClosure K) :
     TopologicalAbelianization
@@ -383,7 +385,7 @@ noncomputable def absoluteFiniteGaloisAbelianizedCoordinate
 
 /-- Evaluation of `absoluteFiniteGaloisAbelianizedCoordinate` on a quotient representative. -/
 theorem absoluteFiniteGaloisAbelianizedCoordinate_mk
-    {K N : Type} [Field K] [Field N] [Algebra K N]
+    {K N : Type u} [Field K] [Field N] [Algebra K N]
     [FiniteDimensional K N] [IsGalois K N]
     (i : N →ₐ[K] AlgebraicClosure K)
     (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) :
@@ -409,7 +411,7 @@ theorem absoluteFiniteGaloisAbelianizedCoordinate_mk
 /-- Transfer from the abelianization of `Gal(N/K)` to that of `Gal(N/L)`, formed by transfer to
 the relative fixing subgroup followed by its canonical equivalence with `Gal(N/L)`. -/
 noncomputable def finiteGaloisAbelianizationTransfer
-    {K L N : Type} [Field K] [Field L] [Field N]
+    {K L N : Type u} [Field K] [Field L] [Field N]
     [Algebra K L] [FiniteDimensional K L]
     [Algebra K N] [FiniteDimensional K N] [IsGalois K N]
     [Algebra L N] [FiniteDimensional L N] [IsScalarTower K L N]
@@ -425,7 +427,7 @@ noncomputable def finiteGaloisAbelianizationTransfer
 /-- After mapping to an abelian target, finite abelianized transfer is ordinary transfer with the
 relative-fixing-subgroup coefficient. -/
 theorem finiteGaloisAbelianizationTransfer_map_of
-    {K L N A : Type} [Field K] [Field L] [Field N]
+    {K L N A : Type u} [Field K] [Field L] [Field N]
     [Algebra K L] [FiniteDimensional K L]
     [Algebra K N] [FiniteDimensional K N] [IsGalois K N]
     [Algebra L N] [FiniteDimensional L N] [IsScalarTower K L N]
@@ -483,7 +485,7 @@ private theorem finiteAbelianLayerCoordinate_mk
 /-- Postcomposing the absolute transfer coefficient with the `M`-coordinate gives the explicit
 finite-layer coefficient. -/
 private theorem finiteAbelianLayerCoordinate_absoluteCoefficient
-    {K E : Type} [Field K] [Field E] [Algebra K E]
+    {K E : Type u} [Field K] [Field E] [Algebra K E]
     [FiniteDimensional K E]
     (ι : AlgebraicClosure E ≃ₐ[K] AlgebraicClosure K)
     (M : FiniteAbelianIntermediateField E (AlgebraicClosure E)) :
