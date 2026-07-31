@@ -20,6 +20,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Every finite abelian universal norm has an `ℓ`-th root in the same norm intersection for each
 prime `ℓ`. Composite-exponent iteration and triviality of the norm intersection are not part of
 this theorem.
@@ -31,7 +33,7 @@ Proved by combining:
 - equality of norm intersections along a finite Galois norm;
 - external prime divisibility of finite abelian universal norms. -/
 theorem finiteAbelianNormIntersection_exists_mem_pow_eq
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]

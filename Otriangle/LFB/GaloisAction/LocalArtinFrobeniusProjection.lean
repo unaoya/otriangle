@@ -17,9 +17,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The normalized finite residue coordinate sends ambient arithmetic Frobenius to one. -/
 private theorem absoluteResidueFiniteCoordinate_frobenius
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k] [Fintype 𝓀[k]]
     (E : FiniteGaloisIntermediateField 𝓀[k] (AlgebraicClosure 𝓀[k])) :
     absoluteResidueFiniteCoordinate E
@@ -115,5 +117,80 @@ theorem localArtinMap_frobProj_eq
   rw [absoluteResidueFiniteCoordinate_frobenius]
   apply Multiplicative.toAdd.injective
   simp [m]
+
+/-! ## The Frobenius projection over an arbitrary integer coefficient ring
+
+The formula above pins the base field to `Type 0` through the local Artin map.  The companion
+below runs the same argument over an arbitrary `IsIntegerCoeffRing`, and hence for a base field in
+any universe.
+-/
+
+section OfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+
+set_option synthInstance.maxHeartbeats 400000 in
+-- The instance-search limit is raised because synthesizing the `DivisionMonoid` structure on
+-- the profinite limit of Galois groups exceeds the default budget on mathlib v4.32.0.
+/-- **The Frobenius projection of the local Artin image of `x` over an arbitrary integer
+coefficient ring is arithmetic Frobenius raised to the base-field order of `x`.**  This is
+`localArtinMap_frobProj_eq` for a base field in any universe. -/
+theorem localArtinMapOfCoeff_frobProj_eq
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [ValuativeExtension ℚ_[p] k] [Fintype 𝓀[k]] (x : kˣ) :
+    (frobProj (k := k)) ((localArtinMapOfCoeff R (k := k) p) x) =
+      (FiniteField.frobeniusAlgEquivOfAlgebraic 𝓀[k]
+        (AlgebraicClosure 𝓀[k])) ^
+          (Multiplicative.toAdd (ordHom k x)) := by
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective
+    ((localArtinMapOfCoeff R (k := k) p) x)
+  change topologicalAbelianizationMk σ =
+    (localArtinMapOfCoeff R (k := k) p) x at hσ
+  rw [← hσ, frobProj_mk]
+  let F := InfiniteGalois.asProfiniteGaloisGroupFunctor
+    𝓀[k] (AlgebraicClosure 𝓀[k])
+  let t : LimitCone F :=
+    ⟨ProfiniteGrp.limitCone F, ProfiniteGrp.limitConeIsLimit F⟩
+  let e := InfiniteGalois.continuousMulEquivToLimit
+    𝓀[k] (AlgebraicClosure 𝓀[k])
+  let Φ := FiniteField.frobeniusAlgEquivOfAlgebraic 𝓀[k]
+    (AlgebraicClosure 𝓀[k])
+  let m := Multiplicative.toAdd (ordHom k x)
+  apply e.injective
+  apply ProfiniteGrp.limit_ext
+  intro E
+  change ((e (absoluteResidueGalHom (k := k) σ)).1 E) =
+    ((e (Φ ^ m)).1 E)
+  change ((e (e.symm ((limit.isoLimitCone t).hom.hom
+    (absoluteResidueGalHomToLimit (k := k) σ)))).1 E) = _
+  rw [e.apply_symm_apply]
+  change (ConcreteCategory.hom
+      ((limit.isoLimitCone t).hom ≫ t.cone.π.app E))
+        (absoluteResidueGalHomToLimit (k := k) σ) = _
+  rw [limit.isoLimitCone_hom_π]
+  apply (absoluteResidueFiniteCoordinate E.unop).injective
+  rw [absoluteResidueGalHomToLimit_proj_coordinate]
+  rw [residueExponentMap_eq_ord_of_mk_eq_localArtinMapOfCoeff
+    R p (canonicalResidueDegree E.unop) σ x hσ]
+  have he : e (Φ ^ m) =
+      (InfiniteGalois.algEquivToLimit 𝓀[k]
+        (AlgebraicClosure 𝓀[k])) (Φ ^ m) := rfl
+  rw [he]
+  have halgpow :
+      ((InfiniteGalois.algEquivToLimit 𝓀[k]
+          (AlgebraicClosure 𝓀[k])) (Φ ^ m)).val E =
+        (((InfiniteGalois.algEquivToLimit 𝓀[k]
+          (AlgebraicClosure 𝓀[k])) Φ).val E) ^ m := by
+    rw [map_zpow]
+    rfl
+  rw [halgpow, map_zpow]
+  rw [absoluteResidueFiniteCoordinate_frobenius]
+  apply Multiplicative.toAdd.injective
+  simp [m]
+
+end OfCoeff
 
 end LocalFieldBasics

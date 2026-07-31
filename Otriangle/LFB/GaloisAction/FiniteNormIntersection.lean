@@ -28,7 +28,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable (k : Type) [Field k]
+universe u
+
+variable (k : Type u) [Field k]
 
 /-- The intersection of the norm ranges from all finite Galois layers in an algebraic closure. -/
 noncomputable def finiteGaloisNormIntersection : Subgroup kˣ :=
@@ -118,7 +120,7 @@ theorem finiteGaloisNormIntersection_eq_finiteAbelianNormIntersection
 /-- The normal closure of a finite intermediate field, packaged as a finite Galois layer in the
 same algebraic closure. -/
 noncomputable def finiteNormalClosureLayer
-    (k : Type) [Field k] [CharZero k]
+    (k : Type u) [Field k] [CharZero k]
     (L : IntermediateField k (AlgebraicClosure k))
     [FiniteDimensional k L] :
     FiniteGaloisIntermediateField k (AlgebraicClosure k) :=
@@ -130,7 +132,7 @@ noncomputable def finiteNormalClosureLayer
 
 /-- A finite intermediate field is contained in its finite normal-closure layer. -/
 theorem le_finiteNormalClosureLayer
-    (k : Type) [Field k] [CharZero k]
+    (k : Type u) [Field k] [CharZero k]
     (L : IntermediateField k (AlgebraicClosure k))
     [FiniteDimensional k L] :
     L ≤ (finiteNormalClosureLayer k L).toIntermediateField :=
@@ -139,7 +141,7 @@ theorem le_finiteNormalClosureLayer
 /-- The norm range from the finite normal-closure roof is contained in the norm range from the
 original finite intermediate field. -/
 theorem finiteNormalClosureLayer_normRange_le
-    (k : Type) [Field k] [CharZero k]
+    (k : Type u) [Field k] [CharZero k]
     (L : IntermediateField k (AlgebraicClosure k))
     [FiniteDimensional k L] :
     (fieldNormUnits (k := k) (L := finiteNormalClosureLayer k L)).range ≤

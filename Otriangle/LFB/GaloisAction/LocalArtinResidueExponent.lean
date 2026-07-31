@@ -18,9 +18,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Install the finite-extension package while retaining canonical unramifiedness. -/
 private theorem canonicalLayer_finiteExtensionPackage_unramified
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (d : CanonicalUnramifiedDegree) :
     let U := ↥(canonicalUnramifiedLayer (k := k) d.val)
@@ -41,7 +43,7 @@ private theorem canonicalLayer_finiteExtensionPackage_unramified
 
 /-- The normalized cyclic coordinate on the Galois group of a canonical unramified layer. -/
 private noncomputable def canonicalUnramifiedGalCoordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (d : CanonicalUnramifiedDegree) :
     (↥(canonicalUnramifiedLayer (k := k) d.val) ≃ₐ[k]
@@ -60,7 +62,7 @@ private noncomputable def canonicalUnramifiedGalCoordinate
 
 /-- The public residue exponent is the canonical-layer restriction coordinate. -/
 private theorem residueExponentMap_eq_canonicalUnramifiedGalCoordinate
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (d : CanonicalUnramifiedDegree)
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) :
@@ -72,7 +74,7 @@ private theorem residueExponentMap_eq_canonicalUnramifiedGalCoordinate
 
 /-- The canonical-layer coordinate sends arithmetic Frobenius to one. -/
 private theorem canonicalUnramifiedGalCoordinate_arithFrobenius
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (d : CanonicalUnramifiedDegree) :
     let U := ↥(canonicalUnramifiedLayer (k := k) d.val)
@@ -137,7 +139,7 @@ private theorem canonicalRestriction_eq_arithFrobenius_zpow_of_mk_eq_localArtinM
 
 /-- Convert the canonical restriction formula into the normalized residue exponent. -/
 private theorem residueExponentMap_eq_of_canonicalRestriction
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (d : CanonicalUnramifiedDegree)
     (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
@@ -175,5 +177,83 @@ theorem residueExponentMap_eq_ord_of_mk_eq_localArtinMap
   apply residueExponentMap_eq_of_canonicalRestriction
   exact canonicalRestriction_eq_arithFrobenius_zpow_of_mk_eq_localArtinMap
     p d σ x hσ
+
+/-! ## Residue exponents over an arbitrary integer coefficient ring
+
+The computations above pin the base field to `Type 0` through the local Artin map.  The companions
+below run the same argument over an arbitrary `IsIntegerCoeffRing`, and hence for a base field in
+any universe.
+-/
+
+section OfCoeff
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+
+/-- Restriction of a local Artin representative over an arbitrary integer coefficient ring is the
+prescribed arithmetic Frobenius power. -/
+private theorem canonicalRestriction_eq_arithFrobenius_zpow_of_mk_eq_localArtinMapOfCoeff
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [ValuativeExtension ℚ_[p] k]
+    (d : CanonicalUnramifiedDegree)
+    (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
+    (x : kˣ)
+    (hσ : topologicalAbelianizationMk σ =
+      localArtinMapOfCoeff R (k := k) p x) :
+    let U := ↥(canonicalUnramifiedLayer (k := k) d.val)
+    (AlgEquiv.restrictNormalHom U) σ =
+      arithFrobenius k U
+          (canonicalUnramifiedLayer_package (k := k) d).unramified ^
+        Multiplicative.toAdd (ordHom k x) := by
+  dsimp only
+  let A := canonicalUnramifiedFiniteAbelian (k := k) d
+  let P := finiteExtensionLocalPackage k A.1
+  letI : ValuativeRel A.1 := P.valuativeRelE
+  letI : TopologicalSpace A.1 := P.topologicalSpaceE
+  letI : IsNonarchimedeanLocalField A.1 := P.localFieldE
+  letI : ValuativeExtension k A.1 := P.valuativeExtensionKE
+  letI : IsAbelianGalois k A.1 := A.2
+  letI : IsScalarTower ℚ_[p] k A.1 := by infer_instance
+  letI : FiniteDimensional ℚ_[p] A.1 :=
+    FiniteDimensional.trans ℚ_[p] k A.1
+  letI : ValuativeExtension ℚ_[p] A.1 :=
+    valuativeExtension_trans_of_tower (A := ℚ_[p]) (K := k) (E := A.1)
+  let hA : IsUnramifiedLocalExt k A.1 := by
+    change IsUnramifiedLocalExt k
+      ↥(canonicalUnramifiedLayer (k := k) d.val)
+    exact canonicalLayer_finiteExtensionPackage_unramified (k := k) d
+  have hproj := absoluteAbelianizationToLimit_proj_mk A σ
+  rw [hσ] at hproj
+  have hfinite :=
+    localArtinMapOfCoeff_finiteProjection_eq_arithFrobenius_zpow R p A hA x
+  change (AlgEquiv.restrictNormalHom A.1) σ =
+    arithFrobenius k A.1 hA ^ Multiplicative.toAdd (ordHom k x)
+  exact hproj.symm.trans hfinite
+
+/-- **Any absolute-Galois representative of a local Artin class over an arbitrary integer
+coefficient ring has residue exponent equal to the base-field order modulo the prescribed positive
+degree.**  This is `residueExponentMap_eq_ord_of_mk_eq_localArtinMap` for a base field in any
+universe. -/
+theorem residueExponentMap_eq_ord_of_mk_eq_localArtinMapOfCoeff
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [ValuativeExtension ℚ_[p] k]
+    (d : CanonicalUnramifiedDegree)
+    (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
+    (x : kˣ)
+    (hσ : topologicalAbelianizationMk σ =
+      localArtinMapOfCoeff R (k := k) p x) :
+    residueExponentMap (k := k) ⟨d.val, d.ne_zero⟩ σ =
+      Multiplicative.ofAdd
+        ((Multiplicative.toAdd (ordHom k x) : ℤ) : ZMod d.val) := by
+  apply residueExponentMap_eq_of_canonicalRestriction
+  exact canonicalRestriction_eq_arithFrobenius_zpow_of_mk_eq_localArtinMapOfCoeff
+    R p d σ x hσ
+
+end OfCoeff
 
 end LocalFieldBasics

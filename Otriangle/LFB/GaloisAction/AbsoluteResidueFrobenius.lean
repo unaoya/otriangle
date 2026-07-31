@@ -16,10 +16,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- An arithmetic Frobenius lift maps to the arithmetic Frobenius of the absolute residue field. -/
 theorem absoluteResidueGalHom_isArithFrobAt
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] [Fintype 𝓀[k]]

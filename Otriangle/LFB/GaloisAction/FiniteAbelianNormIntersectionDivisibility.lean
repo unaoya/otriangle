@@ -19,13 +19,15 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The finite abelian norm intersection is internally divisible by every nonzero natural
 exponent.
 
 Proved by strong induction from internal prime divisibility, factoring a nonunit exponent by a
 prime and keeping every successive root inside the norm intersection. -/
 theorem finiteAbelianNormIntersection_exists_mem_pow_eq_of_ne_zero
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]

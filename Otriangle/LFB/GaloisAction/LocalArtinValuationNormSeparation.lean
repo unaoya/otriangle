@@ -17,10 +17,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Every element of nonzero order is excluded from the norm range of a finite abelian
 unramified layer. -/
 theorem exists_finiteAbelian_normRange_avoiding_of_ord_ne_zero
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (x : kˣ)
     (hx : Multiplicative.toAdd (ordHom k x) ≠ 0) :

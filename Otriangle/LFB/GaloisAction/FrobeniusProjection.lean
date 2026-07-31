@@ -20,7 +20,9 @@ noncomputable section
 
 namespace LocalFieldBasics
 
-variable {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+universe u
+
+variable {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
   [IsNonarchimedeanLocalField k]
 
 /-- The universal topological-abelianization lift of the absolute residue Galois map, retained

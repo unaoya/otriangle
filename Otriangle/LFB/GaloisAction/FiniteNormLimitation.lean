@@ -20,10 +20,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- For a finite Galois extension of a p-adic local field, the norm range is unchanged after
 replacing the extension by the fixed field of the commutator subgroup. -/
 theorem fieldNorm_range_eq_commutatorFixedField_padic
-    {K N : Type}
+    {K N : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field N]
@@ -76,9 +78,9 @@ theorem fieldNorm_range_eq_commutatorFixedField_padic
     Finite.of_surjective
       (QuotientGroup.mk' (commutator (N ≃ₐ[K] N)))
       (QuotientGroup.mk'_surjective (commutator (N ≃ₐ[K] N)))
-  let eN := finiteArtinAbelianizationQuotientAddEquiv
+  let eN := finiteArtinAbelianizationQuotientAddEquivOfCoeff (ULift.{u} ℤ)
     (K := K) (N := N) p
-  let eE := finiteArtinQuotientAddEquiv (K := K) (E := E) p
+  let eE := finiteArtinQuotientAddEquivOfCoeff (ULift.{u} ℤ) (K := K) (E := E) p
   let q := normQuotientTransition (K := K) (E := E) (M := N)
   letI : Finite
       (Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range) :=

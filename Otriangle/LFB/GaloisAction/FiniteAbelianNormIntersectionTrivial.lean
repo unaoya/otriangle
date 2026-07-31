@@ -19,12 +19,14 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The intersection of all finite abelian norm ranges in a p-adic field is trivial.
 
 Proved by placing each universal norm in every higher-unit subgroup and applying Krull's
 intersection theorem to its integral-unit representative. -/
 theorem finiteAbelianNormIntersection_eq_bot
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]

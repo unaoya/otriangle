@@ -26,10 +26,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The powers of arithmetic Frobenius are dense in the absolute Galois group of a finite
 field. -/
 private theorem denseRange_frobeniusAlgEquivOfAlgebraic_pow
-    {κ : Type} [Field κ] [Fintype κ] :
+    {κ : Type u} [Field κ] [Fintype κ] :
     DenseRange fun n : ℕ =>
       (FiniteField.frobeniusAlgEquivOfAlgebraic κ
         (AlgebraicClosure κ)) ^ n := by
@@ -81,7 +83,7 @@ private theorem denseRange_frobeniusAlgEquivOfAlgebraic_pow
 /-- The absolute residue Galois map is onto. -/
 theorem absoluteResidueGalHom_surjective
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :
@@ -115,7 +117,7 @@ theorem absoluteResidueGalHom_surjective
 /-- The landed inertia image is normal in the absolute Galois group. -/
 instance toGal_range_normal
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] : (toGal p k).range.Normal := by
@@ -126,7 +128,7 @@ instance toGal_range_normal
 the residue field. -/
 noncomputable def absoluteUnramifiedQuotientMulEquiv
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :
@@ -157,7 +159,7 @@ noncomputable def absoluteUnramifiedQuotientMulEquiv
 @[simp]
 theorem absoluteUnramifiedQuotientMulEquiv_mk
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -169,7 +171,7 @@ theorem absoluteUnramifiedQuotientMulEquiv_mk
 /-- The unramified quotient equivalence as an equivalence of topological groups. -/
 noncomputable def absoluteUnramifiedQuotientContinuousMulEquiv
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :

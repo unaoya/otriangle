@@ -22,6 +22,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Every finite abelian universal norm in a p-adic local field is an `ℓ`-th power in the ambient
 unit group for each prime `ℓ`. Membership of the resulting root in
 `finiteAbelianNormIntersection` is not part of this theorem.
@@ -33,7 +35,7 @@ Proved by combining:
 - the upstairs Kummer power theorem;
 - multiplicativity of the field norm. -/
 theorem finiteAbelianNormIntersection_mem_powRange_via_primitiveRootAdjoin
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]

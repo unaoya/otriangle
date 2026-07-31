@@ -14,9 +14,11 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- An element in every finite abelian norm range has order zero. -/
 theorem toAdd_ordHom_eq_zero_of_mem_finiteAbelianNormIntersection
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (x : kˣ) (hx : x ∈ finiteAbelianNormIntersection k) :
     Multiplicative.toAdd (ordHom k x) = 0 := by

@@ -22,6 +22,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Every element of the downstairs universal finite abelian norm intersection has a preimage in
 the upstairs universal finite abelian norm intersection along a finite Galois field norm.
 
@@ -31,7 +33,7 @@ Proved by combining:
 - the finite-intersection property supplied by finite abelian suprema;
 - nonemptiness of the resulting compact intersection. -/
 theorem finiteAbelianNormIntersection_le_map_fieldNormUnits_of_isGalois
-    {K L : Type}
+    {K L : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field L] [ValuativeRel L] [TopologicalSpace L]
@@ -113,7 +115,7 @@ Proved by combining:
 - the reverse inclusion from compact norm fibers;
 - antisymmetry of subgroup inclusion. -/
 theorem finiteAbelianNormIntersection_map_fieldNormUnits_eq_of_isGalois
-    {K L : Type}
+    {K L : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field L] [ValuativeRel L] [TopologicalSpace L]

@@ -32,11 +32,13 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Mathlib's kernel definition of the valuation-subring inertia group agrees with the additive
 inertia subgroup of its maximal ideal. -/
 private lemma inertiaSubgroup_eq_maximalIdeal_inertia
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :
@@ -64,7 +66,7 @@ private lemma inertiaSubgroup_eq_maximalIdeal_inertia
 algebraic-closure valuation ring. -/
 private lemma toGal_range_eq_maximalIdeal_inertia
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :
@@ -84,7 +86,7 @@ set_option maxHeartbeats 1000000 in
 residue Galois map. -/
 theorem absoluteResidueGalHom_eq_one_of_mem_toGal_range
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -140,7 +142,7 @@ theorem absoluteResidueGalHom_eq_one_of_mem_toGal_range
 subgroup of the maximal ideal. -/
 private lemma residue_action_trivial_iff_mem_maximalIdeal_inertia
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -164,7 +166,7 @@ private lemma residue_action_trivial_iff_mem_maximalIdeal_inertia
 maps to the identity under the absolute residue Galois map. -/
 theorem absoluteResidueGalHom_eq_one_of_residue_action_trivial
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -183,7 +185,7 @@ theorem absoluteResidueGalHom_eq_one_of_residue_action_trivial
 map. -/
 theorem toGal_range_le_absoluteResidueGalHom_ker
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :
@@ -200,7 +202,7 @@ set_option maxHeartbeats 1000000 in
 algebraic-closure valuation ring. -/
 theorem residue_action_trivial_of_absoluteResidueGalHom_eq_one
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -295,7 +297,7 @@ theorem residue_action_trivial_of_absoluteResidueGalHom_eq_one
 residue class of the algebraic-closure valuation ring. -/
 theorem absoluteResidueGalHom_eq_one_iff_residue_action_trivial
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -312,7 +314,7 @@ theorem absoluteResidueGalHom_eq_one_iff_residue_action_trivial
 inertia image. -/
 theorem mem_toGal_range_of_absoluteResidueGalHom_eq_one
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k]
@@ -326,7 +328,7 @@ theorem mem_toGal_range_of_absoluteResidueGalHom_eq_one
 /-- The kernel of the absolute residue Galois map is exactly the landed P-adic inertia image. -/
 theorem absoluteResidueGalHom_ker
     (p : ℕ) [Fact p.Prime]
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [ValuativeExtension ℚ_[p] k] :

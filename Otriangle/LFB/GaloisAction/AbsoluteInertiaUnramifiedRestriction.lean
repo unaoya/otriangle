@@ -14,10 +14,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- An absolute Galois element with trivial residue action restricts trivially to every canonical
 unramified layer. -/
 theorem canonicalUnramifiedRestriction_eq_one_of_absoluteResidue_eq_one
-    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     (p : ℕ) [Fact p.Prime]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]

@@ -19,6 +19,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- The field norm along a finite Galois extension maps the upstairs universal finite abelian norm
 intersection into the downstairs intersection.
 
@@ -26,7 +28,7 @@ Proved by combining:
 - finite abelian base change of each downstairs layer;
 - the norm-tower factorization for the base-changed layer. -/
 theorem finiteAbelianNormIntersection_map_fieldNormUnits_le_of_isGalois
-    {K L : Type}
+    {K L : Type u}
     [Field K] [CharZero K]
     [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L] :
     (finiteAbelianNormIntersection L).map
@@ -50,7 +52,7 @@ Proved by combining:
 - a finite Galois normal-closure roof over the transported layer;
 - norm transitivity in the towers `K ⊆ L ⊆ R` and `L ⊆ E ⊆ R`. -/
 theorem fieldNormUnits_fiber_inter_finiteAbelianNormRange_nonempty_of_isGalois
-    {K L : Type}
+    {K L : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field L] [ValuativeRel L] [TopologicalSpace L]

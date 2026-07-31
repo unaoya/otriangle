@@ -20,6 +20,8 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 /-- Every fiber of the field norm on multiplicative groups for a finite Galois extension of
 nonarchimedean local fields is compact.
 
@@ -29,7 +31,7 @@ Proved by combining:
 - the order-zero characterization of integer units;
 - compactness of a translate of the norm kernel. -/
 theorem fieldNormUnits_fiber_isCompact_of_isGalois
-    {K L : Type}
+    {K L : Type u}
     [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K]
     [Field L] [ValuativeRel L] [TopologicalSpace L]

@@ -29,10 +29,12 @@ noncomputable section
 
 namespace LocalFieldBasics
 
+universe u
+
 section ResidueAlgebra
 
 variable (p : ℕ) [Fact p.Prime]
-variable (k : Type) [Field k] [ValuativeRel k] [TopologicalSpace k]
+variable (k : Type u) [Field k] [ValuativeRel k] [TopologicalSpace k]
   [IsNonarchimedeanLocalField k]
   [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [ValuativeExtension ℚ_[p] k]
@@ -105,7 +107,7 @@ end ResidueAlgebra
 section RootLift
 
 variable (p : ℕ) [Fact p.Prime]
-variable {k : Type} [Field k] [Algebra ℚ_[p] k]
+variable {k : Type u} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k]
 
 local notation "K" => AlgebraicClosure k
@@ -192,7 +194,7 @@ end RootLift
 section FiniteLayerExhaustion
 
 variable (p : ℕ) [Fact p.Prime]
-variable {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+variable {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
   [IsNonarchimedeanLocalField k]
   [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
