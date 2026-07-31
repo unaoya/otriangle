@@ -50,7 +50,9 @@ namespace LCFT
 
 open OTriangle
 
-variable (K : PointedMixedCharLocalField.{0})
+universe u
+
+variable (K : PointedMixedCharLocalField.{u})
 
 /-! ### The `ordHom` normalization on uniformizers -/
 
@@ -60,9 +62,9 @@ nonunit of `𝒪[K]`, and it is maximal among values `< 1` because every element
 ideal is divisible by the irreducible. -/
 private theorem valuation_irreducible_eq_uniformizer {ϖ : 𝒪[K]} (hϖ : Irreducible ϖ) :
     valuation K (algebraMap 𝒪[K] K ϖ) = uniformizer K := by
-  have hint := Valuation.integer.integers (valuation (K : Type))
+  have hint := Valuation.integer.integers (valuation (K : Type u))
   refine le_antisymm (le_uniformizer_iff.mpr (hint.valuation_irreducible_lt_one hϖ)) ?_
-  obtain ⟨x, hx⟩ := ValuativeRel.valuation_surjective (uniformizer (K : Type))
+  obtain ⟨x, hx⟩ := ValuativeRel.valuation_surjective (uniformizer (K : Type u))
   have hxlt : valuation K x < 1 := by
     rw [hx]
     exact uniformizer_lt_one
@@ -81,7 +83,7 @@ private theorem valuation_irreducible_eq_uniformizer {ϖ : 𝒪[K]} (hϖ : Irred
       exact h'
     rw [hxy, map_mul]
     exact (mul_le_mul_right (hint.map_le_one y) _).trans_eq (mul_one _)
-  calc uniformizer (K : Type) = valuation K x := hx.symm
+  calc uniformizer (K : Type u) = valuation K x := hx.symm
     _ ≤ valuation K (algebraMap 𝒪[K] K ϖ) := hxval
 
 /-- **`ordHom` normalization on uniformizers.**  For the frozen `LocalFieldBasics` sign
@@ -92,7 +94,7 @@ theorem ordHom_isUniformizer {π : Kˣ} (h : IsUniformizer K π) :
     LocalFieldBasics.ordHom K.carrier π = Multiplicative.ofAdd (-1 : ℤ) := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   have hϖ0 : algebraMap 𝒪[K] K ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (Valuation.integer.integers (valuation (K : Type))).hom_inj).mpr
+    (map_ne_zero_iff _ (Valuation.integer.integers (valuation (K : Type u))).hom_inj).mpr
       hϖ.ne_zero
   have hval : valuation K ((π : K)) =
       valuation K ((Units.mk0 (algebraMap 𝒪[K] K ϖ) hϖ0 : Kˣ) : K) := by
@@ -129,7 +131,7 @@ private theorem artinMap_integerUnits_range_eq :
 /-- The canonical inclusion of the integer units into `Kˣ` is injective. -/
 private theorem integerUnitsToFieldUnits_injective :
     Function.Injective (integerUnitsToFieldUnits K) :=
-  Units.map_injective (Valuation.integer.integers (valuation (K : Type))).hom_inj
+  Units.map_injective (Valuation.integer.integers (valuation (K : Type u))).hom_inj
 
 /-- The reciprocity homomorphism sends integer units into the abelianized inertia subgroup. -/
 private theorem reciprocityHom_integerUnits_mem (u : 𝒪[K]ˣ) :
@@ -191,12 +193,13 @@ theorem reciprocity_mapsUniformizers :
       ((QuotientGroup.mk' (integerUnitSubgroup K)) π) =
       QuotientGroup.mk' (inertiaSubgroup K)
         (abelianizedGaloisGroupEquiv K
-          ((LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar) π⁻¹)) := rfl
+          ((LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+            (k := K.carrier) K.residueChar) π⁻¹)) := rfl
   have hfrob : LocalFieldBasics.frobProj (k := K.carrier)
-      ((LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar) π⁻¹) =
+      ((LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar) π⁻¹) =
       FiniteField.frobeniusAlgEquivOfAlgebraic 𝓀[K.carrier]
         (AlgebraicClosure 𝓀[K.carrier]) := by
-    rw [LocalFieldBasics.localArtinMap_frobProj_eq, map_inv, ordHom_isUniformizer K hπ,
+    rw [LocalFieldBasics.localArtinMapOfCoeff_frobProj_eq, map_inv, ordHom_isUniformizer K hπ,
       ofAdd_neg, inv_inv]
     simp
   rw [hred, unramifiedQuotientEquiv_frobProj_transport K, hfrob]

@@ -34,8 +34,8 @@ presentation.  Two comparisons are required:
 ## Universe note
 
 As in `Otriangle.LCFTImpl.ClosureTransport`, everything is stated for
-`PointedMixedCharLocalField.{0}` because the vendored `LocalFieldBasics` development fixes its
-fields in `Type`.
+`PointedMixedCharLocalField.{u}` at an arbitrary universe `u`; the vendored capstone is used
+through its `…OfCoeff` companion at the integer coefficient ring `ULift.{u} ℤ`.
 -/
 
 noncomputable section
@@ -46,6 +46,8 @@ namespace Anabelian
 namespace LCFT
 
 open OTriangle
+
+universe u
 
 /-! ### Prime transport
 
@@ -58,7 +60,7 @@ after which `padicCongr rfl` reduces to the identity and the two algebra structu
 
 /-- Finite-dimensionality transports through `padicCongr` of an equality of primes. -/
 private theorem padicCongr_finiteDimensional {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) {k : Type} [Field k]
+    (h : p = q) {k : Type u} [Field k]
     [Aq : Algebra ℚ_[q] k] [FDq : FiniteDimensional ℚ_[q] k]
     (Ap : Algebra ℚ_[p] k)
     (hA : Ap = ((algebraMap ℚ_[q] k).comp (padicCongr h)).toAlgebra) :
@@ -71,7 +73,7 @@ private theorem padicCongr_finiteDimensional {p q : ℕ} [Fact p.Prime] [Fact q.
 /-- The valuative-extension property transports through `padicCongr` of an equality of
 primes. -/
 private theorem padicCongr_valuativeExtension {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) {k : Type} [Field k] [ValuativeRel k]
+    (h : p = q) {k : Type u} [Field k] [ValuativeRel k]
     [Aq : Algebra ℚ_[q] k] [VEq : ValuativeExtension ℚ_[q] k]
     (Ap : Algebra ℚ_[p] k)
     (hA : Ap = ((algebraMap ℚ_[q] k).comp (padicCongr h)).toAlgebra) :
@@ -83,22 +85,24 @@ private theorem padicCongr_valuativeExtension {p q : ℕ} [Fact p.Prime] [Fact q
 
 /-- The `LocalFieldBasics` local Artin map is unchanged by transporting the prime through
 `padicCongr`. -/
-private theorem localArtinMap_padicCongr {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+private theorem localArtinMapOfCoeff_padicCongr
+    (R : Type u) [CommRing R] [LocalFieldBasics.IsIntegerCoeffRing R]
+    {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
+    (h : p = q) {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Aq : Algebra ℚ_[q] k] [FiniteDimensional ℚ_[q] k] [ValuativeExtension ℚ_[q] k]
     [Ap : Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [ValuativeExtension ℚ_[p] k]
     (hA : Ap = ((algebraMap ℚ_[q] k).comp (padicCongr h)).toAlgebra)
     (x : kˣ) :
-    LocalFieldBasics.localArtinMap (k := k) p x =
-      LocalFieldBasics.localArtinMap (k := k) q x := by
+    LocalFieldBasics.localArtinMapOfCoeff R (k := k) p x =
+      LocalFieldBasics.localArtinMapOfCoeff R (k := k) q x := by
   subst h
   obtain rfl : Ap = Aq := hA.trans (Algebra.algebra_ext _ _ fun r => rfl)
   rfl
 
 /-! ### The comparison of abelianized restriction maps -/
 
-variable {K L : PointedMixedCharLocalField.{0}}
+variable {K L : PointedMixedCharLocalField.{u}}
 
 /-- **Comparison of the canonical abelianized Galois map with `LocalFieldBasics`
 restriction.**  Under the closure comparisons `abelianizedGaloisGroupEquiv`, the canonical
@@ -184,11 +188,11 @@ private theorem artinMap_norm_naturality_aux (E : FiniteExtension K L)
     haveI : ValuativeExtension K L := E.valuativeExtension
     ∀ [IsScalarTower ℚ_[q] K.carrier L.carrier] (x : Lˣ),
       abelianizedGaloisGroupEquiv K
-          (LocalFieldBasics.localArtinMap (k := K.carrier) q
+          (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) q
             (LocalFieldBasics.fieldNormUnits (k := K.carrier) (L := L.carrier) x)) =
         E.abelianizedGaloisMap
           (abelianizedGaloisGroupEquiv L
-            (LocalFieldBasics.localArtinMap (k := L.carrier) q x)) := by
+            (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) q x)) := by
   letI : Algebra K L := E.algebra
   haveI : FiniteDimensional K L := E.finiteDimensional
   haveI : ValuativeExtension K L := E.valuativeExtension
@@ -200,25 +204,25 @@ private theorem artinMap_norm_naturality_aux (E : FiniteExtension K L)
   -- `Blueprint.localArtinMap = LocalFieldBasics.localArtinMap`.
   have hcap : LocalFieldBasics.galAbelianizationRestrictionHomOfEquiv
         (k := K.carrier) (L := L.carrier) ι
-        (LocalFieldBasics.localArtinMap (k := L.carrier) q x) =
-      LocalFieldBasics.localArtinMap (k := K.carrier) q
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) q x) =
+      LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) q
         (LocalFieldBasics.fieldNormUnits (k := K.carrier) (L := L.carrier) x) :=
-    LocalFieldBasics.Blueprint.artin_norm_compat_ofEquiv
+    LocalFieldBasics.Blueprint.artinOfCoeff_norm_compat_ofEquiv (ULift.{u} ℤ)
       (k := K.carrier) (L := L.carrier) q ι x
   calc
     abelianizedGaloisGroupEquiv K
-        (LocalFieldBasics.localArtinMap (k := K.carrier) q
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) q
           (LocalFieldBasics.fieldNormUnits (k := K.carrier) (L := L.carrier) x))
       = abelianizedGaloisGroupEquiv K
           (LocalFieldBasics.galAbelianizationRestrictionHomOfEquiv
             (k := K.carrier) (L := L.carrier) ι
-            (LocalFieldBasics.localArtinMap (k := L.carrier) q x)) := by
+            (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) q x)) := by
         rw [hcap]
     _ = E.abelianizedGaloisMap
           (abelianizedGaloisGroupEquiv L
-            (LocalFieldBasics.localArtinMap (k := L.carrier) q x)) :=
+            (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) q x)) :=
         (abelianizedGaloisMap_comp_abelianizedGaloisGroupEquiv E ι
-          (LocalFieldBasics.localArtinMap (k := L.carrier) q x)).symm
+          (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) q x)).symm
 
 /-- **Norm naturality of the transported Artin maps.**  For every finite extension `L/K` of
 pointed mixed-characteristic local fields, the transported local Artin maps intertwine the
@@ -247,12 +251,13 @@ theorem artinMap_norm_naturality (E : FiniteExtension K L) :
   change artinMap K (E.norm x) = E.abelianizedGaloisMap (artinMap L x)
   have hK : artinMap K (E.norm x) =
       abelianizedGaloisGroupEquiv K
-        (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar
           (LocalFieldBasics.fieldNormUnits (k := K.carrier) (L := L.carrier) x)) := rfl
   have hL : artinMap L x =
       abelianizedGaloisGroupEquiv L
-        (LocalFieldBasics.localArtinMap (k := L.carrier) L.residueChar x) := rfl
-  rw [hK, hL, ← localArtinMap_padicCongr E.residueChar_eq rfl x]
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+          (k := L.carrier) L.residueChar x) := rfl
+  rw [hK, hL, ← localArtinMapOfCoeff_padicCongr (ULift.{u} ℤ) E.residueChar_eq rfl x]
   exact artinMap_norm_naturality_aux E K.residueChar x
 
 end LCFT

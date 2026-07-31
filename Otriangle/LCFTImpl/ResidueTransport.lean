@@ -52,6 +52,8 @@ namespace LCFT
 open OTriangle
 open scoped commutatorElement
 
+universe u
+
 /-! ### Krull-topology continuity of conjugation transport
 
 Replicated from `Otriangle/LCFT.lean` (`continuous_autCongr`, `private` there). -/
@@ -92,7 +94,7 @@ Replicated from `Otriangle/LFB/GaloisAction/AbsoluteResidueQuotient.lean`
 /-- The powers of arithmetic Frobenius are dense in the absolute Galois group of a finite
 field. -/
 private theorem denseRange_frobeniusAlgEquivOfAlgebraic_pow
-    {κ : Type} [Field κ] [Fintype κ] :
+    {κ : Type u} [Field κ] [Fintype κ] :
     DenseRange fun n : ℕ =>
       (FiniteField.frobeniusAlgEquivOfAlgebraic κ
         (AlgebraicClosure κ)) ^ n := by
@@ -143,7 +145,7 @@ private theorem denseRange_frobeniusAlgEquivOfAlgebraic_pow
 
 /-! ### The comparison of the two residue algebraic closures -/
 
-variable (K : PointedMixedCharLocalField.{0})
+variable (K : PointedMixedCharLocalField.{u})
 
 /-- The comparison between Mathlib's algebraic closure of the residue field of `K` and the
 residue field of the algebraic closure fixed by the pointing.  Both are algebraic closures of

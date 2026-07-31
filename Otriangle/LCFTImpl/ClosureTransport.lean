@@ -29,10 +29,9 @@ the identification of the image of the integer units with the abelianized inerti
 
 ## Universe note
 
-The vendored `LocalFieldBasics` development currently fixes its base field in `Type` (universe 0),
-so everything below is stated for `PointedMixedCharLocalField.{0}`.  No Type-0-specific arguments
-are used: once `LocalFieldBasics` is universe-generalized, replacing `.{0}` by `.{u}` in the
-`variable` line below is the only change required.
+Everything below is stated for `PointedMixedCharLocalField.{u}` at an arbitrary universe `u`.
+The vendored `LocalFieldBasics` local Artin map is used through its `…OfCoeff` companions at the
+integer coefficient ring `ULift.{u} ℤ`, which are available for a base field in any universe.
 -/
 
 noncomputable section
@@ -138,7 +137,9 @@ private theorem continuous_autCongr
 
 /-! ### The comparison of the two presentations -/
 
-variable (K : PointedMixedCharLocalField.{0})
+universe u
+
+variable (K : PointedMixedCharLocalField.{u})
 
 /-- The comparison between Mathlib's algebraic closure of `K` and the algebraic closure fixed by
 the pointing.  Both are algebraic closures of `K.carrier`, so `IsAlgClosure.equiv` supplies a
@@ -204,7 +205,7 @@ noncomputable def artinMap : Kˣ →* AbelianizedAbsoluteGaloisGroup K := by
   haveI : FiniteDimensional ℚ_[K.residueChar] K := padicFiniteDimensional K
   haveI : ValuativeExtension ℚ_[K.residueChar] K := padicValuativeExtension K
   exact (abelianizedGaloisGroupEquiv K).toMonoidHom.comp
-    (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar).toMonoidHom
+    (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar).toMonoidHom
 
 /-- The transported local Artin map is injective. -/
 theorem artinMap_injective : Function.Injective (artinMap K) := by
@@ -212,7 +213,8 @@ theorem artinMap_injective : Function.Injective (artinMap K) := by
   haveI : FiniteDimensional ℚ_[K.residueChar] K := padicFiniteDimensional K
   haveI : ValuativeExtension ℚ_[K.residueChar] K := padicValuativeExtension K
   exact (abelianizedGaloisGroupEquiv K).injective.comp
-    (LocalFieldBasics.localArtinMap_injective (k := K.carrier) K.residueChar)
+    (LocalFieldBasics.localArtinMapOfCoeff_injective (ULift.{u} ℤ) (k := K.carrier)
+      K.residueChar)
 
 /-- The transported local Artin map is continuous. -/
 theorem artinMap_continuous : Continuous (artinMap K) := by
@@ -220,7 +222,7 @@ theorem artinMap_continuous : Continuous (artinMap K) := by
   haveI : FiniteDimensional ℚ_[K.residueChar] K := padicFiniteDimensional K
   haveI : ValuativeExtension ℚ_[K.residueChar] K := padicValuativeExtension K
   exact (abelianizedGaloisGroupEquiv_continuous K).comp
-    (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar).continuous
+    (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar).continuous
 
 /-- The transported local Artin map carries the integer units of `K` exactly onto the transported
 abelianized inertia subgroup. -/
@@ -235,10 +237,10 @@ theorem artinMap_integerUnits_image :
       Set.range (LocalFieldBasics.integerUnitsHom K.carrier) := by
     simp only [LocalFieldBasics.integerUnitsHom, Algebra.algebraMap_ofSubring]
   have hcoe : ⇑(artinMap K) = ⇑(abelianizedGaloisGroupEquiv K) ∘
-      ⇑(LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar) := rfl
+      ⇑(LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar) := rfl
   rw [hrange, hcoe, Set.image_comp,
-    LocalFieldBasics.localArtinMap_integerUnits_image_eq_inertiaImage
-      (k := K.carrier) K.residueChar]
+    LocalFieldBasics.localArtinMapOfCoeff_integerUnits_image_eq_inertiaImage
+      (ULift.{u} ℤ) (k := K.carrier) K.residueChar]
 
 end LCFT
 end Anabelian

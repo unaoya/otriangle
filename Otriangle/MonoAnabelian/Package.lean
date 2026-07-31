@@ -1,5 +1,6 @@
 import Otriangle.MonoAnabelian.IntegralKummerNaturality
 import Otriangle.MonoAnabelian.Transport
+import Otriangle.LCFTImpl.Family
 
 /-!
 # The integral mono-anabelian reconstruction package

@@ -31,8 +31,8 @@ transfer conditions of `LocalReciprocityFamily`:
 ## Universe note
 
 As in `Otriangle.LCFTImpl.ClosureTransport`, everything is stated for
-`PointedMixedCharLocalField.{0}` because the vendored `LocalFieldBasics` development fixes its
-fields in `Type`.
+`PointedMixedCharLocalField.{u}` at an arbitrary universe `u`; the vendored capstone is used
+through its `…OfCoeff` companion at the integer coefficient ring `ULift.{u} ℤ`.
 -/
 
 noncomputable section
@@ -43,6 +43,8 @@ namespace Anabelian
 namespace LCFT
 
 open OTriangle
+
+universe u
 
 /-! ### Abstract transfer naturality
 
@@ -85,7 +87,7 @@ finite extension. -/
 /-- Finite-dimensionality transports through `padicCongr` of an equality of primes.
 Replicated from `Otriangle/LCFTImpl/GaloisMapComparison.lean` (`private` there). -/
 private theorem padicCongr_finiteDimensional {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) {k : Type} [Field k]
+    (h : p = q) {k : Type u} [Field k]
     [Aq : Algebra ℚ_[q] k] [FDq : FiniteDimensional ℚ_[q] k]
     (Ap : Algebra ℚ_[p] k)
     (hA : Ap = ((algebraMap ℚ_[q] k).comp (padicCongr h)).toAlgebra) :
@@ -98,7 +100,7 @@ private theorem padicCongr_finiteDimensional {p q : ℕ} [Fact p.Prime] [Fact q.
 /-- The valuative-extension property transports through `padicCongr` of an equality of
 primes.  Replicated from `Otriangle/LCFTImpl/GaloisMapComparison.lean` (`private` there). -/
 private theorem padicCongr_valuativeExtension {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) {k : Type} [Field k] [ValuativeRel k]
+    (h : p = q) {k : Type u} [Field k] [ValuativeRel k]
     [Aq : Algebra ℚ_[q] k] [VEq : ValuativeExtension ℚ_[q] k]
     (Ap : Algebra ℚ_[p] k)
     (hA : Ap = ((algebraMap ℚ_[q] k).comp (padicCongr h)).toAlgebra) :
@@ -111,22 +113,24 @@ private theorem padicCongr_valuativeExtension {p q : ℕ} [Fact p.Prime] [Fact q
 /-- The `LocalFieldBasics` local Artin map is unchanged by transporting the prime through
 `padicCongr`.  Replicated from `Otriangle/LCFTImpl/GaloisMapComparison.lean` (`private`
 there). -/
-private theorem localArtinMap_padicCongr {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+private theorem localArtinMapOfCoeff_padicCongr
+    (R : Type u) [CommRing R] [LocalFieldBasics.IsIntegerCoeffRing R]
+    {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
+    (h : p = q) {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
     [IsNonarchimedeanLocalField k]
     [Aq : Algebra ℚ_[q] k] [FiniteDimensional ℚ_[q] k] [ValuativeExtension ℚ_[q] k]
     [Ap : Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [ValuativeExtension ℚ_[p] k]
     (hA : Ap = ((algebraMap ℚ_[q] k).comp (padicCongr h)).toAlgebra)
     (x : kˣ) :
-    LocalFieldBasics.localArtinMap (k := k) p x =
-      LocalFieldBasics.localArtinMap (k := k) q x := by
+    LocalFieldBasics.localArtinMapOfCoeff R (k := k) p x =
+      LocalFieldBasics.localArtinMapOfCoeff R (k := k) q x := by
   subst h
   obtain rfl : Ap = Aq := hA.trans (Algebra.algebra_ext _ _ fun r => rfl)
   rfl
 
 /-! ### The transported transfer map -/
 
-variable {K L : PointedMixedCharLocalField.{0}}
+variable {K L : PointedMixedCharLocalField.{u}}
 
 /-- **The group-theoretic transfer on abelianized absolute Galois groups.**  The vendored
 `LocalFieldBasics` transfer `G_K^ab → G_L^ab` (canonical in the closure comparison by
@@ -144,7 +148,7 @@ noncomputable def transferMap (E : FiniteExtension K L) :
 
 /-- The inverse closure comparison sends the class of `σ` to the class of the transported
 automorphism. -/
-private theorem abelianizedGaloisGroupEquiv_symm_mk (K : PointedMixedCharLocalField.{0})
+private theorem abelianizedGaloisGroupEquiv_symm_mk (K : PointedMixedCharLocalField.{u})
     (σ : AbsoluteGaloisGroup K) :
     (abelianizedGaloisGroupEquiv K).symm (abelianizationMk K σ) =
       LocalFieldBasics.topologicalAbelianizationMk ((galoisGroupEquiv K).symm σ) := by
@@ -214,51 +218,56 @@ theorem artinMap_transfer_naturality (E : FiniteExtension K L) :
   change transferMap E (artinMap K x) = artinMap L (E.fieldUnitsMap x)
   -- The `LocalFieldBasics` capstone, restated through the definitional equality
   -- `Blueprint.localArtinMap = LocalFieldBasics.localArtinMap`.
-  have hcap : LocalFieldBasics.localArtinMap (k := L.carrier) K.residueChar
+  have hcap : LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) K.residueChar
         (Units.map (algebraMap K.carrier L.carrier).toMonoidHom x) =
       LocalFieldBasics.galAbelianizationTransferHomOfEquiv
         (k := K.carrier) (L := L.carrier) ι
-        (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x) :=
-    LocalFieldBasics.Blueprint.artin_transfer_compat_ofEquiv
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar x) :=
+    LocalFieldBasics.Blueprint.artinOfCoeff_transfer_compat_ofEquiv (ULift.{u} ℤ)
       (k := K.carrier) (L := L.carrier) K.residueChar ι x
   have hK : artinMap K x =
       abelianizedGaloisGroupEquiv K
-        (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x) := rfl
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+          (k := K.carrier) K.residueChar x) := rfl
   have hL : artinMap L (E.fieldUnitsMap x) =
       abelianizedGaloisGroupEquiv L
-        (LocalFieldBasics.localArtinMap (k := L.carrier) L.residueChar
+        (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) L.residueChar
           (Units.map (algebraMap K.carrier L.carrier).toMonoidHom x)) := rfl
   have hT : transferMap E
         (abelianizedGaloisGroupEquiv K
-          (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x)) =
+          (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := K.carrier) K.residueChar x)) =
       abelianizedGaloisGroupEquiv L
         (LocalFieldBasics.galAbelianizationTransferHom (k := K.carrier) (L := L.carrier)
-          (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x)) := by
+          (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+            (k := K.carrier) K.residueChar x)) := by
     change abelianizedGaloisGroupEquiv L
         (LocalFieldBasics.galAbelianizationTransferHom (k := K.carrier) (L := L.carrier)
           ((abelianizedGaloisGroupEquiv K).symm
             (abelianizedGaloisGroupEquiv K
-              (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x)))) = _
+              (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+                (k := K.carrier) K.residueChar x)))) = _
     rw [MulEquiv.symm_apply_apply]
   calc transferMap E (artinMap K x)
       = abelianizedGaloisGroupEquiv L
           (LocalFieldBasics.galAbelianizationTransferHom (k := K.carrier) (L := L.carrier)
-            (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x)) := by
+            (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+              (k := K.carrier) K.residueChar x)) := by
         rw [hK]; exact hT
     _ = abelianizedGaloisGroupEquiv L
           (LocalFieldBasics.galAbelianizationTransferHomOfEquiv
             (k := K.carrier) (L := L.carrier) ι
-            (LocalFieldBasics.localArtinMap (k := K.carrier) K.residueChar x)) := by
+            (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ)
+              (k := K.carrier) K.residueChar x)) := by
         rw [LocalFieldBasics.galAbelianizationTransferHom_eq_ofEquiv
           (k := K.carrier) (L := L.carrier) ι]
     _ = abelianizedGaloisGroupEquiv L
-          (LocalFieldBasics.localArtinMap (k := L.carrier) K.residueChar
+          (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) K.residueChar
             (Units.map (algebraMap K.carrier L.carrier).toMonoidHom x)) := by
         rw [hcap]
     _ = abelianizedGaloisGroupEquiv L
-          (LocalFieldBasics.localArtinMap (k := L.carrier) L.residueChar
+          (LocalFieldBasics.localArtinMapOfCoeff (ULift.{u} ℤ) (k := L.carrier) L.residueChar
             (Units.map (algebraMap K.carrier L.carrier).toMonoidHom x)) := by
-        rw [localArtinMap_padicCongr E.residueChar_eq rfl]
+        rw [localArtinMapOfCoeff_padicCongr (ULift.{u} ℤ) E.residueChar_eq rfl]
     _ = artinMap L (E.fieldUnitsMap x) := hL.symm
 
 /-! ### Transfer naturality under isomorphisms of finite-extension diagrams -/
@@ -276,7 +285,7 @@ is invisible to any homomorphism into the commutative abelianized target
 (`monoidHom_apply_conj`).  The remaining group theory is
 `transfer_naturality_of_mulEquiv`. -/
 theorem transferMap_equiv_naturality
-    {K L K' L' : PointedMixedCharLocalField.{0}}
+    {K L K' L' : PointedMixedCharLocalField.{u}}
     (E : FiniteExtension K L) (E' : FiniteExtension K' L')
     (eK : AbelianizedAbsoluteGaloisGroup K ≃* AbelianizedAbsoluteGaloisGroup K')
     (eL : AbelianizedAbsoluteGaloisGroup L ≃* AbelianizedAbsoluteGaloisGroup L')

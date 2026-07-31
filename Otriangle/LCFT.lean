@@ -629,10 +629,10 @@ structure LocalReciprocityFamily where
         eL.toMonoidHom.comp (transferMap K L E) =
           (transferMap K' L' E').comp eK.toMonoidHom
 
-/-- Existence of the family of local reciprocity maps.  This is the sole existence statement that
-is allowed to remain as an arithmetic interface assumption. -/
-theorem localReciprocityFamily_exists : Nonempty (LocalReciprocityFamily.{u}) := by
-  sorry -- Note: Leave this as a sorry!
+/-! Existence of the family of local reciprocity maps is *not* declared here: it is proved,
+sorry-free, as `Anabelian.LCFT.localReciprocityFamily_exists` in
+`Otriangle/LCFTImpl/Family.lean`, which assembles it from the vendored `LocalFieldBasics` local
+class field theory.  It cannot be stated in this file because `Otriangle.LCFTImpl` imports it. -/
 
 /-- The three properties characterize the whole family of local reciprocity maps. -/
 theorem localReciprocityFamily_unique (r s : LocalReciprocityFamily.{u}) : r = s := by

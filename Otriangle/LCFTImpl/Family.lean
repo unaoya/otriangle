@@ -3,10 +3,10 @@ import Otriangle.LCFTImpl.GaloisMapComparison
 import Otriangle.LCFTImpl.TransferComparison
 
 /-!
-# Assembly of the local reciprocity family at universe zero
+# Assembly of the local reciprocity family
 
-This file assembles the full `Anabelian.LCFT.LocalReciprocityFamily.{0}` out of the components
-proven in the `Otriangle/LCFTImpl` development:
+This file assembles the full `Anabelian.LCFT.LocalReciprocityFamily.{u}`, at an arbitrary
+universe `u`, out of the components proven in the `Otriangle/LCFTImpl` development:
 
 * the per-field local reciprocity map `localReciprocityMap K` of
   `Otriangle/LCFTImpl/ArtinTransport.lean`, whose underlying homomorphism is the transported
@@ -29,8 +29,14 @@ The transfer equivalence naturality field mentions no reciprocity map and needs 
 
 ## Main definitions
 
-* `Anabelian.LCFT.localReciprocityFamily₀`: the assembled `LocalReciprocityFamily.{0}`.
-* `Anabelian.LCFT.localReciprocityFamily_exists_zero`: existence of the family at universe `0`.
+* `Anabelian.LCFT.localReciprocityFamilyOfLFB`: the assembled `LocalReciprocityFamily.{u}`.
+  (The plain name `localReciprocityFamily` is already taken, in the same namespace, by
+  `Otriangle/MonoAnabelian/Package.lean`, which selects a family out of the existence statement
+  below; the two are kept distinct so that the downstream `MonoAnabelian` development keeps
+  seeing an opaque family.)
+* `Anabelian.LCFT.localReciprocityFamily_exists`: existence of the family at any universe.
+  This is the declaration formerly stated as a `sorry` in `Otriangle/LCFT.lean`; it is proved
+  here and consumed by `Otriangle/MonoAnabelian/Package.lean`.
 -/
 
 noncomputable section
@@ -40,10 +46,12 @@ namespace LCFT
 
 open OTriangle
 
+universe u
+
 /-- **Norm naturality for the normalized reciprocity maps.**  The inversion built into
 `localReciprocityMap` passes through the norm homomorphism by `map_inv`, reducing the statement
 to `artinMap_norm_naturality` evaluated at `x⁻¹`. -/
-theorem localReciprocityMap_norm_naturality (K L : PointedMixedCharLocalField.{0})
+theorem localReciprocityMap_norm_naturality (K L : PointedMixedCharLocalField.{u})
     (E : FiniteExtension K L) :
     (localReciprocityMap K).toMonoidHom.comp E.norm =
       E.abelianizedGaloisMap.comp (localReciprocityMap L).toMonoidHom := by
@@ -55,7 +63,7 @@ theorem localReciprocityMap_norm_naturality (K L : PointedMixedCharLocalField.{0
 /-- **Transfer naturality for the normalized reciprocity maps.**  The inversion built into
 `localReciprocityMap` passes through the units inclusion `E.fieldUnitsMap` by `map_inv`,
 reducing the statement to `artinMap_transfer_naturality` evaluated at `x⁻¹`. -/
-theorem localReciprocityMap_transfer_naturality (K L : PointedMixedCharLocalField.{0})
+theorem localReciprocityMap_transfer_naturality (K L : PointedMixedCharLocalField.{u})
     (E : FiniteExtension K L) :
     (transferMap E).comp (localReciprocityMap K).toMonoidHom =
       (localReciprocityMap L).toMonoidHom.comp E.fieldUnitsMap := by
@@ -64,11 +72,11 @@ theorem localReciprocityMap_transfer_naturality (K L : PointedMixedCharLocalFiel
     localReciprocityMap_apply, ← map_inv E.fieldUnitsMap]
   exact DFunLike.congr_fun (artinMap_transfer_naturality E) x⁻¹
 
-/-- **The local reciprocity family at universe zero.**  The per-field maps are the assembled
+/-- **The local reciprocity family.**  The per-field maps are the assembled
 `localReciprocityMap`, the transfers are the transported `transferMap`, and the three
 naturality fields are the comparison theorems of the `LCFTImpl` development, adapted for the
 arithmetic normalization by inversion where the reciprocity map occurs. -/
-noncomputable def localReciprocityFamily₀ : LocalReciprocityFamily.{0} where
+noncomputable def localReciprocityFamilyOfLFB : LocalReciprocityFamily.{u} where
   map K := localReciprocityMap K
   norm_naturality := localReciprocityMap_norm_naturality
   transferMap _ _ E := transferMap E
@@ -76,11 +84,13 @@ noncomputable def localReciprocityFamily₀ : LocalReciprocityFamily.{0} where
   transfer_equiv_naturality _ _ _ _ E E' eK eL ΦK ΦL r r' hr hr' heK heL hsq :=
     transferMap_equiv_naturality E E' eK eL ΦK ΦL r r' hr hr' heK heL hsq
 
-/-- **Existence of the local reciprocity family at universe zero.**  Universe-polymorphic
-existence (`localReciprocityFamily_exists`) is deferred to the universe-generalization
-campaign. -/
-theorem localReciprocityFamily_exists_zero : Nonempty (LocalReciprocityFamily.{0}) :=
-  ⟨localReciprocityFamily₀⟩
+/-- **Existence of the family of local reciprocity maps.**  This is the sole existence statement
+that `Otriangle/LCFT.lean` reserved as an arithmetic interface assumption; it is discharged here
+by the assembled family `localReciprocityFamilyOfLFB`, which is built from the vendored
+`LocalFieldBasics` local class field theory.  The declaration lives in this file rather than in
+`Otriangle/LCFT.lean` because `Otriangle.LCFTImpl` imports the latter. -/
+theorem localReciprocityFamily_exists : Nonempty (LocalReciprocityFamily.{u}) :=
+  ⟨localReciprocityFamilyOfLFB⟩
 
 end LCFT
 end Anabelian

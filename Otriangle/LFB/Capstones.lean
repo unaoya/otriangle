@@ -159,10 +159,19 @@ variable {k : Type} [Field k]
 
 /-! ## U — finite-coordinate extensionality and uniqueness -/
 
+section FiniteCoordinateExtensionality
+
+universe u
+
+variable {k : Type u} [Field k]
+
 /-- **U0 — finite-coordinate extensionality.** Two elements of the topological
 abelianization of the absolute Galois group are equal when their images in every finite
 abelian Galois quotient agree.  This is the inverse-limit separation principle used by all
-three functoriality capstones; compare Serre, *Local Fields*, XIII §1. -/
+three functoriality capstones; compare Serre, *Local Fields*, XIII §1.
+
+The statement is universe-polymorphic in the base field: no coefficient ring occurs, and the
+underlying `absoluteAbelianizationToLimit_injective` is already stated at any universe. -/
 theorem absoluteAbelianization_eq_of_finiteCoordinates
     [CharZero k]
     {σ τ : TopologicalAbelianization
@@ -200,6 +209,8 @@ theorem absoluteAbelianization_eq_of_finiteCoordinates
   have hinv := congrArg comparison.inv.hom hcomparison
   exact (ConcreteCategory.congr_hom comparison.hom_inv_id _).symm.trans <|
     hinv.trans (ConcreteCategory.congr_hom comparison.hom_inv_id _)
+
+end FiniteCoordinateExtensionality
 
 variable [ValuativeRel k] [TopologicalSpace k]
   [IsNonarchimedeanLocalField k]
@@ -509,5 +520,147 @@ theorem artin_aut_equivariant
 end Equivariance
 
 end ArtinFunctorialityV3
+
+/-! ## Layer 4-v3 over an arbitrary integer coefficient ring
+
+The capstones above pin the base fields to `Type 0` through the local Artin map.  The companions
+below run the same arguments over an arbitrary `IsIntegerCoeffRing`, and hence for base fields in
+any universe.  Only the nodes consumed by the `Otriangle.LCFTImpl` bridge are duplicated: U1
+(finite Artin coordinates of the constructed map), N1 (norm compatibility) and T4 (transfer
+compatibility).  U0 needs no companion — `absoluteAbelianization_eq_of_finiteCoordinates` is
+already stated at any universe. -/
+
+section ArtinFunctorialityV3OfCoeff
+
+universe u
+
+variable (R : Type u) [CommRing R] [IsIntegerCoeffRing R]
+
+variable {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
+  [IsNonarchimedeanLocalField k]
+
+/-- **U1 over an arbitrary integer coefficient ring.** Every finite projection of
+`localArtinMapOfCoeff` is the canonical finite Artin homomorphism over the same coefficient ring.
+This is `localArtinMap_hasFiniteArtinCoordinates` for a base field in any universe. -/
+theorem localArtinMapOfCoeff_finiteArtinCoordinate
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [ValuativeExtension ℚ_[p] k]
+    (E : FiniteAbelianIntermediateField k (AlgebraicClosure k)) (x : kˣ) :
+    (limit.π
+      (finiteAbelianGalFunctor (k := k) (K := AlgebraicClosure k) ⋙
+        forget₂ FiniteGrp ProfiniteGrp)
+      (Opposite.op E)).hom
+        (absoluteAbelianizationToLimit (k := k)
+          (LocalFieldBasics.localArtinMapOfCoeff R (k := k) p x)) =
+      LocalFieldBasics.finiteLayerArtinHomOfCoeff R (k := k) p E x := by
+  have hcomp :
+      absoluteAbelianizationToLimit (k := k)
+          (LocalFieldBasics.localArtinMapOfCoeff R (k := k) p x) =
+        LocalFieldBasics.finiteArtinConeLiftOfCoeff R (k := k) p x :=
+    DFunLike.congr_fun
+      (absoluteAbelianizationToLimit_comp_localArtinMapOfCoeff R (k := k) p) x
+  calc
+    _ = (limit.π
+          (finiteAbelianGalFunctor (k := k) (K := AlgebraicClosure k) ⋙
+            forget₂ FiniteGrp ProfiniteGrp)
+          (Opposite.op E)).hom
+        (LocalFieldBasics.finiteArtinConeLiftOfCoeff R (k := k) p x) := congrArg _ hcomp
+    _ = _ := by
+      simpa only [LocalFieldBasics.finiteArtinConeOfCoeff] using
+        finiteArtinConeLiftOfCoeff_π R (k := k) p E x
+
+variable {L : Type u}
+  [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L]
+  [Algebra k L] [FiniteDimensional k L] [ValuativeExtension k L]
+
+/-- **N1 over an arbitrary integer coefficient ring.** Abelianized restriction carries
+`Art_L(x)` to `Art_k(N_{L/k}x)`.  This is `artin_norm_compat_ofEquiv` for base fields in any
+universe. -/
+theorem artinOfCoeff_norm_compat_ofEquiv
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] k] [FiniteDimensional ℚ_[p] L]
+    [ValuativeExtension ℚ_[p] k] [ValuativeExtension ℚ_[p] L]
+    (ι : AlgebraicClosure L ≃ₐ[k] AlgebraicClosure k)
+    (x : Lˣ) :
+    galAbelianizationRestrictionHomOfEquiv (k := k) (L := L) ι
+        (LocalFieldBasics.localArtinMapOfCoeff R (k := L) p x) =
+      LocalFieldBasics.localArtinMapOfCoeff R (k := k) p
+        (fieldNormUnits (k := k) (L := L) x) := by
+  letI : CharZero k :=
+    charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  apply absoluteAbelianization_eq_of_finiteCoordinates (k := k)
+  intro E
+  have hleft :
+      ((limit.π
+        (finiteAbelianGalFunctor (k := k) (K := AlgebraicClosure k) ⋙
+          forget₂ FiniteGrp ProfiniteGrp)
+        (Opposite.op E)).hom
+          (absoluteAbelianizationToLimit (k := k)
+            (galAbelianizationRestrictionHomOfEquiv (k := k) (L := L) ι
+              (LocalFieldBasics.localArtinMapOfCoeff R (k := L) p x))) :
+            E.1 ≃ₐ[k] E.1) =
+        LocalFieldBasics.finiteLayerArtinHomOfCoeff R (k := k) p E
+          (fieldNormUnits (k := k) (L := L) x) := by
+    calc
+      _ = finiteAbelianLayerRestriction (k := k) (L := L) ι E
+        ((limit.π
+          (finiteAbelianGalFunctor (k := L) (K := AlgebraicClosure L) ⋙
+            forget₂ FiniteGrp ProfiniteGrp)
+          (Opposite.op (finiteAbelianLayerBaseChange (k := k) (L := L) ι E))).hom
+          (absoluteAbelianizationToLimit (k := L)
+            (LocalFieldBasics.localArtinMapOfCoeff R (k := L) p x))) :=
+        galAbelianizationRestrictionHom_finiteCoordinate
+          (k := k) (L := L) ι E (LocalFieldBasics.localArtinMapOfCoeff R (k := L) p x)
+      _ = finiteAbelianLayerRestriction (k := k) (L := L) ι E
+        (LocalFieldBasics.finiteLayerArtinHomOfCoeff R (k := L) p
+          (finiteAbelianLayerBaseChange (k := k) (L := L) ι E) x) :=
+        congrArg (finiteAbelianLayerRestriction (k := k) (L := L) ι E)
+          (localArtinMapOfCoeff_finiteArtinCoordinate R (k := L) p
+            (finiteAbelianLayerBaseChange (k := k) (L := L) ι E) x)
+      _ = LocalFieldBasics.finiteLayerArtinHomOfCoeff R (k := k) p E
+        (fieldNormUnits (k := k) (L := L) x) :=
+        DFunLike.congr_fun
+          (finiteArtinOfCoeff_baseNorm_restrict R (k := k) (L := L) p ι E) x
+  have hright :
+      ((limit.π
+        (finiteAbelianGalFunctor (k := k) (K := AlgebraicClosure k) ⋙
+          forget₂ FiniteGrp ProfiniteGrp)
+        (Opposite.op E)).hom
+          (absoluteAbelianizationToLimit (k := k)
+            (LocalFieldBasics.localArtinMapOfCoeff R (k := k) p
+              (fieldNormUnits (k := k) (L := L) x))) : E.1 ≃ₐ[k] E.1) =
+        LocalFieldBasics.finiteLayerArtinHomOfCoeff R (k := k) p E
+          (fieldNormUnits (k := k) (L := L) x) :=
+    localArtinMapOfCoeff_finiteArtinCoordinate R (k := k) p E
+      (fieldNormUnits (k := k) (L := L) x)
+  exact hleft.trans hright.symm
+
+/-- **T4 over an arbitrary integer coefficient ring.** Scalar inclusion on multiplicative
+groups corresponds to group-theoretic transfer on abelianized absolute Galois groups.  This is
+`artin_transfer_compat_ofEquiv` for base fields in any universe. -/
+theorem artinOfCoeff_transfer_compat_ofEquiv
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] k L]
+    [FiniteDimensional ℚ_[p] k] [FiniteDimensional ℚ_[p] L]
+    [ValuativeExtension ℚ_[p] k] [ValuativeExtension ℚ_[p] L] [CharZero k]
+    (ι : AlgebraicClosure L ≃ₐ[k] AlgebraicClosure k)
+    (x : kˣ) :
+    LocalFieldBasics.localArtinMapOfCoeff R (k := L) p
+        (Units.map (algebraMap k L).toMonoidHom x) =
+      galAbelianizationTransferHomOfEquiv (k := k) (L := L) ι
+        (LocalFieldBasics.localArtinMapOfCoeff R (k := k) p x) := by
+  letI : CharZero L :=
+    charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  apply absoluteAbelianization_eq_of_finiteCoordinates (k := L)
+  intro M
+  exact
+    (localArtinMapOfCoeff_finiteArtinCoordinate R (k := L) p M
+      (Units.map (algebraMap k L).toMonoidHom x)).trans
+      (artinOfCoeff_transfer_finiteCoordinate R (k := k) (L := L) p ι M x).symm
+
+end ArtinFunctorialityV3OfCoeff
 
 end LocalFieldBasics.Blueprint
