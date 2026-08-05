@@ -95,8 +95,23 @@ $`\operatorname{rec}_K : K^\times \hookrightarrow G_K^{\mathrm{ab}}`.
 It identifies $`\mathcal O_K^\times` with inertia, takes a uniformizer to
 arithmetic Frobenius modulo inertia, intertwines norm with restriction, and
 intertwines field inclusion with group-theoretic transfer.  The Lean structure
-records these exact compatibility squares; only existence, and optionally
-uniqueness, of the family is admitted.
+records these exact compatibility squares.
+
+Existence of the family is no longer admitted: it is constructed in
+`Otriangle.LCFTImpl` from the cohomological development of local class field
+theory vendored under `Otriangle.LFB`, so the main theorems depend on no
+arithmetic assumption.  Uniqueness remains admitted and is unused.
+
+Two hypotheses of the pointing had to be sharpened before the family could
+exist.  The residue action is now required to be the canonical one, computed
+on the residue class of an integral element; without this a pointing could
+twist it by an automorphism of the residue Galois group, and comparing the
+twisted pointing with the canonical one through the identity extension forces
+arithmetic Frobenius to have finite order.  Transfer naturality is now stated
+for equivalences induced by isomorphisms of the full absolute Galois groups
+that intertwine representatives of restriction, rather than for arbitrary
+equivalences of the abelianizations, which admit twists by homomorphisms into
+the norm kernel.
 :::
 
 :::theorem "residue_frobenius_procyclic" (parent := "integral_mono_anabelian") (lean := "Anabelian.LCFT.residueFiniteGaloisIntermediateField, Anabelian.LCFT.residueFiniteGaloisIntermediateField_finrank, Anabelian.LCFT.residueFrobenius_restrictNormal, Anabelian.LCFT.residueFrobenius_zpowers_topologicalClosure, Anabelian.OTriangle.TopologicalProcyclic.modPower_finite, Anabelian.OTriangle.TopologicalProcyclic.modPower_card_le, Anabelian.LCFT.residueFrobenius_not_mem_powRange, Anabelian.LCFT.residueModPowerQuotient_card_eq_prime")
