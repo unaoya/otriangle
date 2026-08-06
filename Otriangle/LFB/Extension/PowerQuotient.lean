@@ -251,4 +251,22 @@ theorem finite_powerQuotient_padic
   exact Subgroup.finiteIndex_iff_finite_quotient.mp
     (powRange_open_finiteIndex_padic (k := k) p n hn).2
 
+/-- **有限指数部分群の自動開性**: p 進局所体の単数群では、有限指数部分群は
+冪部分群 `(kˣ)^n`（`n` = 指数）を含むため自動的に開になる。抽象 profinite 完備化と
+位相的完備化の一致（完備化形主定理・補 2）の鍵。 -/
+theorem finiteIndex_isOpen_units_padic
+    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [ValuativeExtension ℚ_[p] k]
+    (U : Subgroup kˣ) [U.FiniteIndex] :
+    IsOpen (U : Set kˣ) := by
+  have hn : U.index ≠ 0 := Subgroup.FiniteIndex.index_ne_zero
+  have hsub : ((powMonoidHom U.index : kˣ →* kˣ).range : Subgroup kˣ) ≤ U := by
+    rintro x ⟨y, rfl⟩
+    exact Subgroup.pow_index_mem U y
+  exact Subgroup.isOpen_mono hsub
+    (powRange_open_finiteIndex_padic (k := k) p U.index hn).1
+
 end LocalFieldBasics

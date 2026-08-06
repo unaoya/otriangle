@@ -1,5 +1,5 @@
 import Otriangle.LFB.GaloisAction.UnitsHerbrand
-import Otriangle.LFB.GaloisAction.UnitsHerbrandOfCoeff
+import Otriangle.LFB.GaloisAction.UnitsHerbrandOfCoeffDeep
 import Otriangle.LFB.GaloisAction.FiniteLocalGaloisSolvable
 import Otriangle.LFB.Tate.Nakayama
 import Otriangle.LFB.Tate.RestrictedOrder

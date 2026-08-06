@@ -260,6 +260,8 @@ noncomputable def crossNormQuotientCoresModuleOfCoeff :
       ModuleCat.of R
         (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := U)).range)) :=
   ModuleCat.ofHom (coeffAddLinearMap
+    (M := Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := W)).range))
+    (N := Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := U)).range))
     (MonoidHom.toAdditive
       (crossNormQuotientCores (K := K) (L := L) (U := U) (W := W))))
 

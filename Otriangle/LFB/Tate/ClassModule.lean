@@ -1,3 +1,4 @@
+import Otriangle.LFB.Tate.IntegerCoeffRing
 import Otriangle.LFB.Tate.TateLowDegree
 import Otriangle.LFB.Tate.TateDeltaLowDegree
 import Otriangle.LFB.Tate.LeftRegularTate
@@ -21,8 +22,6 @@ Tate complex.
 
 ## Main results
 
-- `IsIntegerRing`: a coefficient ring equipped with a chosen isomorphism with `ℤ`, the setting
-  of the genuinely integral statements below (instances: `ℤ` and `ULift.{u} ℤ`).
 - `groupRingAugmentationShortExact`: the sequence `0 → I_G → ℤ[G] → ℤ → 0` is short exact.
 - `IsTateAcyclic`: every finite-subgroup restriction has zero Tate cohomology in every degree.
 - `invariants_shortExact_of_H1_isZero`: subgroup invariants preserve a short exact sequence when
@@ -56,8 +55,9 @@ representations in `Rep R G`, so the machinery applies to groups in any universe
 verbatim.
 
 The genuinely integral statements are not stated over an arbitrary `R`, but over a coefficient
-ring carrying a chosen isomorphism with the integers, recorded by the class `IsIntegerRing`,
-whose instances are `ℤ` and `ULift.{u} ℤ`.  This concerns the section
+ring carrying a chosen isomorphism with the integers, recorded by the class `IsIntegerRing`
+(from `Tate.IntegerCoeffRing`), whose instances are `ℤ` and `ULift.{u} ℤ`.  This concerns the
+section
 `IntegralClassModuleTail`: `additiveHomToInt_eq_zero`, the vanishing of `H¹(K, R)` it implies,
 the `ZMod`-divisibility criterion `card_dvd_of_generator`, and everything downstream of them
 (`augmentationConnectingGenerator_spans`, the `classModule_H1_H2_*` and
@@ -84,44 +84,6 @@ noncomputable section
 namespace LocalFieldBasics
 
 universe u v w
-
-section IntegerCoefficientRing
-
-/-- A commutative ring equipped with a chosen ring isomorphism to `ℤ`.
-
-Mathlib's `Rep`, `groupCohomology` and `tateCohomology` are single-universe: the coefficient
-ring and the group must live in the same universe.  A statement about integral coefficients for
-a group `G : Type u` therefore has to be phrased over a coefficient ring in `Type u`, and this
-class records exactly the data making such a ring "the integers".  The two intended instances
-are `ℤ` itself (for `u = 0`) and `ULift.{u} ℤ`. -/
-class IsIntegerRing (R : Type u) [CommRing R] where
-  /-- The chosen ring isomorphism with the integers. -/
-  toIntRingEquiv : R ≃+* ℤ
-
-instance : IsIntegerRing ℤ := ⟨RingEquiv.refl ℤ⟩
-
-instance : IsIntegerRing (ULift.{u} ℤ) := ⟨ULift.ringEquiv⟩
-
-variable (R : Type u) [CommRing R] [IsIntegerRing R]
-
-/-- The chosen ring isomorphism of an integer coefficient ring with `ℤ`. -/
-abbrev intRingEquiv : R ≃+* ℤ := IsIntegerRing.toIntRingEquiv
-
-variable {R}
-
-/-- Every element of an integer coefficient ring is the integer cast of its image in `ℤ`. -/
-theorem intCast_intRingEquiv (r : R) : ((intRingEquiv R r : ℤ) : R) = r := by
-  apply (intRingEquiv R).injective
-  rw [map_intCast, Int.cast_id]
-
-/-- Scalar multiplication over an integer coefficient ring is the integral one, transported
-along the chosen isomorphism. -/
-theorem smul_eq_intRingEquiv_zsmul {M : Type v} [AddCommGroup M] [Module R M] (r : R) (x : M) :
-    r • x = intRingEquiv R r • x := by
-  conv_lhs => rw [← intCast_intRingEquiv r]
-  exact Int.cast_smul_eq_zsmul R _ x
-
-end IntegerCoefficientRing
 
 section TateDegreeTwo
 

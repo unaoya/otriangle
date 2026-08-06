@@ -319,6 +319,7 @@ noncomputable def baseFieldImageEquiv :
   AlgEquiv.ofInjectiveField
     ((ι.toAlgHom).comp (IsScalarTower.toAlgHom k L (AlgebraicClosure L)))
 
+/-- The transported base field is finite over `k`, by the isomorphism with `L`. -/
 instance baseFieldImage_finiteDimensional :
     FiniteDimensional k (baseFieldImage (k := k) (L := L) ι) :=
   LinearEquiv.finiteDimensional (baseFieldImageEquiv (k := k) (L := L) ι).toLinearEquiv

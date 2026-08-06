@@ -1,3 +1,4 @@
+import Otriangle.LFB.Tate.IntegerCoeffRing
 import Otriangle.LFB.Tate.TateLowDegree
 import Otriangle.LFB.Tate.ClassModule
 
@@ -15,8 +16,9 @@ Frobenius-normalized unramified fundamental class.
 Mathlib's `Rep` and `groupCohomology` keep the coefficient ring and the acting group in one
 universe, so a group `G : Type u` cannot use `ℤ` and `ZMod n` literally as coefficients.  The
 whole file is therefore phrased over an *integer coefficient ring* `R` (`IsIntegerRing`, from
-`Tate.ClassModule`) together with a *`ZMod n` coefficient group* `S`, a module over `R` carrying
-a chosen additive isomorphism with `ZMod n` (the class `IsZModGroup` introduced below).  The two
+`Tate.IntegerCoeffRing`) together with a *`ZMod n` coefficient group* `S`, a module over `R`
+carrying a chosen additive isomorphism with `ZMod n` (the class `IsZModGroup`, from the same
+file).  The two
 intended pairs are `(ℤ, ZMod n)` at `u = 0` — which recovers every former statement verbatim —
 and `(ULift.{u} ℤ, ULift.{u} (ZMod n))` for a group in an arbitrary universe.
 -/
@@ -28,60 +30,6 @@ noncomputable section
 namespace LocalFieldBasics
 
 universe u v
-
-section ZModCoefficientGroup
-
-/-- An additive group equipped with a chosen additive isomorphism with `ZMod n`.
-
-Mathlib's `Rep` is single-universe: coefficients of a representation of `G : Type u` must live in
-`Type u`, so `ZMod n : Type 0` is unusable as such for `u > 0`.  This class records exactly the
-data making a group in `Type u` "the integers modulo `n`".  The two intended instances are
-`ZMod n` itself (for `u = 0`) and `ULift.{u} (ZMod n)`. -/
-class IsZModGroup (n : ℕ) (S : Type u) [AddCommGroup S] where
-  /-- The chosen additive isomorphism with `ZMod n`. -/
-  toZModAddEquiv : S ≃+ ZMod n
-
-instance instIsZModGroupZMod (n : ℕ) : IsZModGroup n (ZMod n) := ⟨AddEquiv.refl _⟩
-
-instance instIsZModGroupULift (n : ℕ) : IsZModGroup.{u} n (ULift.{u} (ZMod n)) :=
-  ⟨AddEquiv.ulift⟩
-
-/-- The chosen additive isomorphism of a `ZMod n` coefficient group with `ZMod n`. -/
-abbrev zmodAddEquiv (n : ℕ) (S : Type u) [AddCommGroup S] [IsZModGroup n S] : S ≃+ ZMod n :=
-  IsZModGroup.toZModAddEquiv
-
-@[simp]
-theorem zmodAddEquiv_zmod (n : ℕ) : zmodAddEquiv n (ZMod n) = AddEquiv.refl (ZMod n) := rfl
-
-end ZModCoefficientGroup
-
-section IntegerLinear
-
-variable {R : Type u} [CommRing R] [IsIntegerRing R]
-
-/-- Over an integer coefficient ring the scalar action is the integral one, so every additive
-map between modules is automatically linear. -/
-def intRingLinearMap {M : Type v} {N : Type v} [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (f : M →+ N) : M →ₗ[R] N where
-  toFun := f
-  map_add' := f.map_add
-  map_smul' := by
-    intro r x
-    simp only [RingHom.id_apply]
-    rw [smul_eq_intRingEquiv_zsmul (R := R) r x,
-      smul_eq_intRingEquiv_zsmul (R := R) r (f x), map_zsmul]
-
-@[simp]
-theorem intRingLinearMap_apply {M : Type v} {N : Type v} [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (f : M →+ N) (x : M) :
-    intRingLinearMap (R := R) f x = f x := rfl
-
-/-- Over an integer coefficient ring `ℤ` itself is an integer coefficient ring, so the integral
-linearisation of an additive map agrees with the general one. -/
-theorem intRingLinearMap_int {M : Type v} {N : Type v} [AddCommGroup M] [AddCommGroup N]
-    (f : M →+ N) : intRingLinearMap (R := ℤ) f = f.toIntLinearMap := rfl
-
-end IntegerLinear
 
 section FiniteBockstein
 
@@ -98,6 +46,7 @@ noncomputable def finiteBocksteinMul :
   n • 𝟙 _
 
 omit [IsIntegerRing R] [NeZero n] in
+/-- Multiplication by `n` on the trivial representation acts as `n • ·` on elements. -/
 @[simp]
 theorem finiteBocksteinMul_hom_apply (x : R) :
     (finiteBocksteinMul (R := R) G n).hom x = n • x := rfl
@@ -109,6 +58,7 @@ def zmodReduceAddHom : R →+ S :=
     simp)
 
 omit [NeZero n] [Module R S] in
+/-- Reduction modulo `n` factors through the chosen isomorphisms with `ℤ` and `ZMod n`. -/
 @[simp]
 theorem zmodReduceAddHom_apply (r : R) :
     zmodReduceAddHom (R := R) (S := S) n r
@@ -126,6 +76,7 @@ noncomputable def finiteBocksteinMod :
   rfl
 
 omit [NeZero n] in
+/-- The reduction morphism of trivial representations acts as reduction modulo `n`. -/
 @[simp]
 theorem finiteBocksteinMod_hom_apply (x : R) :
     (finiteBocksteinMod (R := R) (S := S) G n).hom x

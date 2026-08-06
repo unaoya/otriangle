@@ -89,6 +89,7 @@ def zmodScaleAddHom (n d : ℕ) {S T : Type u} [AddCommGroup S] [IsZModGroup n S
   ((zmodAddEquiv (n * d) T).symm.toAddMonoidHom.comp
     (zmodScaleHom n d)).comp (zmodAddEquiv n S).toAddMonoidHom
 
+/-- The scaling map between coefficient groups factors through the chosen isomorphisms. -/
 @[simp]
 theorem zmodScaleAddHom_apply (n d : ℕ) {S T : Type u} [AddCommGroup S] [IsZModGroup n S]
     [AddCommGroup T] [IsZModGroup (n * d) T] (s : S) :

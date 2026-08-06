@@ -124,6 +124,8 @@ noncomputable def normQuotientTransitionModuleOfCoeff :
       ModuleCat.of R
         (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range)) :=
   ModuleCat.ofHom (coeffAddLinearMap
+    (M := Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := M)).range))
+    (N := Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range))
     (MonoidHom.toAdditive (normQuotientTransition (K := K) (E := E) (M := M))))
 
 /-- Degree-zero Tate deflation in a finite Galois tower over an arbitrary integer coefficient

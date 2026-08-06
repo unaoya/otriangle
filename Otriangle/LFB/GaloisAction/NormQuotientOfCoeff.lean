@@ -161,6 +161,8 @@ private lemma galUnitsInvariantsLinearEquivOfCoeff_norm (x : Additive Lˣ) :
 private noncomputable def normQuotientMkOfCoeff :
     Additive kˣ →ₗ[R] Additive (kˣ ⧸ (fieldNormUnits (k := k) (L := L)).range) :=
   coeffAddLinearMap
+    (M := Additive kˣ)
+    (N := Additive (kˣ ⧸ (fieldNormUnits (k := k) (L := L)).range))
     (MonoidHom.toAdditive
       (QuotientGroup.mk' (fieldNormUnits (k := k) (L := L)).range))
 
@@ -235,12 +237,18 @@ private noncomputable def normQuotientHomologyIsoOfCoeff :
         (Units.map (Algebra.norm k : L →* k)).range)) :=
   LinearEquiv.toModuleIso
     (LinearEquiv.ofBijective
-      (Submodule.liftQ _ (normQuotientLiftOfCoeff R (k := k) (L := L))
+      (Submodule.liftQ
+        (R₂ := R)
+        (M₂ := Additive (kˣ ⧸ (fieldNormUnits (k := k) (L := L)).range))
+        (τ₁₂ := RingHom.id R)
+        (LinearMap.range (Rep.TateLowDegree.shortComplexH0
+          (galUnitsOfCoeff R k L)).moduleCatToCycles)
+        (normQuotientLiftOfCoeff R (k := k) (L := L))
         (le_of_eq (normQuotientLiftOfCoeff_ker R (k := k) (L := L)).symm))
       ⟨by
-        rw [← LinearMap.ker_eq_bot]
-        exact Submodule.ker_liftQ_eq_bot _ _ _
-          (le_of_eq (normQuotientLiftOfCoeff_ker R (k := k) (L := L))),
+        exact LinearMap.ker_eq_bot.mp
+          (Submodule.ker_liftQ_eq_bot _ _ _
+            (le_of_eq (normQuotientLiftOfCoeff_ker R (k := k) (L := L)))),
        by
         intro y
         obtain ⟨x, hx⟩ := normQuotientLiftOfCoeff_surjective R (k := k) (L := L) y

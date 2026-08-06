@@ -2,6 +2,7 @@ import Otriangle.LFB.GaloisAction.GaloisDeepUnits
 import Otriangle.LFB.GaloisAction.UnramifiedUnitsOrdIso
 import Otriangle.LFB.GaloisAction.UnramifiedUniformizer
 import Otriangle.LFB.Tate.Corestriction
+import Otriangle.LFB.Tate.IntegerCoeffRing
 import Otriangle.LFB.Extension.UnramifiedLayer
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -33,8 +34,8 @@ kernel; this gives the functorial half of the comparison diagram.
   common compositum.
 * `LocalFieldBasics.tateTwo_inf_range_eq_ker_res`: the unramified inflation image as a restriction
   kernel.
-* `LocalFieldBasics.IsIntegerCoeffRing` / `galUnitsOfCoeff`: an integer coefficient ring in an
-  arbitrary universe together with the unit representation it defines.
+* `LocalFieldBasics.galUnitsOfCoeff`: the unit representation over an arbitrary integer
+  coefficient ring `IsIntegerCoeffRing` (defined in `Tate/IntegerCoeffRing`).
 * `LocalFieldBasics.tateH2InfRes_unitsOfCoeff`: degree-two inflation--restriction for units over
   such a coefficient ring.
 * The `…OfCoeff` counterpart of every item above, valid for a base field in any universe.
@@ -82,93 +83,6 @@ instantiation is a thin wrapper. -/
 
 section CoefficientUnits
 
-/-- **An integer coefficient ring for unit representations.**  This is an `IsIntegerRing`
-together with the module structure it induces on the additive unit group of every field in the
-ambient universe.  Both intended instances, `ℤ` and `ULift.{u} ℤ`, obtain that structure from the
-canonical integral one; the class exists only because a universe-polymorphic family of module
-structures cannot be produced from `IsIntegerRing` alone.
-
-The units of a field form one commutative group among several that the unramified vanishing
-chain has to represent — integer units, higher units and residue units are the others — so the
-recorded family is the one indexed by an arbitrary commutative group in the ambient universe.
-Two further families, on the lifted integers and on the finite cyclic groups `ZMod n`, are
-recorded as well: those two carriers live in fixed universes and therefore cannot be reached by
-the ambient-universe family. -/
-class IsIntegerCoeffRing (R : Type u) [CommRing R] extends IsIntegerRing R where
-  /-- The induced module structure on the additive group of a commutative group. -/
-  additiveModule : ∀ (M : Type u) [CommGroup M], Module R (Additive M)
-  /-- The induced module structure on the lifted integers. -/
-  uliftIntModule : Module R (ULift.{u} ℤ)
-  /-- The induced module structure on a finite cyclic group of integers. -/
-  zmodModule : ∀ n : ℕ, Module R (ZMod n)
-
-instance : IsIntegerCoeffRing ℤ where
-  additiveModule _ _ := inferInstance
-  uliftIntModule := inferInstance
-  zmodModule _ := inferInstance
-
-instance : IsIntegerCoeffRing (ULift.{u} ℤ) where
-  additiveModule _ _ := inferInstance
-  uliftIntModule := inferInstance
-  zmodModule _ := inferInstance
-
-/-- The induced module structure on the additive unit group of a field.  This is the
-commutative-group family of `IsIntegerCoeffRing` evaluated at the unit group. -/
-@[reducible] def IsIntegerCoeffRing.unitsModule {R : Type u} [CommRing R] [IsIntegerCoeffRing R]
-    (L : Type u) [Field L] : Module R (Additive Lˣ) :=
-  IsIntegerCoeffRing.additiveModule Lˣ
-
-/-- The module structure of an integer coefficient ring on the additive group of a commutative
-group.  The priority is low so that the canonical integral module structure keeps precedence
-for `ℤ`. -/
-instance (priority := low) integerCoeffAdditiveModule (R : Type u) [CommRing R]
-    [IsIntegerCoeffRing R] (M : Type u) [CommGroup M] : Module R (Additive M) :=
-  IsIntegerCoeffRing.additiveModule M
-
-/-- The module structure of an integer coefficient ring on the lifted integers.  The priority is
-low so that the canonical integral module structure keeps precedence for `ℤ`. -/
-instance (priority := low) integerCoeffULiftIntModule (R : Type u) [CommRing R]
-    [IsIntegerCoeffRing R] : Module R (ULift.{u} ℤ) :=
-  IsIntegerCoeffRing.uliftIntModule
-
-/-- The module structure of an integer coefficient ring on a finite cyclic group of integers.
-The priority is low so that the canonical integral module structure keeps precedence for `ℤ`. -/
-instance (priority := low) integerCoeffZModModule (R : Type u) [CommRing R]
-    [IsIntegerCoeffRing R] (n : ℕ) : Module R (ZMod n) :=
-  IsIntegerCoeffRing.zmodModule n
-
-/-- The module structure of an integer coefficient ring on the additive unit group of a field.
-The priority is low so that the canonical integral module structure keeps precedence for `ℤ`. -/
-instance (priority := low) integerCoeffUnitsModule (R : Type u) [CommRing R]
-    [IsIntegerCoeffRing R] (L : Type u) [Field L] : Module R (Additive Lˣ) :=
-  IsIntegerCoeffRing.unitsModule L
-
-/-- Read an integral linear map as a linear map over an integer coefficient ring.  Scalar
-multiplication over such a ring is the integral one transported along the chosen isomorphism, so
-the underlying map is unchanged. -/
-def coeffIntLinearMap {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
-    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
-    (f : M →ₗ[ℤ] N) : M →ₗ[R] N where
-  toFun := f
-  map_add' := f.map_add
-  map_smul' r x := by
-    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
-    exact f.map_smul _ x
-
-/-- Read an integral linear equivalence as a linear equivalence over an integer coefficient
-ring. -/
-def coeffIntLinearEquiv {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
-    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
-    (e : M ≃ₗ[ℤ] N) : M ≃ₗ[R] N where
-  toFun := e
-  invFun := e.symm
-  left_inv := e.left_inv
-  right_inv := e.right_inv
-  map_add' := e.map_add
-  map_smul' r x := by
-    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
-    exact e.map_smul _ x
-
 /-- **The Galois representation on units over an arbitrary integer coefficient ring.**  The
 carrier and the action are those of `galUnits`; only the coefficient ring is a parameter, so that
 Tate cohomology may be formed for a base field in any universe. -/
@@ -186,29 +100,6 @@ theorem galUnitsOfCoeff_ρ_apply {R : Type u} [CommRing R] [IsIntegerCoeffRing R
     {k L : Type u} [Field k] [Field L] [Algebra k L]
     (σ : L ≃ₐ[k] L) (x : Additive Lˣ) :
     (galUnitsOfCoeff R k L).ρ σ x = Additive.ofMul (σ • x.toMul) := rfl
-
-/-- Read an additive map as a linear map over an integer coefficient ring. -/
-def coeffAddLinearMap {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
-    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
-    (f : M →+ N) : M →ₗ[R] N where
-  toFun := f
-  map_add' := f.map_add
-  map_smul' r x := by
-    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
-    exact map_zsmul f _ x
-
-/-- Read an additive equivalence as a linear equivalence over an integer coefficient ring. -/
-def coeffAddLinearEquiv {R : Type u} [CommRing R] [IsIntegerRing R] {M N : Type*}
-    [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
-    (e : M ≃+ N) : M ≃ₗ[R] N where
-  toFun := e
-  invFun := e.symm
-  left_inv := e.left_inv
-  right_inv := e.right_inv
-  map_add' := e.map_add
-  map_smul' r x := by
-    rw [smul_eq_intRingEquiv_zsmul (R := R), smul_eq_intRingEquiv_zsmul (R := R)]
-    exact map_zsmul e _ x
 
 /-- At integral coefficients the parametrized unit representation is the original one. -/
 theorem galUnitsOfCoeff_int (k L : Type) [Field k] [Field L] [Algebra k L] :

@@ -953,6 +953,8 @@ private noncomputable def normQuotientBaseInclusionModuleOfCoeff :
       ModuleCat.of R
         (Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := N)).range)) :=
   ModuleCat.ofHom (coeffAddLinearMap
+    (M := Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range))
+    (N := Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := N)).range))
     (MonoidHom.toAdditive
       (normQuotientBaseInclusion (K := K) (L := L) (N := N))))
 

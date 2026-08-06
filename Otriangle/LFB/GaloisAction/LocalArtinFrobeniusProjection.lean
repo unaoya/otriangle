@@ -193,4 +193,19 @@ theorem localArtinMapOfCoeff_frobProj_eq
 
 end OfCoeff
 
+/-- **素元は算術 Frobenius へ**（局所類体論の正規化・看板形）: 付値 1 の元（素元）の
+局所 Artin 像は Frobenius 射影で算術 Frobenius そのものになる。
+`localArtinMap_frobProj_eq` の特殊化。 -/
+theorem localArtinMap_frobProj_uniformizer
+    {k : Type} [Field k] [ValuativeRel k] [TopologicalSpace k]
+    [IsNonarchimedeanLocalField k]
+    (p : ℕ) [Fact p.Prime]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [ValuativeExtension ℚ_[p] k] [Fintype 𝓀[k]]
+    (π : kˣ) (hπ : ordHom k π = Multiplicative.ofAdd (1 : ℤ)) :
+    (frobProj (k := k)) ((localArtinMap (k := k) p) π) =
+      FiniteField.frobeniusAlgEquivOfAlgebraic 𝓀[k]
+        (AlgebraicClosure 𝓀[k]) := by
+  rw [localArtinMap_frobProj_eq, hπ]
+  simp
 end LocalFieldBasics

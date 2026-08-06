@@ -142,6 +142,8 @@ noncomputable def normQuotientCorestrictionModuleOfCoeff :
       ModuleCat.of R
         (Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range)) :=
   ModuleCat.ofHom (coeffAddLinearMap
+    (M := Additive (Lˣ ⧸ (fieldNormUnits (k := L) (L := N)).range))
+    (N := Additive (Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range))
     (MonoidHom.toAdditive (normQuotientCorestriction (K := K) (L := L) (N := N))))
 
 /-- **度 0 Tate corestriction**（任意の整数係数環上・norm-quotient 座標で定義）。 -/

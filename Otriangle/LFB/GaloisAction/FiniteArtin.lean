@@ -307,4 +307,52 @@ theorem finiteArtinHomOfCoeff_ker
 
 end OfCoeff
 
+/-- **有限アーベル層の norm 剰余同型（乗法形・局所類体論の有限層主定理）**:
+`Kˣ ⧸ N_{E/K}(Eˣ) ≃* Gal(E/K)`。加法的 Tate–Nakayama 座標
+`finiteArtinQuotientAddEquiv` の乗法的再包装であり、底の写像は
+`finiteArtinQuotientHom`（したがって剰余類 `⟦x⟧` の像は `finiteArtinHom x`）。 -/
+noncomputable def finiteArtinQuotientMulEquiv
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    (Kˣ ⧸ (fieldNormUnits (k := K) (L := E)).range) ≃* (E ≃ₐ[K] E) :=
+  { finiteArtinQuotientHom (K := K) (E := E) p with
+    invFun := fun σ =>
+      ((finiteArtinQuotientAddEquiv (K := K) (E := E) p).symm
+        (Additive.ofMul σ)).toMul
+    left_inv := fun x =>
+      congrArg Additive.toMul
+        ((finiteArtinQuotientAddEquiv (K := K) (E := E) p).symm_apply_apply
+          (Additive.ofMul x))
+    right_inv := fun σ =>
+      congrArg Additive.toMul
+        ((finiteArtinQuotientAddEquiv (K := K) (E := E) p).apply_symm_apply
+          (Additive.ofMul σ)) }
+
+/-- 乗法的 norm 剰余同型の底写像は `finiteArtinQuotientHom`。 -/
+theorem finiteArtinQuotientMulEquiv_coe
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E] :
+    ⇑(finiteArtinQuotientMulEquiv (K := K) (E := E) p) =
+      ⇑(finiteArtinQuotientHom (K := K) (E := E) p) := rfl
+
+/-- 剰余類の像は有限 Artin 準同型の値（乗法形の評価式）。 -/
+@[simp] theorem finiteArtinQuotientMulEquiv_mk
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [ValuativeExtension K E]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] E] [IsScalarTower ℚ_[p] K E]
+    [FiniteDimensional ℚ_[p] K] [ValuativeExtension ℚ_[p] E]
+    (x : Kˣ) :
+    finiteArtinQuotientMulEquiv (K := K) (E := E) p
+        (QuotientGroup.mk x) =
+      finiteArtinHom (K := K) (E := E) p x := rfl
 end LocalFieldBasics

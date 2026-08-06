@@ -1055,4 +1055,56 @@ end SourceCoordinateOfCoeff
 
 end OfCoeff
 
+/-- **一般有限 Galois 層の norm 剰余同型（乗法形）**:
+`Kˣ ⧸ N_{N/K}(Nˣ) ≃* Gal(N/K)^ab`。norm limitation により一般有限 Galois 拡大の
+ノルム剰余はアーベル化 Galois 群を回復する（Additive 座標
+`finiteArtinAbelianizationQuotientAddEquiv` の乗法的再包装）。 -/
+noncomputable def finiteArtinAbelianizationQuotientMulEquiv
+    {K N : Type} [Field K] [Field N]
+    [Algebra K N] [FiniteDimensional K N] [IsGalois K N]
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel N] [TopologicalSpace N] [IsNonarchimedeanLocalField N]
+    [ValuativeExtension K N]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] N]
+    [IsScalarTower ℚ_[p] K N]
+    [FiniteDimensional ℚ_[p] K] [FiniteDimensional ℚ_[p] N]
+    [ValuativeExtension ℚ_[p] N] :
+    (Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range) ≃*
+      Abelianization (N ≃ₐ[K] N) where
+  toFun x :=
+    ((finiteArtinAbelianizationQuotientAddEquiv (K := K) (N := N) p)
+      (Additive.ofMul x)).toMul
+  invFun σ :=
+    ((finiteArtinAbelianizationQuotientAddEquiv (K := K) (N := N) p).symm
+      (Additive.ofMul σ)).toMul
+  left_inv x :=
+    congrArg Additive.toMul
+      ((finiteArtinAbelianizationQuotientAddEquiv (K := K) (N := N) p).symm_apply_apply
+        (Additive.ofMul x))
+  right_inv σ :=
+    congrArg Additive.toMul
+      ((finiteArtinAbelianizationQuotientAddEquiv (K := K) (N := N) p).apply_symm_apply
+        (Additive.ofMul σ))
+  map_mul' x y :=
+    congrArg Additive.toMul
+      ((finiteArtinAbelianizationQuotientAddEquiv (K := K) (N := N) p).map_add
+        (Additive.ofMul x) (Additive.ofMul y))
+
+/-- 乗法形と Additive 座標の整合（定義的等式）。 -/
+theorem finiteArtinAbelianizationQuotientMulEquiv_apply
+    {K N : Type} [Field K] [Field N]
+    [Algebra K N] [FiniteDimensional K N] [IsGalois K N]
+    (p : ℕ) [Fact p.Prime]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [ValuativeRel N] [TopologicalSpace N] [IsNonarchimedeanLocalField N]
+    [ValuativeExtension K N]
+    [Algebra ℚ_[p] K] [Algebra ℚ_[p] N]
+    [IsScalarTower ℚ_[p] K N]
+    [FiniteDimensional ℚ_[p] K] [FiniteDimensional ℚ_[p] N]
+    [ValuativeExtension ℚ_[p] N]
+    (x : Kˣ ⧸ (fieldNormUnits (k := K) (L := N)).range) :
+    finiteArtinAbelianizationQuotientMulEquiv (K := K) (N := N) p x =
+      ((finiteArtinAbelianizationQuotientAddEquiv (K := K) (N := N) p)
+        (Additive.ofMul x)).toMul := rfl
 end LocalFieldBasics
